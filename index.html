@@ -5820,10 +5820,6 @@
     return k;
   })();
 
-  // 1. Clean up any grid-card follow rows so homepage product cards stay untouched
-  document.querySelectorAll('.skf-prod-follow-row').forEach(el => el.remove());
-
-  // 2. Footer card: ONLY "Register as a Vendor"
   const allNodes = Array.from(document.querySelectorAll('div, section'));
   const followCard = allNodes.find(el =>
     /FOLLOW SEKIFLEX COLLECTIONS/i.test(el.textContent) &&
@@ -5848,7 +5844,6 @@
     }
   }
 
-  // 3. Load vendor product mappings & follow state
   const [{ data: prodRows }, { data: myFollows }] = await Promise.all([
     sb.from('products').select('name, vendor_id, vendor_store_name').not('vendor_id', 'is', null),
     sb.from('vendor_follows').select('vendor_id').eq('follower_key', followerKey)
@@ -5883,7 +5878,6 @@
       : 'skf-modal-follow-btn w-full py-2 px-3 rounded-xl bg-[#241b0e] border border-amber-500/45 text-amber-300 hover:bg-[#332614] text-xs font-bold transition';
   }
 
-  // 4. Inject Follow / Unfollow button INSIDE the opened Product Details modal only
   let isCheckingModal = false;
   let modalTimer = null;
 
