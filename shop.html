@@ -3587,45 +3587,56 @@
     });
   }
 
-  // 3. Attach Follow button cleanly under each product price without hiding prices
+  let isInjecting = false;
+  let injectTimer = null;
+
   function attachFollowToProductPrices() {
-    const priceEls = Array.from(document.querySelectorAll('p, span, div')).filter(el =>
-      el.children.length === 0 &&
-      /^₦\s*[0-9,]+(\.[0-9]+)?$/.test((el.textContent || '').trim())
-    );
+    if (isInjecting) return;
+    isInjecting = true;
 
-    priceEls.forEach(priceEl => {
-      const container = priceEl.parentElement;
-      if (!container || container.querySelector('.skf-prod-follow-row')) return;
+    try {
+      const priceEls = Array.from(document.querySelectorAll('p, span')).filter(el =>
+        !el.dataset.skfChecked &&
+        el.children.length === 0 &&
+        /^₦\s*[0-9,]+(\.[0-9]+)?$/.test((el.textContent || '').trim())
+      );
 
-      const cardRoot = priceEl.closest('[data-product-id], article, .product-card, .grid > div');
-      if (!cardRoot || !cardRoot.querySelector('img')) return;
+      priceEls.forEach(priceEl => {
+        priceEl.dataset.skfChecked = '1';
+        const container = priceEl.parentElement;
+        if (!container || container.querySelector('.skf-prod-follow-row')) return;
 
-      const titleCandidate = Array.from(cardRoot.querySelectorAll('h2, h3, h4, p, div')).find(el => {
-        const t = (el.textContent || '').trim();
-        return el !== priceEl && el.children.length === 0 && t.length > 1 && !/^₦/.test(t);
+        const cardRoot = priceEl.closest('[data-product-id], article, .product-card, .grid > div');
+        if (!cardRoot || !cardRoot.querySelector('img')) return;
+
+        const titleCandidate = Array.from(cardRoot.querySelectorAll('h2, h3, h4, p, div')).find(el => {
+          const t = (el.textContent || '').trim();
+          return el !== priceEl && el.children.length === 0 && t.length > 1 && !/^₦/.test(t);
+        });
+
+        const titleKey = titleCandidate ? titleCandidate.textContent.trim().toLowerCase() : '';
+        const vendorInfo = vendorByTitle.get(titleKey);
+
+        const row = document.createElement('div');
+        row.className = 'skf-prod-follow-row mt-1.5';
+        row.addEventListener('click', e => e.stopPropagation());
+
+        if (vendorInfo) {
+          row.innerHTML =
+            '<p class="text-[10px] text-amber-300 font-semibold truncate">Sold by: ' + vendorInfo.store_name + '</p>' +
+            '<button type="button" data-vid="' + vendorInfo.vendor_id + '" class="skf-prod-follow-btn">+ Follow Seller</button>';
+        } else {
+          row.innerHTML =
+            '<button type="button" class="skf-prod-follow-btn">+ Follow Sekiflex Collections</button>';
+        }
+
+        priceEl.insertAdjacentElement('afterend', row);
       });
 
-      const titleKey = titleCandidate ? titleCandidate.textContent.trim().toLowerCase() : '';
-      const vendorInfo = vendorByTitle.get(titleKey);
-
-      const row = document.createElement('div');
-      row.className = 'skf-prod-follow-row mt-1.5';
-      row.addEventListener('click', e => e.stopPropagation());
-
-      if (vendorInfo) {
-        row.innerHTML =
-          '<p class="text-[10px] text-amber-300 font-semibold truncate">Sold by: ' + vendorInfo.store_name + '</p>' +
-          '<button type="button" data-vid="' + vendorInfo.vendor_id + '" class="skf-prod-follow-btn">+ Follow Seller</button>';
-      } else {
-        row.innerHTML =
-          '<button type="button" class="skf-prod-follow-btn">+ Follow Sekiflex Collections</button>';
-      }
-
-      priceEl.insertAdjacentElement('afterend', row);
-    });
-
-    syncFollowButtons();
+      if (priceEls.length > 0) syncFollowButtons();
+    } finally {
+      isInjecting = false;
+    }
   }
 
   document.addEventListener('click', async function(e) {
@@ -3654,7 +3665,12 @@
   });
 
   attachFollowToProductPrices();
-  new MutationObserver(() => attachFollowToProductPrices()).observe(document.body, { childList: true, subtree: true });
+  const observer = new MutationObserver(() => {
+    if (isInjecting) return;
+    clearTimeout(injectTimer);
+    injectTimer = setTimeout(attachFollowToProductPrices, 250);
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 </body>
