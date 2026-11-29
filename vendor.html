@@ -96,6 +96,14 @@
             <span>Cosmetics &amp; Lip Care</span>
           </label>
           <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
+            <input type="checkbox" name="vendorCat" value="Fragrances & Perfumes" />
+            <span>Fragrances &amp; Perfumes</span>
+          </label>
+          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
+            <input type="checkbox" name="vendorCat" value="Hair Care & Wigs" />
+            <span>Hair Care &amp; Wigs</span>
+          </label>
+          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
             <input type="checkbox" name="vendorCat" value="Jewelry & Accessories" />
             <span>Jewelry &amp; Accessories</span>
           </label>
@@ -104,21 +112,56 @@
             <span>Bags &amp; Wallets</span>
           </label>
           <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
+            <input type="checkbox" name="vendorCat" value="Watches & Eyewear" />
+            <span>Watches &amp; Eyewear</span>
+          </label>
+          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
             <input type="checkbox" name="vendorCat" value="Electronics & Gadgets" />
             <span>Electronics &amp; Gadgets</span>
+          </label>
+          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
+            <input type="checkbox" name="vendorCat" value="Phone Accessories" />
+            <span>Phone Accessories</span>
           </label>
           <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
             <input type="checkbox" name="vendorCat" value="Home & Living" />
             <span>Home &amp; Living</span>
           </label>
           <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
+            <input type="checkbox" name="vendorCat" value="Kitchen & Dining" />
+            <span>Kitchen &amp; Dining</span>
+          </label>
+          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
             <input type="checkbox" name="vendorCat" value="Health & Wellness" />
             <span>Health &amp; Wellness</span>
+          </label>
+          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
+            <input type="checkbox" name="vendorCat" value="Baby & Kids Items" />
+            <span>Baby &amp; Kids Items</span>
+          </label>
+          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
+            <input type="checkbox" name="vendorCat" value="Groceries & Pantry" />
+            <span>Groceries &amp; Pantry</span>
+          </label>
+          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
+            <input type="checkbox" name="vendorCat" value="Sports & Fitness" />
+            <span>Sports &amp; Fitness</span>
+          </label>
+          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
+            <input type="checkbox" name="vendorCat" value="Stationery & Books" />
+            <span>Stationery &amp; Books</span>
+          </label>
+          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
+            <input type="checkbox" id="regOtherCatCheck" onchange="toggleOtherCategoryInput()" />
+            <span>Others (Type your category)</span>
           </label>
           <label class="flex items-center gap-2 bg-red-950/40 border border-red-500/30 rounded-xl px-3 py-2 text-red-300 opacity-75 cursor-not-allowed">
             <input type="checkbox" disabled />
             <span>Fashion &amp; Apparel (Prohibited)</span>
           </label>
+        </div>
+        <div id="regOtherCatWrap" class="hidden">
+          <input id="regOtherCatInput" type="text" placeholder="Type what you will sell (non-fashion only) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
         </div>
 
         <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">5. Bank Settlement Details</p>
@@ -233,6 +276,15 @@
         : 'py-2 rounded-lg text-xs font-bold text-amber-200/80';
     }
 
+    function toggleOtherCategoryInput() {
+      const checked = document.getElementById('regOtherCatCheck').checked;
+      const wrap = document.getElementById('regOtherCatWrap');
+      const input = document.getElementById('regOtherCatInput');
+      wrap.classList.toggle('hidden', !checked);
+      input.required = checked;
+      if (!checked) input.value = '';
+    }
+
     async function uploadPrivateDoc(userId, tag, file) {
       const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
       const path = `${userId}/${tag}-${Date.now()}.${ext}`;
@@ -252,8 +304,21 @@
           .map(cb => cb.value)
           .filter(cat => !FORBIDDEN_PATTERN.test(cat));
 
+        const otherChecked = document.getElementById('regOtherCatCheck').checked;
+        const otherCategory = document.getElementById('regOtherCatInput').value.trim();
+
+        if (otherChecked) {
+          if (!otherCategory) {
+            throw new Error('Please type your category in the Others box.');
+          }
+          if (FORBIDDEN_PATTERN.test(otherCategory)) {
+            throw new Error('Fashion and apparel categories are prohibited for external vendors.');
+          }
+          selectedCats.push(otherCategory);
+        }
+
         if (selectedCats.length === 0) {
-          throw new Error('Please select at least one allowed non-fashion category.');
+          throw new Error('Please select at least one allowed non-fashion category or enter one under Others.');
         }
 
         const proofFile = document.getElementById('regProofAddressFile').files[0];
