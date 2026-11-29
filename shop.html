@@ -3533,7 +3533,10 @@
     return k;
   })();
 
-  // 1. Footer card: ONLY "Register as a Vendor"
+  // 1. Clean up any grid-card follow rows so homepage product cards stay untouched
+  document.querySelectorAll('.skf-prod-follow-row').forEach(el => el.remove());
+
+  // 2. Footer card: ONLY "Register as a Vendor"
   const allNodes = Array.from(document.querySelectorAll('div, section'));
   const followCard = allNodes.find(el =>
     /FOLLOW SEKIFLEX COLLECTIONS/i.test(el.textContent) &&
@@ -3541,21 +3544,24 @@
     el.textContent.length < 400
   );
 
-  const card = document.createElement('div');
-  card.className = 'mt-4 rounded-2xl border border-amber-500/30 bg-[#17120b] p-4 text-center shadow space-y-2';
-  card.innerHTML =
-    '<p class="text-[11px] font-bold tracking-wider uppercase text-amber-400">Sekiflex Marketplace</p>' +
-    '<p class="text-xs text-stone-300">Register as a non-fashion vendor on Sekiflex Collections.</p>' +
-    '<a href="vendor.html" class="mt-2 inline-flex items-center justify-center w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow transition">Register as a Vendor</a>';
+  if (!document.getElementById('skfMarketplaceCta')) {
+    const card = document.createElement('div');
+    card.id = 'skfMarketplaceCta';
+    card.className = 'mt-4 rounded-2xl border border-amber-500/30 bg-[#17120b] p-4 text-center shadow space-y-2';
+    card.innerHTML =
+      '<p class="text-[11px] font-bold tracking-wider uppercase text-amber-400">Sekiflex Marketplace</p>' +
+      '<p class="text-xs text-stone-300">Register as a non-fashion vendor on Sekiflex Collections.</p>' +
+      '<a href="vendor.html" class="mt-2 inline-flex items-center justify-center w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow transition">Register as a Vendor</a>';
 
-  if (followCard && followCard.parentNode) {
-    followCard.parentNode.insertBefore(card, followCard.nextSibling);
-  } else {
-    const f = document.querySelector('footer');
-    if (f) f.appendChild(card);
+    if (followCard && followCard.parentNode) {
+      followCard.parentNode.insertBefore(card, followCard.nextSibling);
+    } else {
+      const f = document.querySelector('footer');
+      if (f) f.appendChild(card);
+    }
   }
 
-  // 2. Load vendor product mappings & follow state
+  // 3. Load vendor product mappings & follow state
   const [{ data: prodRows }, { data: myFollows }] = await Promise.all([
     sb.from('products').select('name, vendor_id, vendor_store_name').not('vendor_id', 'is', null),
     sb.from('vendor_follows').select('vendor_id').eq('follower_key', followerKey)
@@ -3574,73 +3580,80 @@
   const followedVendorIds = new Set((myFollows || []).map(r => r.vendor_id));
   const isBrandFollowed = () => localStorage.getItem('skf_following_sekiflex') === '1';
 
-  function syncFollowButtons() {
-    document.querySelectorAll('.skf-prod-follow-btn').forEach(btn => {
-      const vid = btn.getAttribute('data-vid');
-      const active = vid ? followedVendorIds.has(vid) : isBrandFollowed();
-      btn.textContent = vid
-        ? (active ? '✓ Following Seller' : '+ Follow Seller')
-        : (active ? '✓ Following Sekiflex Collections' : '+ Follow Sekiflex Collections');
-      btn.className = active
-        ? 'skf-prod-follow-btn w-full mt-1 py-1 px-2 rounded-lg bg-amber-600 text-white text-[10px] font-bold transition'
-        : 'skf-prod-follow-btn w-full mt-1 py-1 px-2 rounded-lg bg-[#241b0e] border border-amber-500/40 text-amber-300 hover:bg-[#332614] text-[10px] font-bold transition';
-    });
+  function updateModalFollowBtn(btn) {
+    const vid = btn.getAttribute('data-vid');
+    const storeName = btn.getAttribute('data-store') || 'Seller';
+    const active = vid ? followedVendorIds.has(vid) : isBrandFollowed();
+
+    if (vid) {
+      btn.textContent = active ? `✓ Following ${storeName} (Tap to Unfollow)` : `+ Follow Seller (${storeName})`;
+    } else {
+      btn.textContent = active ? '✓ Following Sekiflex Collections (Tap to Unfollow)' : '+ Follow Sekiflex Collections';
+    }
+
+    btn.className = active
+      ? 'skf-modal-follow-btn w-full py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition'
+      : 'skf-modal-follow-btn w-full py-2 px-3 rounded-xl bg-[#241b0e] border border-amber-500/45 text-amber-300 hover:bg-[#332614] text-xs font-bold transition';
   }
 
-  let isInjecting = false;
-  let injectTimer = null;
+  // 4. Inject Follow / Unfollow button INSIDE the opened Product Details modal only
+  let isCheckingModal = false;
+  let modalTimer = null;
 
-  function attachFollowToProductPrices() {
-    if (isInjecting) return;
-    isInjecting = true;
+  function injectInsideProductModal() {
+    if (isCheckingModal) return;
+    isCheckingModal = true;
 
     try {
-      const priceEls = Array.from(document.querySelectorAll('p, span')).filter(el =>
-        !el.dataset.skfChecked &&
-        el.children.length === 0 &&
-        /^₦\s*[0-9,]+(\.[0-9]+)?$/.test((el.textContent || '').trim())
+      const reviewHeading = Array.from(document.querySelectorAll('h2, h3, h4, p, div')).find(el =>
+        el.children.length === 0 && /CUSTOMER RATINGS & REVIEWS/i.test((el.textContent || '').trim())
       );
+      if (!reviewHeading) return;
 
-      priceEls.forEach(priceEl => {
-        priceEl.dataset.skfChecked = '1';
-        const container = priceEl.parentElement;
-        if (!container || container.querySelector('.skf-prod-follow-row')) return;
+      const modalContainer = reviewHeading.closest('.fixed, [role="dialog"], .modal, div[class*="overflow-y"]') || reviewHeading.parentElement?.parentElement;
+      if (!modalContainer || modalContainer.offsetParent === null) return;
 
-        const cardRoot = priceEl.closest('[data-product-id], article, .product-card, .grid > div');
-        if (!cardRoot || !cardRoot.querySelector('img')) return;
+      const closeBtn = Array.from(modalContainer.querySelectorAll('button')).find(b =>
+        /^\s*Close\s*$/i.test(b.textContent || '')
+      );
+      const actionRow = closeBtn ? closeBtn.parentElement : null;
+      if (!actionRow) return;
 
-        const titleCandidate = Array.from(cardRoot.querySelectorAll('h2, h3, h4, p, div')).find(el => {
-          const t = (el.textContent || '').trim();
-          return el !== priceEl && el.children.length === 0 && t.length > 1 && !/^₦/.test(t);
-        });
-
-        const titleKey = titleCandidate ? titleCandidate.textContent.trim().toLowerCase() : '';
-        const vendorInfo = vendorByTitle.get(titleKey);
-
-        const row = document.createElement('div');
-        row.className = 'skf-prod-follow-row mt-1.5';
-        row.addEventListener('click', e => e.stopPropagation());
-
-        if (vendorInfo) {
-          row.innerHTML =
-            '<p class="text-[10px] text-amber-300 font-semibold truncate">Sold by: ' + vendorInfo.store_name + '</p>' +
-            '<button type="button" data-vid="' + vendorInfo.vendor_id + '" class="skf-prod-follow-btn">+ Follow Seller</button>';
-        } else {
-          row.innerHTML =
-            '<button type="button" class="skf-prod-follow-btn">+ Follow Sekiflex Collections</button>';
-        }
-
-        priceEl.insertAdjacentElement('afterend', row);
+      const titleEl = Array.from(modalContainer.querySelectorAll('h1, h2, h3, h4, p, div')).find(el => {
+        const t = (el.textContent || '').trim();
+        return el.children.length === 0 &&
+          t.length > 1 &&
+          !/^(₦|In Stock|Out of Stock|Close|Share|Add to Cart|CUSTOMER RATINGS|Visible to All|Your Rating|Post Product Review)/i.test(t);
       });
 
-      if (priceEls.length > 0) syncFollowButtons();
+      const titleKey = titleEl ? titleEl.textContent.trim().toLowerCase() : '';
+      const vendorInfo = vendorByTitle.get(titleKey);
+      const currentVid = vendorInfo ? vendorInfo.vendor_id : '';
+      const currentStore = vendorInfo ? vendorInfo.store_name : '';
+
+      let holder = modalContainer.querySelector('#skfModalFollowHolder');
+      if (!holder) {
+        holder = document.createElement('div');
+        holder.id = 'skfModalFollowHolder';
+        holder.className = 'my-2.5';
+        actionRow.parentNode.insertBefore(holder, actionRow);
+      }
+
+      if (holder.getAttribute('data-title') !== titleKey) {
+        holder.setAttribute('data-title', titleKey);
+        holder.innerHTML =
+          `<button type="button" data-vid="${currentVid}" data-store="${currentStore}" class="skf-modal-follow-btn"></button>`;
+      }
+
+      const btn = holder.querySelector('.skf-modal-follow-btn');
+      if (btn) updateModalFollowBtn(btn);
     } finally {
-      isInjecting = false;
+      isCheckingModal = false;
     }
   }
 
   document.addEventListener('click', async function(e) {
-    const btn = e.target.closest('.skf-prod-follow-btn');
+    const btn = e.target.closest('.skf-modal-follow-btn');
     if (!btn) return;
     e.preventDefault();
     e.stopPropagation();
@@ -3649,26 +3662,26 @@
     if (vid) {
       if (followedVendorIds.has(vid)) {
         followedVendorIds.delete(vid);
-        syncFollowButtons();
+        updateModalFollowBtn(btn);
         await sb.from('vendor_follows').delete().eq('vendor_id', vid).eq('follower_key', followerKey);
       } else {
         followedVendorIds.add(vid);
-        syncFollowButtons();
+        updateModalFollowBtn(btn);
         await sb.from('vendor_follows').insert({ vendor_id: vid, follower_key: followerKey });
       }
       const { count } = await sb.from('vendor_follows').select('*', { count: 'exact', head: true }).eq('vendor_id', vid);
       await sb.from('vendors').update({ followers_count: count || 0 }).eq('id', vid);
     } else {
       localStorage.setItem('skf_following_sekiflex', isBrandFollowed() ? '0' : '1');
-      syncFollowButtons();
+      updateModalFollowBtn(btn);
     }
   });
 
-  attachFollowToProductPrices();
+  injectInsideProductModal();
   const observer = new MutationObserver(() => {
-    if (isInjecting) return;
-    clearTimeout(injectTimer);
-    injectTimer = setTimeout(attachFollowToProductPrices, 250);
+    if (isCheckingModal) return;
+    clearTimeout(modalTimer);
+    modalTimer = setTimeout(injectInsideProductModal, 150);
   });
   observer.observe(document.body, { childList: true, subtree: true });
 })();
