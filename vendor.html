@@ -15,6 +15,12 @@
       border: 1px solid rgba(245, 158, 11, 0.25);
       color: #faf6ee;
     }
+    .skf-input:disabled, .skf-input[readonly] {
+      background-color: #14110b;
+      color: #a89f91;
+      opacity: 0.85;
+      cursor: not-allowed;
+    }
     .skf-input::placeholder { color: #9c8f7a; }
     .skf-input:focus { outline: none; border-color: #f59e0b; }
   </style>
@@ -49,16 +55,16 @@
         <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400">1. Verify Your Email Address First</p>
         <div class="flex gap-2">
           <input required id="regEmail" type="email" placeholder="Business Email Address *" class="flex-1 skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <button type="button" id="sendOtpBtn" onclick="sendEmailOtpCode()" class="px-3.5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shrink-0">
+          <button type="button" id="sendOtpBtn" onclick="sendEmailOtpCode()" class="px-3.5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shrink-0">
             Send Code
           </button>
         </div>
 
         <div id="otpVerifyBox" class="hidden space-y-2 bg-[#0f0c07] border border-amber-500/30 rounded-xl p-3">
-          <p class="text-[11px] text-amber-200">Enter the verification code sent to your email:</p>
+          <p id="otpPromptLabel" class="text-[11px] text-amber-200">Enter the verification code sent to your email:</p>
           <div class="flex gap-2">
             <input id="regOtpCode" type="text" inputmode="numeric" maxlength="8" placeholder="Enter Email Code *" class="flex-1 skf-input rounded-xl px-3 py-2 text-sm tracking-widest" />
-            <button type="button" id="verifyOtpBtn" onclick="confirmEmailOtpCode()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold shrink-0">
+            <button type="button" id="verifyOtpBtn" onclick="confirmEmailOtpCode()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shrink-0">
               Verify Code
             </button>
           </div>
@@ -363,6 +369,7 @@
     }
 
     async function sendEmailOtpCode() {
+      if (verifiedEmailUser) return;
       const email = document.getElementById('regEmail').value.trim();
       if (!email || !email.includes('@')) {
         return alert('Enter a valid email address first.');
@@ -393,10 +400,13 @@
     }
 
     async function confirmEmailOtpCode() {
+      if (verifiedEmailUser) return;
       const email = document.getElementById('regEmail').value.trim();
       const token = document.getElementById('regOtpCode').value.trim();
       const statusEl = document.getElementById('otpStatusText');
       const btn = document.getElementById('verifyOtpBtn');
+      const resendBtn = document.getElementById('sendOtpBtn');
+      const otpInput = document.getElementById('regOtpCode');
 
       if (!email || !token) {
         return alert('Enter the code sent to your email.');
@@ -411,10 +421,9 @@
         type: 'email'
       });
 
-      btn.disabled = false;
-      btn.textContent = 'Verify Code';
-
       if (error || !data?.user) {
+        btn.disabled = false;
+        btn.textContent = 'Verify Code';
         statusEl.className = 'text-[11px] text-red-400';
         statusEl.textContent = error?.message || 'Invalid or expired code. Try again.';
         return;
@@ -422,8 +431,15 @@
 
       verifiedEmailUser = data.user;
       document.getElementById('regEmail').readOnly = true;
+      otpInput.readOnly = true;
+      otpInput.disabled = true;
+      btn.disabled = true;
+      btn.textContent = 'Verified ✓';
+      resendBtn.disabled = true;
+      resendBtn.textContent = 'Locked';
+      document.getElementById('otpPromptLabel').textContent = 'Email & OTP verified (locked):';
       statusEl.className = 'text-[11px] text-emerald-400 font-semibold';
-      statusEl.textContent = 'Email verified! Complete the form below and submit.';
+      statusEl.textContent = 'Verified ✓ — Code is locked and cannot be edited. Complete the form below and submit.';
     }
 
     function toggleCategoryDrawer() {
