@@ -25,7 +25,7 @@
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
       <div>
         <h1 class="font-bold text-base sm:text-lg text-amber-400">Sekiflex Collections — Vendor Hub</h1>
-        <p class="text-[11px] text-amber-100/70">Full KYC, CAC, ID &amp; Proof of Address Verification (Fashion Restricted to Sekiflex)</p>
+        <p class="text-[11px] text-amber-100/70">Full KYC, CAC, ID, Proof of Address &amp; Bank Verification</p>
       </div>
       <div class="flex items-center gap-2">
         <a href="index.html" class="text-xs px-3 py-1.5 rounded-xl bg-[#1f180e] hover:bg-[#2b2113] border border-amber-500/30 text-amber-200 font-semibold">Storefront</a>
@@ -34,11 +34,10 @@
     </div>
   </header>
 
-  <!-- Auth & Full KYC Registration -->
   <main id="authSection" class="max-w-xl mx-auto p-4 mt-3 pb-12">
     <div class="skf-card rounded-2xl p-5 space-y-4 shadow-xl">
       <div class="bg-amber-950/50 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200">
-        <strong>Notice:</strong> External vendors may sell approved non-fashion categories only. <strong>Fashion &amp; Apparel</strong> is exclusive to <strong>Sekiflex Collections</strong>.
+        <strong>Notice:</strong> External vendors sell approved non-fashion categories only. <strong>Fashion &amp; Apparel</strong> is exclusive to <strong>Sekiflex Collections</strong>.
       </div>
 
       <div class="grid grid-cols-2 gap-2 bg-[#0e0a05] p-1 rounded-xl border border-amber-500/20">
@@ -56,7 +55,7 @@
         </div>
 
         <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">2. Store Address, Home Address &amp; Proof of Address</p>
-        <input required id="regBusinessAddress" type="text" placeholder="Store / Business Address (enter 'Home-Based Seller' if selling from home) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="regBusinessAddress" type="text" placeholder="Store Address (enter 'Home-Based Seller' if selling from home) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
         <input required id="regHomeAddress" type="text" placeholder="Residential / Home &amp; Pickup Address (Required) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
         <div>
           <label class="block text-xs font-semibold text-amber-200 mb-1">Upload Proof of Address (Utility Bill, Tenancy Receipt, or Bank Statement) *</label>
@@ -85,105 +84,114 @@
           <input required id="regIdFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
         </div>
 
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">4. What Will You Sell? (Fashion Prohibited)</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Beauty & Skincare" />
-            <span>Beauty &amp; Skincare</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Cosmetics & Lip Care" />
-            <span>Cosmetics &amp; Lip Care</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Fragrances & Perfumes" />
-            <span>Fragrances &amp; Perfumes</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Hair Care & Wigs" />
-            <span>Hair Care &amp; Wigs</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Jewelry & Accessories" />
-            <span>Jewelry &amp; Accessories</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Bags & Wallets" />
-            <span>Bags &amp; Wallets</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Watches & Eyewear" />
-            <span>Watches &amp; Eyewear</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Electronics & Gadgets" />
-            <span>Electronics &amp; Gadgets</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Phone Accessories" />
-            <span>Phone Accessories</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Home & Living" />
-            <span>Home &amp; Living</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Kitchen & Dining" />
-            <span>Kitchen &amp; Dining</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Health & Wellness" />
-            <span>Health &amp; Wellness</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Baby & Kids Items" />
-            <span>Baby &amp; Kids Items</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Groceries & Pantry" />
-            <span>Groceries &amp; Pantry</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Sports & Fitness" />
-            <span>Sports &amp; Fitness</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" name="vendorCat" value="Stationery & Books" />
-            <span>Stationery &amp; Books</span>
-          </label>
-          <label class="flex items-center gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2">
-            <input type="checkbox" id="regOtherCatCheck" onchange="toggleOtherCategoryInput()" />
-            <span>Others (Type your category)</span>
-          </label>
-          <label class="flex items-center gap-2 bg-red-950/40 border border-red-500/30 rounded-xl px-3 py-2 text-red-300 opacity-75 cursor-not-allowed">
-            <input type="checkbox" disabled />
-            <span>Fashion &amp; Apparel (Prohibited)</span>
-          </label>
-        </div>
-        <div id="regOtherCatWrap" class="hidden">
-          <input id="regOtherCatInput" type="text" placeholder="Type what you will sell (non-fashion only) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        <!-- Collapsible "What Will You Sell?" Drawer -->
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">4. What Will You Sell? (Tap to Open)</p>
+        <button type="button" onclick="toggleCategoryDrawer()" class="w-full flex items-center justify-between skf-input rounded-xl px-3.5 py-2.5 text-sm font-semibold text-amber-200 hover:border-amber-400 transition">
+          <span id="catDrawerSummary">Tap here to choose categories (0 selected)</span>
+          <span id="catDrawerArrow" class="text-amber-400 font-bold">▾</span>
+        </button>
+
+        <div id="catDrawerPanel" class="hidden bg-[#0f0c07] border border-amber-500/25 rounded-xl p-3 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Beauty & Skincare" onchange="updateCategorySummary()" />
+              <span>Beauty &amp; Skincare</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Cosmetics & Lip Care" onchange="updateCategorySummary()" />
+              <span>Cosmetics &amp; Lip Care</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Fragrances & Perfumes" onchange="updateCategorySummary()" />
+              <span>Fragrances &amp; Perfumes</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Hair Care & Wigs" onchange="updateCategorySummary()" />
+              <span>Hair Care &amp; Wigs</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Jewelry & Accessories" onchange="updateCategorySummary()" />
+              <span>Jewelry &amp; Accessories</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Bags & Wallets" onchange="updateCategorySummary()" />
+              <span>Bags &amp; Wallets</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Watches & Eyewear" onchange="updateCategorySummary()" />
+              <span>Watches &amp; Eyewear</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Electronics & Gadgets" onchange="updateCategorySummary()" />
+              <span>Electronics &amp; Gadgets</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Phone Accessories" onchange="updateCategorySummary()" />
+              <span>Phone Accessories</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Home & Living" onchange="updateCategorySummary()" />
+              <span>Home &amp; Living</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Kitchen & Dining" onchange="updateCategorySummary()" />
+              <span>Kitchen &amp; Dining</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Health & Wellness" onchange="updateCategorySummary()" />
+              <span>Health &amp; Wellness</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Baby & Kids Items" onchange="updateCategorySummary()" />
+              <span>Baby &amp; Kids Items</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Groceries & Pantry" onchange="updateCategorySummary()" />
+              <span>Groceries &amp; Pantry</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Sports & Fitness" onchange="updateCategorySummary()" />
+              <span>Sports &amp; Fitness</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" name="vendorCat" value="Stationery & Books" onchange="updateCategorySummary()" />
+              <span>Stationery &amp; Books</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
+              <input type="checkbox" id="regOtherCatCheck" onchange="toggleOtherCategoryInput()" />
+              <span>Others (Type what you sell)</span>
+            </label>
+            <label class="flex items-center gap-2 bg-red-950/40 border border-red-500/30 rounded-xl px-3 py-2 text-red-300 opacity-75 cursor-not-allowed">
+              <input type="checkbox" disabled />
+              <span>Fashion &amp; Apparel (Prohibited)</span>
+            </label>
+          </div>
+          <div id="regOtherCatWrap" class="hidden">
+            <input id="regOtherCatInput" type="text" oninput="updateCategorySummary()" placeholder="Type what you will sell (non-fashion only) *" class="w-full skf-input rounded-xl px-3 py-2 text-sm" />
+          </div>
         </div>
 
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">5. Bank Settlement Details</p>
-        <select required id="regBankName" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm">
+        <!-- Bank Settlement Details with Automatic Account Name Lookup -->
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">5. Bank Settlement Details (Auto-Verified)</p>
+        <select required id="regBankSelect" onchange="verifyBankAccountNow()" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm">
           <option value="">Select Nigerian Bank *</option>
-          <option value="Access Bank">Access Bank</option>
-          <option value="First Bank of Nigeria">First Bank of Nigeria</option>
-          <option value="Guaranty Trust Bank (GTBank)">Guaranty Trust Bank (GTBank)</option>
-          <option value="Zenith Bank">Zenith Bank</option>
-          <option value="United Bank for Africa (UBA)">United Bank for Africa (UBA)</option>
-          <option value="Fidelity Bank">Fidelity Bank</option>
-          <option value="Stanbic IBTC Bank">Stanbic IBTC Bank</option>
-          <option value="Wema Bank">Wema Bank</option>
-          <option value="Moniepoint MFB">Moniepoint MFB</option>
-          <option value="OPay">OPay</option>
-          <option value="PalmPay">PalmPay</option>
-          <option value="Kuda Bank">Kuda Bank</option>
+          <option value="Access Bank|044">Access Bank</option>
+          <option value="First Bank of Nigeria|011">First Bank of Nigeria</option>
+          <option value="Guaranty Trust Bank (GTBank)|058">Guaranty Trust Bank (GTBank)</option>
+          <option value="Zenith Bank|057">Zenith Bank</option>
+          <option value="United Bank for Africa (UBA)|033">United Bank for Africa (UBA)</option>
+          <option value="Fidelity Bank|070">Fidelity Bank</option>
+          <option value="Stanbic IBTC Bank|221">Stanbic IBTC Bank</option>
+          <option value="Wema Bank|035">Wema Bank</option>
+          <option value="Moniepoint MFB|50515">Moniepoint MFB</option>
+          <option value="OPay|999992">OPay</option>
+          <option value="PalmPay|999991">PalmPay</option>
+          <option value="Kuda Bank|50211">Kuda Bank</option>
         </select>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input required id="regAccountNumber" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10-Digit Account Number *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <input required id="regAccountName" type="text" placeholder="Account Name *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-        </div>
+
+        <input required id="regAccountNumber" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" oninput="verifyBankAccountNow()" placeholder="10-Digit Account Number *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="regAccountName" type="text" placeholder="Account Name (auto-filled when verified) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        <p id="bankVerifyStatus" class="text-xs text-amber-200/75"></p>
 
         <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">6. Account Credentials</p>
         <input required id="regEmail" type="email" placeholder="Business Email Address *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
@@ -209,7 +217,6 @@
     </div>
   </main>
 
-  <!-- Vendor Dashboard -->
   <main id="dashboardSection" class="hidden max-w-4xl mx-auto p-4 space-y-5 pb-12">
     <section class="skf-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
       <div class="space-y-1">
@@ -263,6 +270,8 @@
     const sb = window.supabase.createClient(window.SEKIFLEX_SUPABASE_URL, window.SEKIFLEX_SUPABASE_KEY);
     const FORBIDDEN_PATTERN = /(fashion|apparel|clothing|wear|gown|dress|shirt|trouser|jean|skirt|suit|ankara|senator)/i;
     let currentVendor = null;
+    let bankVerifyTimer = null;
+    let verifiedAccountName = "";
 
     function switchAuthTab(tab) {
       const isReg = tab === 'register';
@@ -276,6 +285,14 @@
         : 'py-2 rounded-lg text-xs font-bold text-amber-200/80';
     }
 
+    function toggleCategoryDrawer() {
+      const panel = document.getElementById('catDrawerPanel');
+      const arrow = document.getElementById('catDrawerArrow');
+      const willOpen = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !willOpen);
+      arrow.textContent = willOpen ? '▴' : '▾';
+    }
+
     function toggleOtherCategoryInput() {
       const checked = document.getElementById('regOtherCatCheck').checked;
       const wrap = document.getElementById('regOtherCatWrap');
@@ -283,6 +300,60 @@
       wrap.classList.toggle('hidden', !checked);
       input.required = checked;
       if (!checked) input.value = '';
+      updateCategorySummary();
+    }
+
+    function getChosenCategories() {
+      const list = Array.from(document.querySelectorAll('input[name="vendorCat"]:checked'))
+        .map(cb => cb.value)
+        .filter(cat => !FORBIDDEN_PATTERN.test(cat));
+      const otherChecked = document.getElementById('regOtherCatCheck').checked;
+      const otherVal = document.getElementById('regOtherCatInput').value.trim();
+      if (otherChecked && otherVal) list.push(otherVal);
+      return list;
+    }
+
+    function updateCategorySummary() {
+      const chosen = getChosenCategories();
+      const summary = document.getElementById('catDrawerSummary');
+      summary.textContent = chosen.length
+        ? `Selected (${chosen.length}): ${chosen.join(', ')}`
+        : 'Tap here to choose categories (0 selected)';
+    }
+
+    function verifyBankAccountNow() {
+      clearTimeout(bankVerifyTimer);
+      verifiedAccountName = "";
+      const bankVal = document.getElementById('regBankSelect').value;
+      const acct = document.getElementById('regAccountNumber').value.trim();
+      const statusEl = document.getElementById('bankVerifyStatus');
+      const nameInput = document.getElementById('regAccountName');
+
+      if (!bankVal || !/^[0-9]{10}$/.test(acct)) {
+        statusEl.textContent = '';
+        return;
+      }
+
+      statusEl.className = 'text-xs text-amber-300';
+      statusEl.textContent = 'Testing bank account name...';
+
+      bankVerifyTimer = setTimeout(async () => {
+        const [, bankCode] = bankVal.split('|');
+        const { data, error } = await sb.functions.invoke('resolve-bank-account', {
+          body: { account_number: acct, bank_code: bankCode }
+        });
+
+        if (error || !data?.ok || !data?.account_name) {
+          statusEl.className = 'text-xs text-amber-300';
+          statusEl.textContent = data?.message || 'Auto-check unavailable; type your exact bank account name.';
+          return;
+        }
+
+        verifiedAccountName = data.account_name;
+        nameInput.value = data.account_name;
+        statusEl.className = 'text-xs text-emerald-400 font-semibold';
+        statusEl.textContent = `Verified Bank Name: ${data.account_name}`;
+      }, 450);
     }
 
     async function uploadPrivateDoc(userId, tag, file) {
@@ -300,31 +371,25 @@
       btn.textContent = 'Uploading Documents & Submitting...';
 
       try {
-        const selectedCats = Array.from(document.querySelectorAll('input[name="vendorCat"]:checked'))
-          .map(cb => cb.value)
-          .filter(cat => !FORBIDDEN_PATTERN.test(cat));
-
         const otherChecked = document.getElementById('regOtherCatCheck').checked;
         const otherCategory = document.getElementById('regOtherCatInput').value.trim();
-
         if (otherChecked) {
-          if (!otherCategory) {
-            throw new Error('Please type your category in the Others box.');
-          }
-          if (FORBIDDEN_PATTERN.test(otherCategory)) {
-            throw new Error('Fashion and apparel categories are prohibited for external vendors.');
-          }
-          selectedCats.push(otherCategory);
+          if (!otherCategory) throw new Error('Please type your category under Others.');
+          if (FORBIDDEN_PATTERN.test(otherCategory)) throw new Error('Fashion and apparel categories are prohibited.');
         }
 
+        const selectedCats = getChosenCategories();
         if (selectedCats.length === 0) {
-          throw new Error('Please select at least one allowed non-fashion category or enter one under Others.');
+          throw new Error('Tap "What Will You Sell?" and choose at least one category or type under Others.');
         }
 
+        const bankVal = document.getElementById('regBankSelect').value;
+        const [bankName] = bankVal.split('|');
+        const accountNumber = document.getElementById('regAccountNumber').value.trim();
+        const accountName = document.getElementById('regAccountName').value.trim();
         const proofFile = document.getElementById('regProofAddressFile').files[0];
         const cacFile = document.getElementById('regCacFile').files[0];
         const idFile = document.getElementById('regIdFile').files[0];
-        const accountNumber = document.getElementById('regAccountNumber').value.trim();
         const email = document.getElementById('regEmail').value.trim();
         const password = document.getElementById('regPassword').value;
 
@@ -361,9 +426,9 @@
           id_number: document.getElementById('regIdNumber').value.trim(),
           id_doc_url: idPath,
           allowed_categories: selectedCats,
-          bank_name: document.getElementById('regBankName').value,
+          bank_name: bankName,
           account_number: accountNumber,
-          account_name: document.getElementById('regAccountName').value.trim(),
+          account_name: verifiedAccountName || accountName,
           email,
           is_approved: false
         });
@@ -419,7 +484,6 @@
       if (!currentVendor || !currentVendor.is_approved) {
         return alert('Your store must be approved before publishing products.');
       }
-
       const category = document.getElementById('prodCategory').value.trim();
       if (FORBIDDEN_PATTERN.test(category)) {
         return alert('Fashion and apparel products are prohibited for external vendors.');
