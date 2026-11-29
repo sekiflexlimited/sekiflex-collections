@@ -1033,18 +1033,28 @@
     }
 
     async function loadData() {
-      const [{ data: prods, error: prodErr }, { data: zones }, { data: banner }, { data: banner2 }, { data: cats }, { data: freeShipRow }] = await Promise.all([
-        sb.from('products').select('*').order('created_at', { ascending: false }),
+      let { data: prods, error: prodErr } = await sb
+        .from('products')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (prodErr) {
+        const retry = await sb.from('products').select('*');
+        prods = retry.data;
+        prodErr = retry.error;
+      }
+
+      if (prodErr) {
+        alert('Products could not load: ' + prodErr.message);
+      }
+
+      const [{ data: zones }, { data: banner }, { data: banner2 }, { data: cats }, { data: freeShipRow }] = await Promise.all([
         sb.from('shipping_zones').select('*').order('country_name'),
         sb.from('store_settings').select('*').eq('id', 'main').maybeSingle(),
         sb.from('store_settings').select('*').eq('id', 'second').maybeSingle(),
         sb.from('categories').select('*').order('name'),
         sb.from('store_settings').select('*').eq('id', 'free_shipping').maybeSingle()
       ]);
-
-      if (prodErr) {
-        console.error('Products load error:', prodErr);
-      }
 
       adminProductsCache = prods || [];
       adminCategoriesCache = cats || [];
@@ -1109,7 +1119,7 @@
               <img src="${picUrl}" alt="${p.name || 'Product'}" class="w-16 h-16 rounded-lg object-cover border shrink-0 bg-stone-100" />
               <div class="min-w-0">
                 <p class="font-semibold text-sm truncate">${p.name} <span class="text-xs text-stone-400">(${p.is_active ? 'Live' : 'Hidden'}${hasVid})</span></p>
-                <p class="text-xs text-amber-700 font-bold">${priceLabel} • Stock: ${p.stock_quantity}</p>
+                <p class="text-xs text-amber-700 font-bold">${priceLabel} • Stock: ${p.stock_quantity ?? 0}</p>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
