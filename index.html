@@ -5812,13 +5812,22 @@
 </script>
 <script>
 (function() {
-  var f = document.querySelector('footer');
-  if (!f) return;
-  var box = document.createElement('div');
-  box.className = 'mt-4 pt-4 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-center gap-3 text-center';
-  box.innerHTML = '<span class="text-xs text-stone-400">Own a fashion or beauty brand?</span>' +
-    '<a href="vendor.html" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow transition">🛍️ Sell on Sekiflex (Register Store)</a>';
-  f.appendChild(box);
+  var allNodes = Array.from(document.querySelectorAll('div, section, footer'));
+  var followCard = allNodes.find(function(el) {
+    return /FOLLOW SEKIFLEX COLLECTIONS/i.test(el.textContent) &&
+      el.querySelectorAll('a, button').length >= 2 &&
+      el.textContent.length < 400;
+  });
+  var btn = document.createElement('a');
+  btn.href = 'vendor.html';
+  btn.textContent = 'Register as a Vendor';
+  btn.className = 'mt-3 w-full inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow transition';
+  if (followCard) {
+    followCard.appendChild(btn);
+  } else {
+    var f = document.querySelector('footer');
+    if (f) f.appendChild(btn);
+  }
 })();
 </script>
 </body>
