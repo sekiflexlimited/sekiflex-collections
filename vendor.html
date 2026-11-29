@@ -14,7 +14,7 @@
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
       <div>
         <h1 class="font-bold text-base sm:text-lg text-amber-400">Sekiflex Verified Vendor Portal</h1>
-        <p class="text-[11px] text-stone-300">Submit CAC &amp; ID verification to get approved and list products</p>
+        <p class="text-[11px] text-stone-300">Complete KYC (CAC, ID &amp; Bank Payout) to get approved and sell</p>
       </div>
       <div class="flex items-center gap-2">
         <a href="index.html" class="text-xs px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 font-medium">Storefront</a>
@@ -32,14 +32,14 @@
 
       <!-- Vendor Verification & Registration Form -->
       <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-3">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700">1. Account &amp; Store Details</p>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700">1. Business &amp; Store Details</p>
         <input required id="regStoreName" type="text" placeholder="Store / Brand Name *" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
         <input required id="regOwnerName" type="text" placeholder="Full Name of Owner / Director *" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input required id="regPhone" type="tel" placeholder="WhatsApp / Phone (e.g. 080...) *" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
           <input required id="regCity" type="text" placeholder="City &amp; State (e.g. Uyo, Akwa Ibom) *" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
         </div>
-        <input required id="regAddress" type="text" placeholder="Full Business / Shop / Pickup Address *" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="regAddress" type="text" placeholder="Full Shop / Warehouse / Pickup Address *" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
 
         <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700 pt-1">2. CAC &amp; Means of Identification</p>
         <input required id="regCac" type="text" placeholder="CAC Registration Number (e.g. BN1234567 or RC123456) *" class="w-full border rounded-xl px-3 py-2.5 text-sm uppercase" />
@@ -58,13 +58,47 @@
           <input required id="regDocFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="w-full border rounded-xl px-3 py-2 text-xs bg-stone-50" />
         </div>
 
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700 pt-1">3. Login Credentials</p>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700 pt-1">3. Bank Settlement / Payout Account</p>
+        <select required id="regBankName" class="w-full border rounded-xl px-3 py-2.5 text-sm bg-white">
+          <option value="">Select Nigerian Bank *</option>
+          <option value="Access Bank">Access Bank</option>
+          <option value="Citibank Nigeria">Citibank Nigeria</option>
+          <option value="Ecobank Nigeria">Ecobank Nigeria</option>
+          <option value="Fidelity Bank">Fidelity Bank</option>
+          <option value="First Bank of Nigeria">First Bank of Nigeria</option>
+          <option value="First City Monument Bank (FCMB)">First City Monument Bank (FCMB)</option>
+          <option value="Globus Bank">Globus Bank</option>
+          <option value="Guaranty Trust Bank (GTBank)">Guaranty Trust Bank (GTBank)</option>
+          <option value="Keystone Bank">Keystone Bank</option>
+          <option value="Kuda Bank">Kuda Bank</option>
+          <option value="Moniepoint MFB">Moniepoint MFB</option>
+          <option value="OPay">OPay</option>
+          <option value="PalmPay">PalmPay</option>
+          <option value="Polaris Bank">Polaris Bank</option>
+          <option value="Providus Bank">Providus Bank</option>
+          <option value="Stanbic IBTC Bank">Stanbic IBTC Bank</option>
+          <option value="Standard Chartered Bank">Standard Chartered Bank</option>
+          <option value="Sterling Bank">Sterling Bank</option>
+          <option value="SunTrust Bank">SunTrust Bank</option>
+          <option value="Titan Trust Bank">Titan Trust Bank</option>
+          <option value="Union Bank of Nigeria">Union Bank of Nigeria</option>
+          <option value="United Bank for Africa (UBA)">United Bank for Africa (UBA)</option>
+          <option value="Unity Bank">Unity Bank</option>
+          <option value="Wema Bank">Wema Bank</option>
+          <option value="Zenith Bank">Zenith Bank</option>
+        </select>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input required id="regAccountNumber" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10-Digit Account Number *" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
+          <input required id="regAccountName" type="text" placeholder="Account Name (Must match ID/CAC) *" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700 pt-1">4. Login Credentials</p>
         <input required id="regEmail" type="email" placeholder="Business Email Address *" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
         <input required id="regPassword" type="password" minlength="6" placeholder="Create Password (min 6 chars) *" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
 
         <label class="flex items-start gap-2 text-[11px] text-stone-600 pt-1">
           <input required type="checkbox" class="mt-0.5" />
-          <span>I confirm that my CAC registration, identity details, and product uploads are genuine and subject to Sekiflex Collections verification.</span>
+          <span>I confirm that my CAC registration, identity details, bank account, and product listings are genuine and subject to Sekiflex Collections verification.</span>
         </label>
 
         <button type="submit" id="regSubmitBtn" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-xl text-sm font-bold transition">
@@ -91,6 +125,7 @@
           <span id="dashStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Pending Verification</span>
         </div>
         <p id="dashMeta" class="text-xs text-stone-500 mt-0.5"></p>
+        <p id="dashBank" class="text-xs text-stone-600 mt-0.5"></p>
         <p id="dashNotes" class="text-xs text-amber-800 mt-1"></p>
       </div>
       <div class="text-right">
@@ -100,7 +135,7 @@
     </section>
 
     <section id="pendingNotice" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 text-xs text-amber-950">
-      <strong>Verification in Progress:</strong> Your CAC and ID documents have been submitted to Sekiflex Collections. Once our admin team approves your store, you can publish products directly to the storefront.
+      <strong>Verification in Progress:</strong> Your CAC, ID, and payout account details have been submitted to Sekiflex Collections. Once our admin team approves your store, you can publish products directly to the storefront.
     </section>
 
     <section id="uploadCard" class="bg-white rounded-2xl shadow-sm p-5 space-y-3">
@@ -163,16 +198,20 @@
         const idType = document.getElementById('regIdType').value;
         const idNumber = document.getElementById('regIdNumber').value.trim();
         const docFile = document.getElementById('regDocFile').files[0];
+        const bankName = document.getElementById('regBankName').value;
+        const accountNumber = document.getElementById('regAccountNumber').value.trim();
+        const accountName = document.getElementById('regAccountName').value.trim();
         const email = document.getElementById('regEmail').value.trim();
         const password = document.getElementById('regPassword').value;
 
         if (!docFile) throw new Error('Please attach a CAC or Means of ID document.');
+        if (!/^[0-9]{10}$/.test(accountNumber)) throw new Error('Bank account number must be 10 digits.');
 
         const { data: authData, error: authErr } = await sb.auth.signUp({ email, password });
         if (authErr) throw authErr;
 
         const user = authData.user;
-        if (!user) throw new Error('Account created. Please check your email or sign in.');
+        if (!user) throw new Error('Account created. Please sign in.');
 
         const safeExt = (docFile.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
         const docPath = `${user.id}/verification-${Date.now()}.${safeExt}`;
@@ -190,6 +229,9 @@
           id_type: idType,
           id_number: idNumber,
           verification_doc_url: docPath,
+          bank_name: bankName,
+          account_number: accountNumber,
+          account_name: accountName,
           email,
           is_approved: false
         });
@@ -353,6 +395,8 @@
       document.getElementById('dashStoreName').textContent = vendor.store_name;
       document.getElementById('dashMeta').textContent =
         `${vendor.owner_name} • CAC: ${vendor.cac_number || 'N/A'} • ${vendor.id_type || 'ID'}: ${vendor.id_number || 'N/A'} • ${vendor.city_state || ''}`;
+      document.getElementById('dashBank').textContent =
+        vendor.bank_name ? `Payout: ${vendor.bank_name} — ${vendor.account_number} (${vendor.account_name})` : '';
 
       const badge = document.getElementById('dashStatusBadge');
       const pendingBox = document.getElementById('pendingNotice');
