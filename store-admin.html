@@ -39,12 +39,12 @@
     <!-- 1-Click Restore from GitHub Banner -->
     <section class="bg-amber-50 border border-amber-300 p-4 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-3">
       <div class="space-y-0.5">
-        <h2 class="font-bold text-sm text-amber-950">Restore All Products from GitHub Images (1-Click)</h2>
-        <p id="restoreStatusText" class="text-xs text-amber-800">Tap this button to bring back all your products using the pictures already saved on GitHub.</p>
+        <h2 class="font-bold text-sm text-amber-950">Restore Missing Products from GitHub Images (1-Click)</h2>
+        <p id="restoreStatusText" class="text-xs text-amber-800">Only adds images from GitHub that are not already in your catalog (no price override).</p>
       </div>
       <button type="button" id="restoreGitHubBtn" onclick="restoreProductsFromGitHub()"
         class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shrink-0 transition">
-        Restore Products Now →
+        Restore Missing Only →
       </button>
     </section>
 
@@ -52,10 +52,10 @@
     <section class="bg-white p-5 rounded-2xl shadow-sm space-y-4 border-l-4 border-amber-600">
       <h2 class="font-bold text-base">Add New Product</h2>
       <form onsubmit="addProduct(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <input required id="pName" type="text" placeholder="Product Name (e.g. Sekiflex Star Wide-Leg Jeans)" class="border rounded-lg px-3 py-2 text-sm" />
-        <input required id="pPrice" type="number" placeholder="Selling Price in NGN (e.g. 8000)" class="border rounded-lg px-3 py-2 text-sm" />
-        <input id="pComparePrice" type="number" placeholder="Original / Crossed-Out Price in NGN (e.g. 10000, optional)" class="border rounded-lg px-3 py-2 text-sm" />
-        <input id="pStock" type="number" value="10" placeholder="Stock Quantity" class="border rounded-lg px-3 py-2 text-sm" />
+        <input required id="pName" type="text" placeholder="Product Name" class="border rounded-lg px-3 py-2 text-sm" />
+        <input required id="pPrice" type="number" min="1" step="any" placeholder="Selling Price in NGN (enter your exact price)" class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="pComparePrice" type="number" min="1" step="any" placeholder="Original / Crossed-Out Price in NGN (optional)" class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="pStock" type="number" min="0" value="10" placeholder="Stock Quantity" class="border rounded-lg px-3 py-2 text-sm" />
 
         <div class="space-y-1">
           <label class="block text-[11px] font-semibold text-stone-500">Product Picture (Upload via GitHub)</label>
@@ -93,9 +93,9 @@
       <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Tap a Button to Open Feature</p>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <button type="button" id="btnToggleProducts" onclick="toggleAdminSection('products')"
-          class="skf-sec-btn flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs font-bold bg-stone-50 hover:bg-stone-100 transition">
+          class="skf-sec-btn flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs font-bold bg-amber-100 border-amber-500 text-amber-950 transition">
           <span>🛍️ Products <span id="prodCountBadge" class="text-amber-700">(0)</span></span>
-          <span id="arrowProducts">›</span>
+          <span id="arrowProducts">⌄</span>
         </button>
 
         <button type="button" id="btnTogglePush" onclick="toggleAdminSection('push')"
@@ -142,8 +142,8 @@
       </div>
     </section>
 
-    <!-- 1. Products (Collapsed Until Button Clicked) -->
-    <section id="secProducts" class="hidden bg-white p-5 rounded-2xl shadow-sm space-y-3 border-l-4 border-amber-500">
+    <!-- 1. Products (Open by Default) -->
+    <section id="secProducts" class="bg-white p-5 rounded-2xl shadow-sm space-y-3 border-l-4 border-amber-500">
       <div class="flex items-center justify-between gap-2">
         <h2 class="font-bold text-base">Live Store Products</h2>
         <button type="button" onclick="toggleAdminSection('products')" class="text-xs font-bold text-stone-500 hover:text-stone-800">Hide ▲</button>
@@ -393,7 +393,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-stone-600 mb-1">Crossed-Out Price (₦)</label>
-            <input id="editProdComparePrice" type="number" min="0" step="any" placeholder="e.g. 10000" class="w-full border rounded-lg px-3 py-2 text-sm" />
+            <input id="editProdComparePrice" type="number" min="0" step="any" placeholder="Optional" class="w-full border rounded-lg px-3 py-2 text-sm" />
           </div>
         </div>
         <div>
@@ -504,9 +504,9 @@
 
           toInsert.push({
             name: cleanTitle,
-            base_price: 8000,
+            base_price: 0,
             stock_quantity: 10,
-            description: 'Quality fashion piece from Sekiflex Collections.',
+            description: 'Sekiflex Collections item — set your exact price using Edit.',
             images: [url],
             is_active: true
           });
@@ -518,7 +518,7 @@
           return;
         }
 
-        status.textContent = `Restoring ${toInsert.length} products...`;
+        status.textContent = `Restoring ${toInsert.length} missing products...`;
         for (let i = 0; i < toInsert.length; i += 25) {
           const batch = toInsert.slice(i, i + 25);
           const { error } = await sb.from('products').insert(batch);
@@ -527,14 +527,14 @@
 
         await loadData();
         toggleAdminSection('products', true);
-        status.textContent = `Done! Restored ${toInsert.length} products from GitHub!`;
+        status.textContent = `Done! Restored ${toInsert.length} missing products. Tap Edit on any item to set its exact price.`;
         alert(status.textContent);
       } catch (err) {
         status.textContent = 'Error: ' + (err?.message || err);
         alert(status.textContent);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Restore Products Now →';
+        btn.textContent = 'Restore Missing Only →';
       }
     }
 
@@ -940,7 +940,7 @@
 
       document.getElementById('editProdId').value = prod.id;
       document.getElementById('editProdName').value = prod.name || '';
-      document.getElementById('editProdPrice').value = prod.base_price ?? 0;
+      document.getElementById('editProdPrice').value = prod.base_price ?? '';
       const compareVal = prod.compare_at_price ?? prod.original_price ?? prod.old_price ?? '';
       document.getElementById('editProdComparePrice').value = compareVal !== null ? compareVal : '';
       document.getElementById('editProdStock').value = prod.stock_quantity ?? 0;
@@ -1033,7 +1033,7 @@
     }
 
     async function loadData() {
-      const [{ data: prods }, { data: zones }, { data: banner }, { data: banner2 }, { data: cats }, { data: freeShipRow }] = await Promise.all([
+      const [{ data: prods, error: prodErr }, { data: zones }, { data: banner }, { data: banner2 }, { data: cats }, { data: freeShipRow }] = await Promise.all([
         sb.from('products').select('*').order('created_at', { ascending: false }),
         sb.from('shipping_zones').select('*').order('country_name'),
         sb.from('store_settings').select('*').eq('id', 'main').maybeSingle(),
@@ -1041,6 +1041,10 @@
         sb.from('categories').select('*').order('name'),
         sb.from('store_settings').select('*').eq('id', 'free_shipping').maybeSingle()
       ]);
+
+      if (prodErr) {
+        console.error('Products load error:', prodErr);
+      }
 
       adminProductsCache = prods || [];
       adminCategoriesCache = cats || [];
@@ -1091,9 +1095,10 @@
 
       document.getElementById('adminProducts').innerHTML = adminProductsCache.map(p => {
         const cmp = p.compare_at_price ?? p.original_price ?? p.old_price;
-        const priceLabel = (cmp !== null && cmp !== undefined && Number(cmp) > Number(p.base_price))
-          ? `₦${Number(p.base_price).toLocaleString()} <span class="line-through text-stone-400 font-normal">₦${Number(cmp).toLocaleString()}</span>`
-          : `₦${Number(p.base_price).toLocaleString()}`;
+        const priceNum = Number(p.base_price ?? 0);
+        const priceLabel = (cmp !== null && cmp !== undefined && Number(cmp) > priceNum)
+          ? `₦${priceNum.toLocaleString()} <span class="line-through text-stone-400 font-normal">₦${Number(cmp).toLocaleString()}</span>`
+          : `₦${priceNum.toLocaleString()}`;
         const hasVid = getProductSampleVideo(p) ? ' • Video' : '';
         const picUrl = getProductPicture(p);
         const safeName = String(p.name || 'Product').replace(/'/g, "\\'");
