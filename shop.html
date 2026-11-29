@@ -3525,21 +3525,23 @@
 </script>
 <script>
 (function() {
-  var allNodes = Array.from(document.querySelectorAll('div, section, footer'));
+  var allNodes = Array.from(document.querySelectorAll('div, section'));
   var followCard = allNodes.find(function(el) {
     return /FOLLOW SEKIFLEX COLLECTIONS/i.test(el.textContent) &&
       el.querySelectorAll('a, button').length >= 2 &&
       el.textContent.length < 400;
   });
-  var btn = document.createElement('a');
-  btn.href = 'vendor.html';
-  btn.textContent = 'Register as a Vendor';
-  btn.className = 'mt-3 w-full inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow transition';
-  if (followCard) {
-    followCard.appendChild(btn);
+  var card = document.createElement('div');
+  card.className = 'mt-4 rounded-2xl border border-amber-500/30 bg-[#17120b] p-4 text-center shadow';
+  card.innerHTML =
+    '<p class="text-[11px] font-bold tracking-wider uppercase text-amber-400">Sekiflex Marketplace</p>' +
+    '<p class="mt-1 text-xs text-stone-300">Want to sell your products on Sekiflex Collections?</p>' +
+    '<a href="vendor.html" class="mt-3 w-full inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow transition">Register as a Vendor</a>';
+  if (followCard && followCard.parentNode) {
+    followCard.parentNode.insertBefore(card, followCard.nextSibling);
   } else {
     var f = document.querySelector('footer');
-    if (f) f.appendChild(btn);
+    if (f) f.appendChild(card);
   }
 })();
 </script>
