@@ -46,7 +46,6 @@
       </div>
 
       <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-3.5">
-        <!-- Step 1: Email Verification Code First -->
         <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400">1. Verify Your Email Address First</p>
         <div class="flex gap-2">
           <input required id="regEmail" type="email" placeholder="Business Email Address *" class="flex-1 skf-input rounded-xl px-3 py-2.5 text-sm" />
@@ -68,13 +67,11 @@
 
         <input required id="regPassword" type="password" minlength="6" placeholder="Create Account Password (min 6 characters) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
 
-        <!-- Step 2: Store & Contact Info -->
         <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">2. Store &amp; Contact Information</p>
         <input required id="regStoreName" type="text" placeholder="Store / Brand Name *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
         <input required id="regOwnerName" type="text" placeholder="Full Name of Owner / Applicant *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
         <input required id="regPhone" type="tel" placeholder="Phone / WhatsApp Number (e.g. 080...) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
 
-        <!-- Step 3: Nigerian State, House Number, Street Address & Landmark -->
         <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">3. Store / Residential Address &amp; Proof of Address</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <select required id="regState" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm">
@@ -133,7 +130,6 @@
           <input required id="regProofAddressFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
         </div>
 
-        <!-- Step 4: CAC & Means of Identification Uploads -->
         <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">4. CAC &amp; Means of Identification Uploads</p>
         <input required id="regCac" type="text" placeholder="CAC Registration Number (BN / RC) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm uppercase" />
         <div>
@@ -156,7 +152,6 @@
           <input required id="regIdFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
         </div>
 
-        <!-- Step 5: Collapsible What Will You Sell -->
         <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">5. What Will You Sell? (Tap to Open)</p>
         <button type="button" onclick="toggleCategoryDrawer()" class="w-full flex items-center justify-between skf-input rounded-xl px-3.5 py-2.5 text-sm font-semibold text-amber-200 hover:border-amber-400 transition">
           <span id="catDrawerSummary">Tap here to choose categories (0 selected)</span>
@@ -243,7 +238,6 @@
           </div>
         </div>
 
-        <!-- Step 6: Bank Settlement Details -->
         <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">6. Bank Settlement Details</p>
         <select required id="regBankSelect" onchange="verifyBankAccountNow()" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm">
           <option value="">Select Nigerian Bank *</option>
@@ -534,7 +528,9 @@
 
         const password = document.getElementById('regPassword').value;
         const { error: passErr } = await sb.auth.updateUser({ password });
-        if (passErr) throw passErr;
+        if (passErr && !/different from the old password/i.test(passErr.message || '')) {
+          throw passErr;
+        }
 
         const stateName = document.getElementById('regState').value;
         const cityName = document.getElementById('regCity').value.trim();
@@ -566,7 +562,7 @@
           uploadPrivateDoc(user.id, 'id-doc', idFile)
         ]);
 
-        const { error: vendorErr } = await sb.from('vendors').insert({
+        const { error: vendorErr } = await sb.from('vendors').upsert({
           id: user.id,
           store_name: document.getElementById('regStoreName').value.trim(),
           owner_name: document.getElementById('regOwnerName').value.trim(),
@@ -589,7 +585,7 @@
           account_name: verifiedAccountName || accountName,
           email,
           is_approved: false
-        });
+        }, { onConflict: 'id' });
         if (vendorErr) throw vendorErr;
 
         await loadVendorDashboard();
