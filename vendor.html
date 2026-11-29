@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sell on Sekiflex Collections — Vendor Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+</head>
+<body class="bg-stone-100 text-stone-900 font-sans">
+
+  <!-- Top Bar -->
+  <header class="bg-stone-950 text-white px-4 py-3.5 shadow">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+      <div>
+        <h1 class="font-bold text-base sm:text-lg text-amber-400">Sekiflex Marketplace — Vendor Hub</h1>
+        <p class="text-[11px] text-stone-300">List your products &amp; reach customers across Nigeria for free</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="index.html" target="_blank" class="text-xs px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 font-semibold text-white">View Live Store</a>
+        <button id="topLogoutBtn" onclick="vendorLogout()" class="hidden text-xs px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 font-medium">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Auth Box (Register / Login) -->
+  <main id="authSection" class="max-w-md mx-auto p-4 mt-6">
+    <div class="bg-white rounded-2xl shadow-sm p-5 space-y-4 border border-stone-200">
+      <div class="grid grid-cols-2 bg-stone-100 p-1 rounded-xl text-xs font-bold">
+        <button type="button" id="tabLogin" onclick="switchAuthTab('login')" class="py-2 rounded-lg bg-white shadow-sm text-stone-900">Vendor Login</button>
+        <button type="button" id="tabRegister" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-stone-500">Register Store</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleVendorLogin(event)" class="space-y-3">
+        <h2 class="font-bold text-base">Sign In to Your Vendor Store</h2>
+        <input required id="loginEmail" type="email" placeholder="Vendor Email Address" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="loginPass" type="password" placeholder="Password" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
+        <button type="submit" id="loginBtn" class="w-full bg-stone-900 hover:bg-amber-700 text-white py-2.5 rounded-xl text-sm font-bold transition">
+          Sign In →
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" onsubmit="handleVendorRegister(event)" class="hidden space-y-3">
+        <h2 class="font-bold text-base">Open Your Free Vendor Store</h2>
+        <input required id="regStoreName" type="text" placeholder="Your Store / Brand Name (e.g. Bella Luxury)" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="regOwnerName" type="text" placeholder="Your Full Name" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="regPhone" type="tel" placeholder="WhatsApp Number (e.g. 08012345678)" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="regLocation" type="text" placeholder="City & State (e.g. Uyo, Akwa Ibom)" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="regEmail" type="email" placeholder="Email Address" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="regPass" type="password" minlength="6" placeholder="Create Password (min 6 characters)" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
+        <button type="submit" id="registerBtn" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-xl text-sm font-bold transition">
+          Create Vendor Account →
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Suspended Notice -->
+  <section id="suspendedSection" class="hidden max-w-md mx-auto p-4 mt-8">
+    <div class="bg-red-50 border border-red-200 rounded-2xl p-5 text-center space-y-2">
+      <h2 class="font-bold text-red-900 text-base">Vendor Account Paused</h2>
+      <p class="text-xs text-red-700">Your seller store is currently paused by Sekiflex Collections admin. Contact support on WhatsApp for assistance.</p>
+    </div>
+  </section>
+
+  <!-- Vendor Dashboard -->
+  <main id="vendorDash" class="hidden max-w-4xl mx-auto p-4 space-y-4">
+    <!-- Store Summary Card -->
+    <section class="bg-white p-4 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-3 border-l-4 border-amber-600">
+      <div>
+        <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">Verified Marketplace Seller</span>
+        <h2 id="dashStoreName" class="font-bold text-lg mt-1">My Store</h2>
+        <p id="dashStoreMeta" class="text-xs text-stone-500"></p>
+      </div>
+      <div class="text-right">
+        <p class="text-xs text-stone-500">Your Live Items</p>
+        <p id="dashItemCount" class="font-bold text-xl text-amber-700">0</p>
+      </div>
+    </section>
+
+    <!-- Upload Product Form -->
+    <section class="bg-white p-5 rounded-2xl shadow-sm space-y-4">
+      <h3 class="font-bold text-base">Upload New Product to Sekiflex Storefront</h3>
+      <form onsubmit="addVendorProduct(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <input required id="vpName" type="text" placeholder="Product Name (e.g. Classic Men's Sneakers)" class="border rounded-xl px-3 py-2 text-sm" />
+        <input required id="vpPrice" type="number" min="100" placeholder="Selling Price in ₦ (e.g. 12000)" class="border rounded-xl px-3 py-2 text-sm" />
+        <input id="vpComparePrice" type="number" min="100" placeholder="Old Crossed-Out Price in ₦ (optional)" class="border rounded-xl px-3 py-2 text-sm" />
+        <input required id="vpStock" type="number" min="1" value="5" placeholder="Available Stock Quantity" class="border rounded-xl px-3 py-2 text-sm" />
+
+        <div class="md:col-span-2 space-y-1">
+          <label class="block text-xs font-semibold text-stone-600">Product Picture (Required — uploads automatically)</label>
+          <input required id="vpImgFile" type="file" accept="image/*" class="w-full border rounded-xl px-3 py-2 text-xs bg-stone-50" />
+        </div>
+
+        <textarea required id="vpDesc" rows="2" placeholder="Describe sizes, colors, fabric/material, and delivery details..." class="md:col-span-2 border rounded-xl px-3 py-2 text-sm"></textarea>
+
+        <button type="submit" id="vpSubmitBtn" class="md:col-span-2 bg-stone-900 hover:bg-amber-700 text-white py-3 rounded-xl text-sm font-bold transition">
+          Publish My Product Live →
+        </button>
+      </form>
+    </section>
+
+    <!-- Vendor's Own Products List -->
+    <section class="bg-white p-5 rounded-2xl shadow-sm space-y-3">
+      <h3 class="font-bold text-base">My Listed Products</h3>
+      <div id="vendorProductsList" class="space-y-2.5"></div>
+    </section>
+  </main>
+
+  <!-- Edit Vendor Product Modal -->
+  <div id="vpEditModal" class="fixed inset-0 z-50 hidden bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-xl">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h3 class="font-bold text-base">Edit My Product</h3>
+        <button type="button" onclick="closeVpEditModal()" class="w-8 h-8 rounded-full bg-stone-100 font-bold">&times;</button>
+      </div>
+      <form onsubmit="saveVendorProductEdit(event)" class="space-y-3 text-sm">
+        <input type="hidden" id="editVpId" />
+        <input required id="editVpName" type="text" placeholder="Product Name" class="w-full border rounded-xl px-3 py-2" />
+        <div class="grid grid-cols-2 gap-2">
+          <input required id="editVpPrice" type="number" min="100" placeholder="Selling Price (₦)" class="w-full border rounded-xl px-3 py-2 font-bold" />
+          <input id="editVpCompare" type="number" min="100" placeholder="Old Price (₦)" class="w-full border rounded-xl px-3 py-2" />
+        </div>
+        <input required id="editVpStock" type="number" min="0" placeholder="Stock" class="w-full border rounded-xl px-3 py-2" />
+        <textarea id="editVpDesc" rows="2" placeholder="Description" class="w-full border rounded-xl px-3 py-2"></textarea>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeVpEditModal()" class="px-4 py-2 rounded-xl border text-xs font-semibold">Cancel</button>
+          <button type="submit" id="saveVpEditBtn" class="flex-1 bg-stone-900 text-white py-2 rounded-xl text-xs font-bold">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const sb = window.supabase.createClient(window.SEKIFLEX_SUPABASE_URL, window.SEKIFLEX_SUPABASE_KEY);
+    let currentVendor = null;
+    let vendorItems = [];
+
+    function switchAuthTab(mode) {
+      const isLogin = mode === 'login';
+      document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+      document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+      document.getElementById('tabLogin').className = isLogin
+        ? 'py-2 rounded-lg bg-white shadow-sm text-stone-900'
+        : 'py-2 rounded-lg text-stone-500';
+      document.getElementById('tabRegister').className = !isLogin
+        ? 'py-2 rounded-lg bg-white shadow-sm text-stone-900'
+        : 'py-2 rounded-lg text-stone-500';
+    }
+
+    async function handleVendorRegister(e) {
+      e.preventDefault();
+      const btn = document.getElementById('registerBtn');
+      const store_name = document.getElementById('regStoreName').value.trim();
+      const owner_name = document.getElementById('regOwnerName').value.trim();
+      const whatsapp_phone = document.getElementById('regPhone').value.trim();
+      const city_state = document.getElementById('regLocation').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const password = document.getElementById('regPass').value;
+
+      btn.disabled = true;
+      btn.textContent = 'Creating Store...';
+
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error || !data?.user) {
+        btn.disabled = false;
+        btn.textContent = 'Create Vendor Account →';
+        return alert(error?.message || 'Registration failed.');
+      }
+
+      const { error: profErr } = await sb.from('vendors').upsert({
+        id: data.user.id,
+        store_name,
+        owner_name,
+        email,
+        whatsapp_phone,
+        city_state,
+        is_approved: true
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Create Vendor Account →';
+
+      if (profErr) return alert('Could not save vendor profile: ' + profErr.message);
+      await initVendorSession();
+    }
+
+    async function handleVendorLogin(e) {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true;
+      btn.textContent = 'Signing In...';
+
+      const { error } = await sb.auth.signInWithPassword({
+        email: document.getElementById('loginEmail').value.trim(),
+        password: document.getElementById('loginPass').value
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Sign In →';
+      if (error) return alert(error.message);
+      await initVendorSession();
+    }
+
+    async function vendorLogout() {
+      await sb.auth.signOut();
+      location.reload();
+    }
+
+    async function initVendorSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        document.getElementById('authSection').classList.remove('hidden');
+        document.getElementById('vendorDash').classList.add('hidden');
+        document.getElementById('topLogoutBtn').classList.add('hidden');
+        return;
+      }
+
+      document.getElementById('topLogoutBtn').classList.remove('hidden');
+      const { data: vendor } = await sb.from('vendors').select('*').eq('id', session.user.id).maybeSingle();
+
+      if (!vendor) {
+        alert('This account is not registered as a vendor store. Please register a vendor store first.');
+        await sb.auth.signOut();
+        location.reload();
+        return;
+      }
+
+      currentVendor = vendor;
+      document.getElementById('authSection').classList.add('hidden');
+
+      if (!vendor.is_approved) {
+        document.getElementById('suspendedSection').classList.remove('hidden');
+        return;
+      }
+
+      document.getElementById('vendorDash').classList.remove('hidden');
+      document.getElementById('dashStoreName').textContent = vendor.store_name;
+      document.getElementById('dashStoreMeta').textContent = `${vendor.owner_name} • ${vendor.whatsapp_phone}${vendor.city_state ? ' • ' + vendor.city_state : ''}`;
+      await loadVendorProducts();
+    }
+
+    async function uploadVendorImageToGitHub(file) {
+      const base64Content = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read image file.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image file.'));
+          img.onload = () => {
+            const maxW = 900;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.8).split(',')[1]);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      const safePrefix = currentVendor.store_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 20);
+      const cleanName = `${safePrefix}-${(file.name || 'item').replace(/\.[^.]+$/, '')}.jpg`;
+
+      const { data, error } = await sb.functions.invoke('upload-to-github', {
+        body: { fileName: cleanName, base64Content }
+      });
+
+      if (error || data?.error || !data?.url) {
+        throw new Error(error?.message || data?.error || 'Image upload failed');
+      }
+      return data.url;
+    }
+
+    async function addVendorProduct(e) {
+      e.preventDefault();
+      if (!currentVendor) return;
+
+      const btn = document.getElementById('vpSubmitBtn');
+      const file = document.getElementById('vpImgFile').files[0];
+      if (!file) return alert('Please select a product picture.');
+
+      const name = document.getElementById('vpName').value.trim();
+      const base_price = Number(document.getElementById('vpPrice').value);
+      const rawCmp = document.getElementById('vpComparePrice').value.trim();
+      const compare_at_price = rawCmp ? Number(rawCmp) : null;
+      const stock_quantity = Number(document.getElementById('vpStock').value || 1);
+      const rawDesc = document.getElementById('vpDesc').value.trim();
+
+      if (compare_at_price && compare_at_price <= base_price) {
+        return alert('Old crossed-out price must be higher than your selling price.');
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Uploading Picture & Publishing...';
+
+      try {
+        const imageUrl = await uploadVendorImageToGitHub(file);
+        const fullDesc = `${rawDesc}\n\nSold by: ${currentVendor.store_name}${currentVendor.city_state ? ' (' + currentVendor.city_state + ')' : ''}`;
+
+        const payload = {
+          name,
+          base_price,
+          stock_quantity,
+          description: fullDesc,
+          images: [imageUrl],
+          is_active: true,
+          vendor_id: currentVendor.id,
+          vendor_store_name: currentVendor.store_name
+        };
+        if (compare_at_price) payload.compare_at_price = compare_at_price;
+
+        const { error } = await sb.from('products').insert(payload);
+        if (error) throw new Error(error.message);
+
+        e.target.reset();
+        await loadVendorProducts();
+        alert('Success! Your product is now live on Sekiflex Collections!');
+      } catch (err) {
+        alert('Could not publish product: ' + (err?.message || err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Publish My Product Live →';
+      }
+    }
+
+    async function loadVendorProducts() {
+      const { data } = await sb
+        .from('products')
+        .select('*')
+        .eq('vendor_id', currentVendor.id)
+        .order('created_at', { ascending: false });
+
+      vendorItems = data || [];
+      document.getElementById('dashItemCount').textContent = vendorItems.length;
+
+      const list = document.getElementById('vendorProductsList');
+      if (vendorItems.length === 0) {
+        list.innerHTML = '<p class="text-xs text-stone-500">You have not uploaded any products yet. Use the form above to list your first item!</p>';
+        return;
+      }
+
+      list.innerHTML = vendorItems.map(p => {
+        const img = (Array.isArray(p.images) && p.images[0]) || 'https://placehold.co/100x100?text=Item';
+        return `
+          <div class="flex items-center justify-between gap-3 border rounded-xl p-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${img}" alt="${p.name}" class="w-14 h-14 rounded-lg object-cover border shrink-0" />
+              <div class="min-w-0">
+                <p class="font-bold text-sm truncate">${p.name}</p>
+                <p class="text-xs text-amber-700 font-semibold">₦${Number(p.base_price).toLocaleString()} • Stock: ${p.stock_quantity}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="openVpEditModal('${p.id}')" class="text-xs px-2.5 py-1.5 rounded-lg border font-semibold">Edit</button>
+              <button type="button" onclick="deleteVendorProduct('${p.id}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-red-600 text-white font-bold">Delete</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openVpEditModal(id) {
+      const p = vendorItems.find(x => String(x.id) === String(id));
+      if (!p) return;
+      document.getElementById('editVpId').value = p.id;
+      document.getElementById('editVpName').value = p.name || '';
+      document.getElementById('editVpPrice').value = p.base_price || 0;
+      document.getElementById('editVpCompare').value = p.compare_at_price || '';
+      document.getElementById('editVpStock').value = p.stock_quantity ?? 0;
+      document.getElementById('editVpDesc').value = p.description || '';
+      document.getElementById('vpEditModal').classList.remove('hidden');
+    }
+
+    function closeVpEditModal() {
+      document.getElementById('vpEditModal').classList.add('hidden');
+    }
+
+    async function saveVendorProductEdit(e) {
+      e.preventDefault();
+      const id = document.getElementById('editVpId').value;
+      const name = document.getElementById('editVpName').value.trim();
+      const base_price = Number(document.getElementById('editVpPrice').value);
+      const rawCmp = document.getElementById('editVpCompare').value.trim();
+      const compare_at_price = rawCmp ? Number(rawCmp) : null;
+      const stock_quantity = Number(document.getElementById('editVpStock').value || 0);
+      const description = document.getElementById('editVpDesc').value.trim();
+
+      const { error } = await sb
+        .from('products')
+        .update({ name, base_price, compare_at_price, stock_quantity, description })
+        .eq('id', id)
+        .eq('vendor_id', currentVendor.id);
+
+      if (error) return alert(error.message);
+      closeVpEditModal();
+      await loadVendorProducts();
+    }
+
+    async function deleteVendorProduct(id) {
+      if (!confirm('Remove this product from Sekiflex Collections?')) return;
+      const { error } = await sb
+        .from('products')
+        .delete()
+        .eq('id', id)
+        .eq('vendor_id', currentVendor.id);
+      if (error) return alert(error.message);
+      await loadVendorProducts();
+    }
+
+    initVendorSession();
+  </script>
+</body>
+</html>
