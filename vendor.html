@@ -25,7 +25,7 @@
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
       <div>
         <h1 class="font-bold text-base sm:text-lg text-amber-400">Sekiflex Collections — Vendor Hub</h1>
-        <p class="text-[11px] text-amber-100/70">Full KYC, CAC, ID, Proof of Address &amp; Bank Verification</p>
+        <p class="text-[11px] text-amber-100/70">Email OTP, CAC, ID, Proof of Address &amp; Bank Verification</p>
       </div>
       <div class="flex items-center gap-2">
         <a href="index.html" class="text-xs px-3 py-1.5 rounded-xl bg-[#1f180e] hover:bg-[#2b2113] border border-amber-500/30 text-amber-200 font-semibold">Storefront</a>
@@ -46,23 +46,95 @@
       </div>
 
       <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-3.5">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400">1. Store &amp; Contact Information</p>
-        <input required id="regStoreName" type="text" placeholder="Store / Brand Name *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-        <input required id="regOwnerName" type="text" placeholder="Full Name of Owner / Applicant *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input required id="regPhone" type="tel" placeholder="Phone / WhatsApp Number *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <input required id="regCity" type="text" placeholder="City &amp; State (e.g. Uyo, Akwa Ibom) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        <!-- Step 1: Email Verification Code First -->
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400">1. Verify Your Email Address First</p>
+        <div class="flex gap-2">
+          <input required id="regEmail" type="email" placeholder="Business Email Address *" class="flex-1 skf-input rounded-xl px-3 py-2.5 text-sm" />
+          <button type="button" id="sendOtpBtn" onclick="sendEmailOtpCode()" class="px-3.5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shrink-0">
+            Send Code
+          </button>
         </div>
 
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">2. Store Address, Home Address &amp; Proof of Address</p>
-        <input required id="regBusinessAddress" type="text" placeholder="Store Address (enter 'Home-Based Seller' if selling from home) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-        <input required id="regHomeAddress" type="text" placeholder="Residential / Home &amp; Pickup Address (Required) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        <div id="otpVerifyBox" class="hidden space-y-2 bg-[#0f0c07] border border-amber-500/30 rounded-xl p-3">
+          <p class="text-[11px] text-amber-200">Enter the verification code sent to your email:</p>
+          <div class="flex gap-2">
+            <input id="regOtpCode" type="text" inputmode="numeric" maxlength="8" placeholder="Enter Email Code *" class="flex-1 skf-input rounded-xl px-3 py-2 text-sm tracking-widest" />
+            <button type="button" id="verifyOtpBtn" onclick="confirmEmailOtpCode()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold shrink-0">
+              Verify Code
+            </button>
+          </div>
+          <p id="otpStatusText" class="text-[11px] text-amber-300"></p>
+        </div>
+
+        <input required id="regPassword" type="password" minlength="6" placeholder="Create Account Password (min 6 characters) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+
+        <!-- Step 2: Store & Contact Info -->
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">2. Store &amp; Contact Information</p>
+        <input required id="regStoreName" type="text" placeholder="Store / Brand Name *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="regOwnerName" type="text" placeholder="Full Name of Owner / Applicant *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="regPhone" type="tel" placeholder="Phone / WhatsApp Number (e.g. 080...) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+
+        <!-- Step 3: Nigerian State, House Number, Street Address & Landmark -->
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">3. Store / Residential Address &amp; Proof of Address</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <select required id="regState" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm">
+            <option value="">Select State *</option>
+            <option value="Abia">Abia</option>
+            <option value="Adamawa">Adamawa</option>
+            <option value="Akwa Ibom">Akwa Ibom</option>
+            <option value="Anambra">Anambra</option>
+            <option value="Bauchi">Bauchi</option>
+            <option value="Bayelsa">Bayelsa</option>
+            <option value="Benue">Benue</option>
+            <option value="Borno">Borno</option>
+            <option value="Cross River">Cross River</option>
+            <option value="Delta">Delta</option>
+            <option value="Ebonyi">Ebonyi</option>
+            <option value="Edo">Edo</option>
+            <option value="Ekiti">Ekiti</option>
+            <option value="Enugu">Enugu</option>
+            <option value="FCT - Abuja">FCT - Abuja</option>
+            <option value="Gombe">Gombe</option>
+            <option value="Imo">Imo</option>
+            <option value="Jigawa">Jigawa</option>
+            <option value="Kaduna">Kaduna</option>
+            <option value="Kano">Kano</option>
+            <option value="Katsina">Katsina</option>
+            <option value="Kebbi">Kebbi</option>
+            <option value="Kogi">Kogi</option>
+            <option value="Kwara">Kwara</option>
+            <option value="Lagos">Lagos</option>
+            <option value="Nasarawa">Nasarawa</option>
+            <option value="Niger">Niger</option>
+            <option value="Ogun">Ogun</option>
+            <option value="Ondo">Ondo</option>
+            <option value="Osun">Osun</option>
+            <option value="Oyo">Oyo</option>
+            <option value="Plateau">Plateau</option>
+            <option value="Rivers">Rivers</option>
+            <option value="Sokoto">Sokoto</option>
+            <option value="Taraba">Taraba</option>
+            <option value="Yobe">Yobe</option>
+            <option value="Zamfara">Zamfara</option>
+          </select>
+          <input required id="regCity" type="text" placeholder="City / LGA (e.g. Uyo, Ikeja) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input required id="regHouseNumber" type="text" placeholder="House / Shop / Flat Number *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+          <input required id="regLandmark" type="text" placeholder="Nearest Landmark / Bus Stop *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+
+        <input required id="regBusinessAddress" type="text" placeholder="Store Street Address (enter 'Home-Based Seller' if selling from home) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="regHomeAddress" type="text" placeholder="Residential / Pickup Street Address *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+
         <div>
           <label class="block text-xs font-semibold text-amber-200 mb-1">Upload Proof of Address (Utility Bill, Tenancy Receipt, or Bank Statement) *</label>
           <input required id="regProofAddressFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
         </div>
 
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">3. CAC &amp; Means of Identification Uploads</p>
+        <!-- Step 4: CAC & Means of Identification Uploads -->
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">4. CAC &amp; Means of Identification Uploads</p>
         <input required id="regCac" type="text" placeholder="CAC Registration Number (BN / RC) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm uppercase" />
         <div>
           <label class="block text-xs font-semibold text-amber-200 mb-1">Upload CAC Certificate / Status Report *</label>
@@ -84,8 +156,8 @@
           <input required id="regIdFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
         </div>
 
-        <!-- Collapsible "What Will You Sell?" Drawer -->
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">4. What Will You Sell? (Tap to Open)</p>
+        <!-- Step 5: Collapsible What Will You Sell -->
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">5. What Will You Sell? (Tap to Open)</p>
         <button type="button" onclick="toggleCategoryDrawer()" class="w-full flex items-center justify-between skf-input rounded-xl px-3.5 py-2.5 text-sm font-semibold text-amber-200 hover:border-amber-400 transition">
           <span id="catDrawerSummary">Tap here to choose categories (0 selected)</span>
           <span id="catDrawerArrow" class="text-amber-400 font-bold">▾</span>
@@ -171,8 +243,8 @@
           </div>
         </div>
 
-        <!-- Bank Settlement Details with Automatic Account Name Lookup -->
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">5. Bank Settlement Details (Auto-Verified)</p>
+        <!-- Step 6: Bank Settlement Details -->
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">6. Bank Settlement Details</p>
         <select required id="regBankSelect" onchange="verifyBankAccountNow()" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm">
           <option value="">Select Nigerian Bank *</option>
           <option value="Access Bank|044">Access Bank</option>
@@ -190,12 +262,8 @@
         </select>
 
         <input required id="regAccountNumber" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" oninput="verifyBankAccountNow()" placeholder="10-Digit Account Number *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-        <input required id="regAccountName" type="text" placeholder="Account Name (auto-filled when verified) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-        <p id="bankVerifyStatus" class="text-xs text-amber-200/75"></p>
-
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">6. Account Credentials</p>
-        <input required id="regEmail" type="email" placeholder="Business Email Address *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-        <input required id="regPassword" type="password" minlength="6" placeholder="Password (min 6 characters) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="regAccountName" type="text" placeholder="Bank Account Name *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        <p id="bankVerifyStatus" class="text-xs text-emerald-400"></p>
 
         <label class="flex items-start gap-2 text-[11px] text-amber-100/80">
           <input required type="checkbox" class="mt-0.5 accent-amber-500" />
@@ -269,7 +337,6 @@
       <div id="myProductsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </section>
 
-    <!-- Account & Data Deletion (Google Play Compliant) -->
     <section class="skf-card rounded-2xl p-5 border-red-500/35 space-y-2.5">
       <h3 class="font-bold text-sm text-red-400">Account &amp; Data Deletion</h3>
       <p class="text-xs text-amber-100/75">
@@ -287,6 +354,7 @@
     let currentVendor = null;
     let bankVerifyTimer = null;
     let verifiedAccountName = "";
+    let verifiedEmailUser = null;
 
     function switchAuthTab(tab) {
       const isReg = tab === 'register';
@@ -298,6 +366,70 @@
       document.getElementById('tabLogin').className = !isReg
         ? 'py-2 rounded-lg text-xs font-bold bg-amber-600 text-white'
         : 'py-2 rounded-lg text-xs font-bold text-amber-200/80';
+    }
+
+    async function sendEmailOtpCode() {
+      const email = document.getElementById('regEmail').value.trim();
+      if (!email || !email.includes('@')) {
+        return alert('Enter a valid email address first.');
+      }
+
+      const btn = document.getElementById('sendOtpBtn');
+      const box = document.getElementById('otpVerifyBox');
+      const statusEl = document.getElementById('otpStatusText');
+
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+
+      const { error } = await sb.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: true }
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Resend Code';
+
+      if (error) {
+        return alert('Could not send verification code: ' + error.message);
+      }
+
+      box.classList.remove('hidden');
+      statusEl.className = 'text-[11px] text-amber-300';
+      statusEl.textContent = `Code sent to ${email}. Check your inbox or spam folder.`;
+    }
+
+    async function confirmEmailOtpCode() {
+      const email = document.getElementById('regEmail').value.trim();
+      const token = document.getElementById('regOtpCode').value.trim();
+      const statusEl = document.getElementById('otpStatusText');
+      const btn = document.getElementById('verifyOtpBtn');
+
+      if (!email || !token) {
+        return alert('Enter the code sent to your email.');
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Checking...';
+
+      const { data, error } = await sb.auth.verifyOtp({
+        email,
+        token,
+        type: 'email'
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Verify Code';
+
+      if (error || !data?.user) {
+        statusEl.className = 'text-[11px] text-red-400';
+        statusEl.textContent = error?.message || 'Invalid or expired code. Try again.';
+        return;
+      }
+
+      verifiedEmailUser = data.user;
+      document.getElementById('regEmail').readOnly = true;
+      statusEl.className = 'text-[11px] text-emerald-400 font-semibold';
+      statusEl.textContent = 'Email verified! Complete the form below and submit.';
     }
 
     function toggleCategoryDrawer() {
@@ -349,25 +481,23 @@
         return;
       }
 
-      statusEl.className = 'text-xs text-amber-300';
-      statusEl.textContent = 'Testing bank account name...';
-
       bankVerifyTimer = setTimeout(async () => {
-        const [, bankCode] = bankVal.split('|');
-        const { data, error } = await sb.functions.invoke('resolve-bank-account', {
-          body: { account_number: acct, bank_code: bankCode }
-        });
+        try {
+          const [, bankCode] = bankVal.split('|');
+          const { data, error } = await sb.functions.invoke('resolve-bank-account', {
+            body: { account_number: acct, bank_code: bankCode }
+          });
 
-        if (error || !data?.ok || !data?.account_name) {
-          statusEl.className = 'text-xs text-amber-300';
-          statusEl.textContent = data?.message || 'Auto-check unavailable; type your exact bank account name.';
-          return;
+          if (!error && data?.ok && data?.account_name) {
+            verifiedAccountName = data.account_name;
+            nameInput.value = data.account_name;
+            statusEl.textContent = `Verified Bank Account Name: ${data.account_name}`;
+          } else {
+            statusEl.textContent = '';
+          }
+        } catch (_) {
+          statusEl.textContent = '';
         }
-
-        verifiedAccountName = data.account_name;
-        nameInput.value = data.account_name;
-        statusEl.className = 'text-xs text-emerald-400 font-semibold';
-        statusEl.textContent = `Verified Bank Name: ${data.account_name}`;
       }, 450);
     }
 
@@ -383,9 +513,13 @@
       e.preventDefault();
       const btn = document.getElementById('regSubmitBtn');
       btn.disabled = true;
-      btn.textContent = 'Uploading Documents & Submitting...';
+      btn.textContent = 'Uploading Documents & Registering...';
 
       try {
+        if (!verifiedEmailUser) {
+          throw new Error('Please verify your email code first in Step 1.');
+        }
+
         const otherChecked = document.getElementById('regOtherCatCheck').checked;
         const otherCategory = document.getElementById('regOtherCatInput').value.trim();
         if (otherChecked) {
@@ -398,6 +532,17 @@
           throw new Error('Tap "What Will You Sell?" and choose at least one category or type under Others.');
         }
 
+        const password = document.getElementById('regPassword').value;
+        const { error: passErr } = await sb.auth.updateUser({ password });
+        if (passErr) throw passErr;
+
+        const stateName = document.getElementById('regState').value;
+        const cityName = document.getElementById('regCity').value.trim();
+        const houseNumber = document.getElementById('regHouseNumber').value.trim();
+        const landmark = document.getElementById('regLandmark').value.trim();
+        const businessStreet = document.getElementById('regBusinessAddress').value.trim();
+        const homeStreet = document.getElementById('regHomeAddress').value.trim();
+
         const bankVal = document.getElementById('regBankSelect').value;
         const [bankName] = bankVal.split('|');
         const accountNumber = document.getElementById('regAccountNumber').value.trim();
@@ -406,7 +551,6 @@
         const cacFile = document.getElementById('regCacFile').files[0];
         const idFile = document.getElementById('regIdFile').files[0];
         const email = document.getElementById('regEmail').value.trim();
-        const password = document.getElementById('regPassword').value;
 
         if (!proofFile || !cacFile || !idFile) {
           throw new Error('Please attach Proof of Address, CAC document, and ID document.');
@@ -415,11 +559,7 @@
           throw new Error('Bank account number must be 10 digits.');
         }
 
-        const { data: authData, error: authErr } = await sb.auth.signUp({ email, password });
-        if (authErr) throw authErr;
-        const user = authData.user;
-        if (!user) throw new Error('Account created. Please sign in.');
-
+        const user = verifiedEmailUser;
         const [proofPath, cacPath, idPath] = await Promise.all([
           uploadPrivateDoc(user.id, 'proof-address', proofFile),
           uploadPrivateDoc(user.id, 'cac', cacFile),
@@ -431,9 +571,12 @@
           store_name: document.getElementById('regStoreName').value.trim(),
           owner_name: document.getElementById('regOwnerName').value.trim(),
           whatsapp_phone: document.getElementById('regPhone').value.trim(),
-          city_state: document.getElementById('regCity').value.trim(),
-          business_address: document.getElementById('regBusinessAddress').value.trim(),
-          home_address: document.getElementById('regHomeAddress').value.trim(),
+          state: stateName,
+          city_state: `${cityName}, ${stateName}`,
+          house_number: houseNumber,
+          landmark: landmark,
+          business_address: `No. ${houseNumber}, ${businessStreet} (Landmark: ${landmark})`,
+          home_address: `No. ${houseNumber}, ${homeStreet} (Landmark: ${landmark})`,
           proof_of_address_url: proofPath,
           cac_number: document.getElementById('regCac').value.trim().toUpperCase(),
           cac_doc_url: cacPath,
