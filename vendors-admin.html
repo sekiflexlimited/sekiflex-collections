@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sekiflex Super-Admin — Vendor Verification &amp; Oversight</title>
+  <title>Sekiflex Super-Admin — Vendor KYC Verification &amp; Oversight</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
@@ -13,8 +13,8 @@
   <header class="bg-stone-950 text-white px-4 py-3.5 shadow">
     <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h1 class="font-bold text-base sm:text-lg text-amber-400">Sekiflex Super-Admin — Vendor Verification</h1>
-        <p class="text-[11px] text-stone-300">Inspect CAC &amp; ID documents, approve genuine sellers, and moderate listings</p>
+        <h1 class="font-bold text-base sm:text-lg text-amber-400">Sekiflex Super-Admin — Vendor KYC &amp; Payout Verification</h1>
+        <p class="text-[11px] text-stone-300">Inspect CAC, ID documents &amp; bank details before approving sellers</p>
       </div>
       <div class="flex items-center gap-2">
         <a href="store-admin.html" class="text-xs px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 font-medium">Main Store Admin</a>
@@ -113,6 +113,14 @@
       window.open(data.signedUrl, '_blank');
     }
 
+    async function addVendorNote(vendorId, currentNote) {
+      const note = prompt('Enter verification note or rejection reason for this vendor:', currentNote || '');
+      if (note === null) return;
+      const { error } = await sb.from('vendors').update({ verification_notes: note.trim() }).eq('id', vendorId);
+      if (error) return alert(error.message);
+      await loadMarketplaceData();
+    }
+
     async function loadMarketplaceData() {
       const [{ data: vendors }, { data: products }] = await Promise.all([
         sb.from('vendors').select('*').order('created_at', { ascending: false }),
@@ -138,21 +146,25 @@
           const toggleLabel = v.is_approved ? 'Pause Store' : 'Approve Store';
           const toggleClass = v.is_approved ? 'bg-amber-600 text-white' : 'bg-emerald-700 text-white';
           const safeDoc = String(v.verification_doc_url || '').replace(/'/g, "\\'");
+          const safeNote = String(v.verification_notes || '').replace(/'/g, "\\'");
 
           return `
             <div class="border rounded-xl p-3.5 space-y-2">
               <div class="flex flex-wrap items-start justify-between gap-2">
-                <div>
+                <div class="space-y-0.5">
                   <div class="flex items-center gap-2">
                     <p class="font-bold text-sm">${v.store_name}</p>
                     ${statusBadge}
                   </div>
-                  <p class="text-xs text-stone-700 mt-0.5">Owner: <strong>${v.owner_name}</strong> • ${v.whatsapp_phone} • ${v.email}</p>
-                  <p class="text-xs text-stone-600">CAC: <strong>${v.cac_number || 'Not provided'}</strong> • ${v.id_type || 'ID'}: <strong>${v.id_number || 'Not provided'}</strong></p>
-                  <p class="text-xs text-stone-500">Location: ${v.business_address || ''} (${v.city_state || ''}) • ${count} product(s)</p>
+                  <p class="text-xs text-stone-700">Owner: <strong>${v.owner_name}</strong> • ${v.whatsapp_phone} • ${v.email}</p>
+                  <p class="text-xs text-stone-700">CAC: <strong>${v.cac_number || 'Not provided'}</strong> • ${v.id_type || 'ID'}: <strong>${v.id_number || 'Not provided'}</strong></p>
+                  <p class="text-xs text-stone-700">Bank: <strong>${v.bank_name || 'N/A'}</strong> • ${v.account_number || ''} (${v.account_name || ''})</p>
+                  <p class="text-xs text-stone-500">Address: ${v.business_address || ''} (${v.city_state || ''}) • ${count} product(s)</p>
+                  ${v.verification_notes ? `<p class="text-xs text-amber-800 font-medium">Note: ${v.verification_notes}</p>` : ''}
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <button type="button" onclick="viewDoc('${safeDoc}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-stone-200 hover:bg-stone-300 font-semibold">View CAC / ID</button>
+                  <button type="button" onclick="addVendorNote('${v.id}', '${safeNote}')" class="text-xs px-2.5 py-1.5 rounded-lg border font-semibold">Add Note</button>
                   <a href="https://wa.me/${String(v.whatsapp_phone || '').replace(/[^0-9]/g, '').replace(/^0/, '234')}" target="_blank" class="text-xs px-2.5 py-1.5 rounded-lg border font-semibold">WhatsApp</a>
                   <button type="button" onclick="toggleVendorStatus('${v.id}', ${!v.is_approved})" class="text-xs px-3 py-1.5 rounded-lg font-bold ${toggleClass}">${toggleLabel}</button>
                 </div>
