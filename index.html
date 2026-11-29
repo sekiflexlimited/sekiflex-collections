@@ -5820,7 +5820,6 @@
     return k;
   })();
 
-  // 1. Keep the separate footer card clean with ONLY "Register as a Vendor"
   const allNodes = Array.from(document.querySelectorAll('div, section'));
   const followCard = allNodes.find(el =>
     /FOLLOW SEKIFLEX COLLECTIONS/i.test(el.textContent) &&
@@ -5828,126 +5827,93 @@
     el.textContent.length < 400
   );
 
-  const vendorCtaCard = document.createElement('div');
-  vendorCtaCard.className = 'mt-4 rounded-2xl border border-amber-500/30 bg-[#17120b] p-4 text-center shadow';
-  vendorCtaCard.innerHTML =
-    '<p class="text-[11px] font-bold tracking-wider uppercase text-amber-400">Sekiflex Marketplace</p>' +
-    '<p class="mt-1 text-xs text-stone-300">Want to sell your non-fashion products on Sekiflex Collections?</p>' +
-    '<a href="vendor.html" class="mt-3 w-full inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow transition">Register as a Vendor</a>';
+  const brandFollowedInit = localStorage.getItem('skf_following_sekiflex') === '1';
+  const brandCountInit = Number(localStorage.getItem('skf_sekiflex_followers_count') || '1');
+
+  const card = document.createElement('div');
+  card.className = 'mt-4 rounded-2xl border border-amber-500/30 bg-[#17120b] p-4 text-center shadow space-y-3';
+  card.innerHTML = `
+    <div>
+      <p class="text-[11px] font-bold tracking-wider uppercase text-amber-400">Sekiflex Marketplace</p>
+      <p class="mt-1 text-xs text-stone-300">Follow Sekiflex Collections or register as a non-fashion vendor.</p>
+    </div>
+    <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+      <button type="button" id="skfFollowBrandBtn" class="w-full sm:w-auto px-4 py-2 rounded-xl border border-amber-400/50 bg-[#241b0e] hover:bg-[#2f2313] text-amber-300 text-xs font-bold transition">
+        ${brandFollowedInit ? '✓ Following Sekiflex' : '+ Follow Sekiflex Collections'} (${brandCountInit})
+      </button>
+      <a href="vendor.html" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow transition">
+        Register as a Vendor
+      </a>
+    </div>
+    <div id="skfVerifiedVendorsBox" class="hidden pt-2 border-t border-amber-500/20 text-left space-y-2"></div>
+  `;
 
   if (followCard && followCard.parentNode) {
-    followCard.parentNode.insertBefore(vendorCtaCard, followCard.nextSibling);
+    followCard.parentNode.insertBefore(card, followCard.nextSibling);
   } else {
     const f = document.querySelector('footer');
-    if (f) f.appendChild(vendorCtaCard);
+    if (f) f.appendChild(card);
   }
 
-  // 2. Load product -> vendor mapping & current follow states
-  const [{ data: prodRows }, { data: myFollows }] = await Promise.all([
-    sb.from('products').select('id, name, vendor_id, vendor_store_name').not('vendor_id', 'is', null),
+  document.getElementById('skfFollowBrandBtn').addEventListener('click', function() {
+    const nowFollowing = localStorage.getItem('skf_following_sekiflex') !== '1';
+    localStorage.setItem('skf_following_sekiflex', nowFollowing ? '1' : '0');
+    const prevCount = Number(localStorage.getItem('skf_sekiflex_followers_count') || '1');
+    const nextCount = Math.max(1, prevCount + (nowFollowing ? 1 : -1));
+    localStorage.setItem('skf_sekiflex_followers_count', String(nextCount));
+    this.textContent = `${nowFollowing ? '✓ Following Sekiflex' : '+ Follow Sekiflex Collections'} (${nextCount})`;
+  });
+
+  const [{ data: vendors }, { data: myFollows }] = await Promise.all([
+    sb.from('vendors').select('id, store_name, whatsapp_phone, followers_count, allowed_categories').eq('is_approved', true).order('created_at', { ascending: false }),
     sb.from('vendor_follows').select('vendor_id').eq('follower_key', followerKey)
   ]);
 
-  const vendorByProductName = new Map();
-  (prodRows || []).forEach(p => {
-    if (p.name && p.vendor_id) {
-      vendorByProductName.set(p.name.trim().toLowerCase(), {
-        vendor_id: p.vendor_id,
-        store_name: p.vendor_store_name || 'Verified Seller'
+  const followedIds = new Set((myFollows || []).map(r => r.vendor_id));
+  const box = document.getElementById('skfVerifiedVendorsBox');
+
+  if (vendors && vendors.length > 0) {
+    box.classList.remove('hidden');
+    box.innerHTML = '<p class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Verified Marketplace Sellers</p>' +
+      vendors.map(v => {
+        const isF = followedIds.has(v.id);
+        const cleanPhone = String(v.whatsapp_phone || '').replace(/[^0-9]/g, '').replace(/^0/, '234');
+        const cats = Array.isArray(v.allowed_categories) && v.allowed_categories.length ? v.allowed_categories.join(', ') : 'Marketplace';
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-[#0f0c07] border border-amber-500/20 rounded-xl px-3 py-2 text-xs">
+            <div>
+              <p class="font-bold text-amber-200">${v.store_name}</p>
+              <p class="text-[11px] text-stone-400">${cats} • <a href="tel:${v.whatsapp_phone || ''}" class="underline text-amber-300">${v.whatsapp_phone || ''}</a> • <a href="https://wa.me/${cleanPhone}" target="_blank" class="underline text-emerald-400">WhatsApp</a></p>
+            </div>
+            <button type="button" data-vid="${v.id}" data-count="${v.followers_count || 0}" class="skf-follow-vendor px-3 py-1 rounded-lg text-[11px] font-bold ${isF ? 'bg-amber-600 text-white' : 'bg-[#241b0e] border border-amber-500/35 text-amber-300'}">
+              ${isF ? 'Following' : 'Follow'} (${v.followers_count || 0})
+            </button>
+          </div>`;
+      }).join('');
+
+    box.querySelectorAll('.skf-follow-vendor').forEach(btn => {
+      btn.addEventListener('click', async function() {
+        const vid = this.getAttribute('data-vid');
+        let count = Number(this.getAttribute('data-count') || 0);
+        const currentlyFollowing = followedIds.has(vid);
+
+        if (currentlyFollowing) {
+          await sb.from('vendor_follows').delete().eq('vendor_id', vid).eq('follower_key', followerKey);
+          followedIds.delete(vid);
+          count = Math.max(0, count - 1);
+        } else {
+          await sb.from('vendor_follows').insert({ vendor_id: vid, follower_key: followerKey });
+          followedIds.add(vid);
+          count = count + 1;
+        }
+
+        await sb.from('vendors').update({ followers_count: count }).eq('id', vid);
+        this.setAttribute('data-count', String(count));
+        this.className = `skf-follow-vendor px-3 py-1 rounded-lg text-[11px] font-bold ${followedIds.has(vid) ? 'bg-amber-600 text-white' : 'bg-[#241b0e] border border-amber-500/35 text-amber-300'}`;
+        this.textContent = `${followedIds.has(vid) ? 'Following' : 'Follow'} (${count})`;
       });
-    }
-  });
-
-  const followedVendorIds = new Set((myFollows || []).map(r => r.vendor_id));
-
-  function isFollowingBrand() {
-    return localStorage.getItem('skf_following_sekiflex') === '1';
-  }
-
-  function refreshAllFollowButtons() {
-    document.querySelectorAll('.skf-card-follow-btn').forEach(btn => {
-      const vid = btn.getAttribute('data-vendor-id');
-      if (vid) {
-        const active = followedVendorIds.has(vid);
-        btn.textContent = active ? '✓ Following Seller' : '+ Follow Seller';
-        btn.className = active
-          ? 'skf-card-follow-btn mt-1.5 inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[10px] font-bold transition'
-          : 'skf-card-follow-btn mt-1.5 inline-flex items-center px-2.5 py-1 rounded-lg bg-[#241b0e] border border-amber-500/40 text-amber-300 hover:bg-[#302413] text-[10px] font-bold transition';
-      } else {
-        const active = isFollowingBrand();
-        btn.textContent = active ? '✓ Following Sekiflex' : '+ Follow Sekiflex Collections';
-        btn.className = active
-          ? 'skf-card-follow-btn mt-1.5 inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[10px] font-bold transition'
-          : 'skf-card-follow-btn mt-1.5 inline-flex items-center px-2.5 py-1 rounded-lg bg-[#241b0e] border border-amber-500/40 text-amber-300 hover:bg-[#302413] text-[10px] font-bold transition';
-      }
     });
   }
-
-  // 3. Inject seller badge + follow pill button onto every rendered product card
-  function decorateProductCards() {
-    const candidates = document.querySelectorAll('[data-product-id], .product-card, article, div');
-    candidates.forEach(card => {
-      if (card.dataset.skfFollowInjected === '1') return;
-      if (!card.querySelector('img')) return;
-      if (!/₦\s*[0-9,]+/.test(card.textContent || '')) return;
-      if (card.textContent.length > 550) return;
-
-      const titleEl = card.querySelector('h2, h3, h4, .font-bold, .font-semibold');
-      if (!titleEl) return;
-      const titleText = (titleEl.textContent || '').trim().toLowerCase();
-      if (!titleText) return;
-
-      card.dataset.skfFollowInjected = '1';
-      const vendorInfo = vendorByProductName.get(titleText);
-
-      const wrap = document.createElement('div');
-      wrap.className = 'mt-1.5 flex flex-wrap items-center justify-between gap-1';
-      wrap.addEventListener('click', e => e.stopPropagation());
-
-      if (vendorInfo) {
-        wrap.innerHTML =
-          `<span class="text-[10px] text-amber-300/90 font-semibold truncate max-w-full">Store: ${vendorInfo.store_name}</span>` +
-          `<button type="button" data-vendor-id="${vendorInfo.vendor_id}" class="skf-card-follow-btn">+ Follow Seller</button>`;
-      } else {
-        wrap.innerHTML =
-          `<button type="button" class="skf-card-follow-btn">+ Follow Sekiflex Collections</button>`;
-      }
-
-      titleEl.parentNode.insertBefore(wrap, titleEl.nextSibling);
-    });
-    refreshAllFollowButtons();
-  }
-
-  document.addEventListener('click', async function(e) {
-    const btn = e.target.closest('.skf-card-follow-btn');
-    if (!btn) return;
-    e.preventDefault();
-    e.stopPropagation();
-
-    const vid = btn.getAttribute('data-vendor-id');
-    if (vid) {
-      const wasFollowing = followedVendorIds.has(vid);
-      if (wasFollowing) {
-        followedVendorIds.delete(vid);
-        refreshAllFollowButtons();
-        await sb.from('vendor_follows').delete().eq('vendor_id', vid).eq('follower_key', followerKey);
-      } else {
-        followedVendorIds.add(vid);
-        refreshAllFollowButtons();
-        await sb.from('vendor_follows').insert({ vendor_id: vid, follower_key: followerKey });
-      }
-      const { count } = await sb.from('vendor_follows').select('*', { count: 'exact', head: true }).eq('vendor_id', vid);
-      await sb.from('vendors').update({ followers_count: count || 0 }).eq('id', vid);
-    } else {
-      const next = !isFollowingBrand();
-      localStorage.setItem('skf_following_sekiflex', next ? '1' : '0');
-      refreshAllFollowButtons();
-    }
-  });
-
-  decorateProductCards();
-  const observer = new MutationObserver(() => decorateProductCards());
-  observer.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 </body>
