@@ -214,6 +214,10 @@
           Sign In →
         </button>
       </form>
+
+      <div class="pt-2 border-t border-amber-500/20 text-[11px] text-amber-100/65 text-center">
+        Want to delete your vendor account &amp; KYC data? Sign in above and tap <strong>Delete My Vendor Account</strong>, or email <a href="mailto:sekiflexcollections@gmail.com?subject=Vendor%20Account%20Deletion%20Request" class="text-amber-300 underline">sekiflexcollections@gmail.com</a>.
+      </div>
     </div>
   </main>
 
@@ -263,6 +267,17 @@
     <section class="skf-card rounded-2xl p-5 space-y-3">
       <h3 class="font-bold text-base text-amber-400">My Store Listings</h3>
       <div id="myProductsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- Account & Data Deletion (Google Play Compliant) -->
+    <section class="skf-card rounded-2xl p-5 border-red-500/35 space-y-2.5">
+      <h3 class="font-bold text-sm text-red-400">Account &amp; Data Deletion</h3>
+      <p class="text-xs text-amber-100/75">
+        Permanently delete your vendor account, store profile, product listings, and uploaded KYC documents (CAC, ID, and Proof of Address) from Sekiflex Collections. This cannot be undone.
+      </p>
+      <button type="button" id="deleteAccountBtn" onclick="deleteVendorAccount()" class="px-4 py-2 rounded-xl bg-red-800 hover:bg-red-700 text-white text-xs font-bold transition">
+        Delete My Vendor Account
+      </button>
     </section>
   </main>
 
@@ -461,6 +476,32 @@
     async function logoutVendor() {
       await sb.auth.signOut();
       location.reload();
+    }
+
+    async function deleteVendorAccount() {
+      if (!confirm('Are you sure you want to permanently delete your vendor account, listings, and KYC documents? This cannot be undone.')) {
+        return;
+      }
+      const typed = prompt('Type DELETE in capital letters to confirm permanent account deletion:');
+      if (typed !== 'DELETE') return;
+
+      const btn = document.getElementById('deleteAccountBtn');
+      btn.disabled = true;
+      btn.textContent = 'Deleting Account...';
+
+      try {
+        const { data, error } = await sb.functions.invoke('delete-vendor-account');
+        if (error || !data?.ok) {
+          throw new Error(data?.message || error?.message || 'Could not complete deletion.');
+        }
+        await sb.auth.signOut();
+        alert('Your vendor account and all uploaded data have been permanently deleted.');
+        location.reload();
+      } catch (err) {
+        alert('Account deletion error: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'Delete My Vendor Account';
+      }
     }
 
     async function uploadProductImageToGitHub(file) {
