@@ -147,7 +147,7 @@
         </button>
         <div>
           <h1 id="workspaceHeading" class="font-editorial text-base sm:text-lg font-bold text-amber-300">Store Portal</h1>
-          <p class="text-[10px] text-stone-400">Sekiflex Collections Management</p>
+          <p class="text-[10px] text-emerald-400 font-semibold">Connected permanently via Vercel ✓</p>
         </div>
       </div>
 
@@ -165,16 +165,6 @@
         <button type="button" onclick="signOutPortal()" class="text-xs px-3 py-1.5 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-200 font-semibold">Sign Out</button>
       </div>
     </header>
-
-    <!-- REPO KEY BAR (SHARED ACROSS STORE & DISPATCH) -->
-    <div class="luxury-glass-card border border-amber-400/25 rounded-2xl p-4 space-y-2 text-xs">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="font-bold text-amber-300 shrink-0">Store Key:</span>
-        <input id="storeKeyInput" type="password" placeholder="Paste github_pat_... or ghp_... to save changes" class="w-full sm:flex-1 min-w-0 skf-input rounded-xl px-3 py-2 text-xs" />
-        <button id="saveStoreKeyBtn" type="button" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold shrink-0">Save Key</button>
-      </div>
-      <p id="storeKeyStatus" class="text-[11px] text-stone-400">No key saved yet</p>
-    </div>
 
     <!-- DISPATCH PORTAL SECTION -->
     <div id="dispatchPortalView" class="hidden space-y-5">
@@ -544,14 +534,10 @@
     const ADMIN_PASS = '1465884925Ab!';
     const AUTH_SESSION_KEY = 'sekiflex_admin_pass_auth_v1';
 
-    const GH_OWNER = 'sekiflexlimited';
-    const GH_REPO = 'sekiflex-collections';
-    const GH_BRANCH = 'main';
     const PRODUCTS_PATH = 'data/products.json';
     const CONFIG_PATH = 'data/store-config.json';
     const VENDORS_PATH = 'data/vendors.json';
     const ORDERS_PATH = 'data/orders.json';
-    const TOKEN_STORAGE_KEY = 'sekiflex_gh_pat_v1';
 
     const NIGERIA_STATES_LIST = [
       'Abia', 'Abuja (FCT)', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa',
@@ -561,10 +547,6 @@
       'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'
     ];
 
-    function cleanTokenValue(raw) {
-      return String(raw || '').trim().replace(/^Bearer\s+/i, '').trim();
-    }
-
     function showInlineNotice(elId, text, isError = false) {
       const el = document.getElementById(elId);
       if (!el) return;
@@ -572,7 +554,6 @@
       el.className = `text-xs font-semibold block ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
     }
 
-    let ghToken = cleanTokenValue(localStorage.getItem(TOKEN_STORAGE_KEY) || '');
     let productsCache = [];
     let productsSha = '';
     let configCache = { shipping_zones: [], store_settings: [], categories: [] };
@@ -583,37 +564,10 @@
     let ordersSha = '';
     let showAllAdminProducts = false;
 
-    function fetchWithTimeout(url, options = {}, ms = 15000) {
+    function fetchWithTimeout(url, options = {}, ms = 20000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), ms);
       return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
-    }
-
-    function syncStoreKeyUi() {
-      const inp = document.getElementById('storeKeyInput');
-      const st = document.getElementById('storeKeyStatus');
-      if (inp) inp.value = ghToken;
-      if (st) {
-        st.textContent = ghToken
-          ? 'Store key saved in browser ✓ (paste a new token & tap Save Key only if you see Bad credentials)'
-          : 'No key saved yet — paste your GitHub token (github_pat_... or ghp_...) and tap Save Key';
-        st.className = ghToken ? 'text-[11px] text-emerald-400 font-semibold' : 'text-[11px] text-stone-400';
-      }
-    }
-
-    function getRepoToken() {
-      if (!ghToken) {
-        const inpVal = cleanTokenValue(document.getElementById('storeKeyInput')?.value || '');
-        if (inpVal) {
-          ghToken = inpVal;
-          localStorage.setItem(TOKEN_STORAGE_KEY, ghToken);
-          syncStoreKeyUi();
-        }
-      }
-      if (!ghToken) {
-        throw new Error('Paste your GitHub token in the Store Key box at the top and tap Save Key first.');
-      }
-      return ghToken;
     }
 
     window.backToPortalHub = function () {
@@ -646,7 +600,6 @@
           : 'text-xs px-3 py-1.5 rounded-xl bg-stone-900 border border-amber-400/30 text-amber-200 font-bold';
       }
 
-      syncStoreKeyUi();
       await loadAllData();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -671,70 +624,63 @@
       return new TextDecoder().decode(bytes);
     }
 
-    async function ghFetch(path, options = {}, requireAuth = false, timeoutMs = 15000) {
-      const url = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/${path}`;
-      const headers = {
-        'Accept': 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-        ...(options.headers || {})
-      };
-      if (requireAuth || ghToken) {
-        const tok = cleanTokenValue(requireAuth ? getRepoToken() : ghToken);
-        if (tok) headers['Authorization'] = `Bearer ${tok}`;
-      }
-      const res = await fetchWithTimeout(url, { ...options, headers }, timeoutMs);
+    async function ghProxyCall(path, method = 'GET', body = null, timeoutMs = 20000) {
+      const res = await fetchWithTimeout('/api/github', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          adminPass: ADMIN_PASS,
+          path,
+          method,
+          body
+        })
+      }, timeoutMs);
+
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        if (res.status === 401) {
-          throw new Error('Bad credentials — generate a fresh GitHub token with Contents Read & Write access, paste it in Store Key, and tap Save Key.');
-        }
-        throw new Error(errData.message || `GitHub API error (${res.status})`);
+        throw new Error(data.message || `Server error (${res.status})`);
       }
-      return res.json();
+      return data;
     }
 
     async function readJsonFile(path, fallback) {
-      if (ghToken) {
-        try {
-          const data = await ghFetch(`contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`, {}, false, 9000);
-          let parsed = fallback;
-          try { parsed = JSON.parse(base64ToUtf8(data.content)); } catch { parsed = fallback; }
-          return { data: parsed, sha: data.sha };
-        } catch {}
-      }
       try {
-        const res = await fetchWithTimeout(`./${path}?t=${Date.now()}`, { cache: 'no-store' }, 9000);
-        if (!res.ok) return { data: fallback, sha: '' };
-        return { data: await res.json(), sha: '' };
+        const data = await ghProxyCall(`contents/${path}?ref=main&t=${Date.now()}`, 'GET', null, 12000);
+        let parsed = fallback;
+        try { parsed = JSON.parse(base64ToUtf8(data.content)); } catch { parsed = fallback; }
+        return { data: parsed, sha: data.sha };
       } catch {
-        return { data: fallback, sha: '' };
+        try {
+          const res = await fetchWithTimeout(`./${path}?t=${Date.now()}`, { cache: 'no-store' }, 9000);
+          if (!res.ok) return { data: fallback, sha: '' };
+          return { data: await res.json(), sha: '' };
+        } catch {
+          return { data: fallback, sha: '' };
+        }
       }
     }
 
     async function writeJsonFile(path, sha, payload, message) {
-      getRepoToken();
       let currentSha = sha;
       try {
-        const fresh = await ghFetch(`contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`, {}, true, 12000);
+        const fresh = await ghProxyCall(`contents/${path}?ref=main&t=${Date.now()}`, 'GET', null, 12000);
         if (fresh && fresh.sha) currentSha = fresh.sha;
       } catch {}
       const bodyObj = {
         message,
         content: utf8ToBase64(JSON.stringify(payload, null, 2)),
-        branch: GH_BRANCH
+        branch: 'main'
       };
       if (currentSha) bodyObj.sha = currentSha;
-      const res = await ghFetch(`contents/${path}`, {
-        method: 'PUT',
-        body: JSON.stringify(bodyObj)
-      }, true, 15000);
+      const res = await ghProxyCall(`contents/${path}`, 'PUT', bodyObj, 20000);
       return res.content.sha;
     }
 
     async function uploadMediaFileToGitHub(file, statusEl) {
-      getRepoToken();
       if (!file) throw new Error('No file selected.');
-      if (file.size > 35 * 1024 * 1024) throw new Error('File is larger than 35 MB.');
+      if (file.size > 4 * 1024 * 1024) {
+        throw new Error('For direct upload, keep files under 4 MB (or paste a video/image link in the URL box below).');
+      }
 
       statusEl.textContent = `Uploading ${file.name}...`;
       statusEl.className = 'text-xs text-amber-300 block';
@@ -753,14 +699,11 @@
         reader.readAsDataURL(file);
       });
 
-      await ghFetch(`contents/${repoPath}`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          message: `Upload ${isVideo ? 'video' : 'image'} ${fileName}`,
-          content: base64Data,
-          branch: GH_BRANCH
-        })
-      }, true, 30000);
+      await ghProxyCall(`contents/${repoPath}`, 'PUT', {
+        message: `Upload ${isVideo ? 'video' : 'image'} ${fileName}`,
+        content: base64Data,
+        branch: 'main'
+      }, 30000);
 
       const publicUrl = `https://sekiflexcollections.com/${folder}/${fileName}`;
       statusEl.textContent = `${isVideo ? 'Video' : 'Image'} uploaded successfully!`;
@@ -841,7 +784,6 @@
     }
 
     async function loadAllData() {
-      syncStoreKeyUi();
       const prodContainer = document.getElementById('adminProducts');
       if (prodContainer) {
         prodContainer.innerHTML = '<p class="text-xs text-stone-400 py-3">Loading products from store...</p>';
@@ -1672,7 +1614,6 @@
       document.getElementById('loginBox')?.classList.add('hidden');
       document.getElementById('workspaceBox')?.classList.add('hidden');
       document.getElementById('portalHubBox')?.classList.remove('hidden');
-      syncStoreKeyUi();
       await loadAllData().catch(() => {});
     }
 
@@ -1686,25 +1627,6 @@
         return;
       }
       await showPortalHub();
-    });
-
-    document.getElementById('saveStoreKeyBtn').addEventListener('click', async () => {
-      const val = cleanTokenValue(document.getElementById('storeKeyInput').value);
-      if (!val) {
-        localStorage.removeItem(TOKEN_STORAGE_KEY);
-        ghToken = '';
-        syncStoreKeyUi();
-        return;
-      }
-      ghToken = val;
-      localStorage.setItem(TOKEN_STORAGE_KEY, ghToken);
-      syncStoreKeyUi();
-      await loadAllData();
-      const st = document.getElementById('storeKeyStatus');
-      if (st) {
-        st.textContent = 'Store key saved in browser ✓';
-        st.className = 'text-[11px] text-emerald-400 font-semibold';
-      }
     });
 
     document.getElementById('reloadAllBtn').addEventListener('click', loadAllData);
