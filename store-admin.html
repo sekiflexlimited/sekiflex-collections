@@ -255,31 +255,31 @@
         <div id="adminProducts" class="space-y-3"></div>
       </div>
 
-      <!-- ADD NEW PRODUCT (PRICE-FIRST WITH AUTOMATIC REAL NAME, DESCRIPTION & CATEGORY) -->
+      <!-- ADD NEW PRODUCT (UPLOAD PICTURE + PRICE -> GENERATE & SAVE) -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="font-editorial font-bold text-lg text-amber-300">➕ Add New Product (Auto Name, Description &amp; Category)</h2>
-            <p class="text-xs text-stone-400">Just enter your selling price (and upload a picture or short hint if you want) — real product name &amp; description fill in automatically</p>
+            <h2 class="font-editorial font-bold text-lg text-amber-300">➕ Add New Product (Upload Picture + Price → Generate)</h2>
+            <p class="text-xs text-stone-400">Upload your product picture, set the selling price, and tap Generate Name &amp; Description or publish directly</p>
           </div>
           <button type="button" onclick="applySmartNameAndDescriptionToForm()"
-            class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-300 text-xs font-extrabold transition">
-            ✨ Regenerate Name &amp; Description
+            class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold transition">
+            ✨ Generate Name &amp; Description
           </button>
         </div>
         <form id="prodForm" class="grid sm:grid-cols-2 gap-3.5">
-          <input id="pPrice" type="number" required placeholder="Selling Price in NGN (e.g. 15000) *" class="skf-input rounded-xl px-3 py-2.5 text-sm font-bold" />
-          <input id="pComparePrice" type="number" placeholder="Original Price Before Discount (optional)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <input id="pName" oninput="syncCategoryFromFormInputs()" placeholder="Auto-generated product name (or type a quick word like polo set, handbag, dress)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <input id="pStock" type="number" required value="10" placeholder="Stock Quantity" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <input id="pCustomCategory" placeholder="Category Name (auto-detected from name &amp; description)" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
-
           <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
             <label class="block text-xs font-bold text-amber-300">Product Picture (Upload any image file OR paste URL)</label>
             <input id="pImgFile" type="file" accept="image/*" class="text-xs block w-full text-stone-300" />
             <input id="pImgUrl" placeholder="Or paste image URL (auto-filled after upload)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
             <p id="pUploadStatus" class="text-xs text-stone-400 hidden"></p>
           </div>
+
+          <input id="pPrice" type="number" required placeholder="Selling Price in NGN (e.g. 15000) *" class="skf-input rounded-xl px-3 py-2.5 text-sm font-bold" />
+          <input id="pComparePrice" type="number" placeholder="Original Price Before Discount (optional)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
+          <input id="pName" oninput="syncCategoryFromFormInputs()" placeholder="Auto-generated product name (or type a quick word like polo set, handbag, dress)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
+          <input id="pStock" type="number" required value="10" placeholder="Stock Quantity" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
+          <input id="pCustomCategory" placeholder="Category Name (auto-detected from name &amp; description)" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
 
           <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
             <label class="block text-xs font-bold text-amber-300">Product Video (Upload MP4/MOV/WebM OR paste URL)</label>
@@ -296,9 +296,16 @@
             <label class="flex items-center gap-1.5"><input id="pBest" type="checkbox" class="accent-amber-500" /> Best Seller</label>
           </div>
 
-          <button id="addProdBtn" type="submit" class="sm:col-span-2 bg-amber-500 hover:bg-amber-400 text-stone-950 py-3 rounded-xl text-sm font-extrabold transition">
-            Publish Product &amp; Auto-Assign Category
-          </button>
+          <div class="sm:col-span-2 grid sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="applySmartNameAndDescriptionToForm()"
+              class="bg-stone-900 hover:bg-stone-800 border border-amber-400/45 text-amber-300 py-3 rounded-xl text-sm font-extrabold transition">
+              ✨ Generate Name &amp; Description
+            </button>
+            <button id="addProdBtn" type="submit"
+              class="bg-amber-500 hover:bg-amber-400 text-stone-950 py-3 rounded-xl text-sm font-extrabold transition">
+              Publish Product &amp; Auto-Assign Category
+            </button>
+          </div>
           <p id="prodMsg" class="sm:col-span-2 text-xs font-medium hidden"></p>
         </form>
       </div>
@@ -834,7 +841,7 @@
       return /^(product|item|untitled|new product|test|sample|img|photo|image|\d+)$/i.test(t) || t.length < 3;
     }
 
-    function generateProductDetails({ rawName = '', fileName = '', imageUrl = '', description = '', index = 0 }) {
+    function generateProductDetails({ rawName = '', fileName = '', imageUrl = '', description = '', index = 0, forceRegenerate = false }) {
       const hintFromName = humanizeRawHint(rawName);
       const hintFromFile = humanizeRawHint(fileName);
       const hintFromUrl = !hintFromFile ? humanizeRawHint(String(imageUrl || '').split('/').pop() || '') : '';
@@ -971,7 +978,7 @@
           : `Sekiflex ${hintFromFile}`;
       }
 
-      const finalDesc = (String(description || '').trim().length >= 20)
+      const finalDesc = (!forceRegenerate && String(description || '').trim().length >= 20)
         ? String(description).trim()
         : pick(bucket.descs);
 
@@ -998,7 +1005,8 @@
         fileName: lastUploadedFileName,
         imageUrl: imgUrl,
         description: descInput?.value || '',
-        index: productsCache.length
+        index: productsCache.length,
+        forceRegenerate: true
       });
 
       if (nameInput) nameInput.value = generated.name;
@@ -1006,6 +1014,38 @@
       if (catInput) {
         catInput.value = generated.category;
         delete catInput.dataset.manual;
+      }
+      showInlineNotice('prodMsg', `Generated "${generated.name}" — check price and publish!`, false);
+    };
+
+    window.generateSingleProduct = async function (id) {
+      const idx = productsCache.findIndex(item => String(item.id) === String(id));
+      if (idx === -1) return;
+      try {
+        const current = productsCache[idx];
+        const firstImg = Array.isArray(current.images) && current.images[0] ? current.images[0] : (current.image_url || '');
+        const generated = generateProductDetails({
+          rawName: looksLikePlaceholderName(current.name) ? '' : current.name,
+          imageUrl: firstImg,
+          description: '',
+          index: idx,
+          forceRegenerate: true
+        });
+        const catObj = ensureUniqueCategory(generated.category);
+        productsCache[idx] = {
+          ...current,
+          name: generated.name,
+          description: generated.description,
+          category_id: catObj.id,
+          category_name: catObj.name
+        };
+        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Ensure category: ${catObj.name}`);
+        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Auto-generate product: ${generated.name}`);
+        renderCategories();
+        renderProducts();
+        showInlineNotice('prodMsg', `Generated & saved "${generated.name}" (${catObj.name})!`, false);
+      } catch (err) {
+        showInlineNotice('prodMsg', 'Error: ' + err.message, true);
       }
     };
 
@@ -1689,6 +1729,7 @@
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0 flex-wrap">
+              <button type="button" onclick="generateSingleProduct('${safeId}')" class="text-xs px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 border border-amber-400/45 text-amber-300 font-extrabold transition">✨ Generate</button>
               <button type="button" onclick="openEditProdModal('${safeId}')" class="text-xs px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold transition">Edit</button>
               <button type="button" onclick="toggleActive('${safeId}')" class="text-xs px-3 py-1.5 rounded-lg border border-stone-700 text-stone-200 hover:bg-stone-800">${isLive ? 'Hide' : 'Show'}</button>
               <button type="button" onclick="deleteProduct('${safeId}')" class="text-xs px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold hover:bg-rose-500">Delete</button>
