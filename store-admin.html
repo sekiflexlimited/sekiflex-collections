@@ -1032,7 +1032,12 @@
       loadData();
     }
 
-    async function loadData() {
+        async function loadData() {
+      const prodContainer = document.getElementById('adminProducts');
+      if (prodContainer) {
+        prodContainer.innerHTML = '<p class="text-xs text-stone-500 py-2">Loading products from database...</p>';
+      }
+
       let { data: prods, error: prodErr } = await sb
         .from('products')
         .select('*')
@@ -1045,7 +1050,13 @@
       }
 
       if (prodErr) {
-        alert('Products could not load: ' + prodErr.message);
+        if (prodContainer) {
+          prodContainer.innerHTML = `<p class="text-xs text-red-600 font-semibold py-2">Database error loading products: ${prodErr.message}</p>`;
+        }
+        adminProductsCache = [];
+        const countBadge = document.getElementById('prodCountBadge');
+        if (countBadge) countBadge.textContent = '(0)';
+        return;
       }
 
       const [{ data: zones }, { data: banner }, { data: banner2 }, { data: cats }, { data: freeShipRow }] = await Promise.all([
@@ -1103,38 +1114,42 @@
         }
       }
 
-      document.getElementById('adminProducts').innerHTML = adminProductsCache.map(p => {
-        const cmp = p.compare_at_price ?? p.original_price ?? p.old_price;
-        const priceNum = Number(p.base_price ?? 0);
-        const priceLabel = (cmp !== null && cmp !== undefined && Number(cmp) > priceNum)
-          ? `₦${priceNum.toLocaleString()} <span class="line-through text-stone-400 font-normal">₦${Number(cmp).toLocaleString()}</span>`
-          : `₦${priceNum.toLocaleString()}`;
-        const hasVid = getProductSampleVideo(p) ? ' • Video' : '';
-        const picUrl = getProductPicture(p);
-        const safeName = String(p.name || 'Product').replace(/'/g, "\\'");
+      if (!adminProductsCache.length) {
+        prodContainer.innerHTML = '<p class="text-xs text-stone-500 py-2">Connected to Supabase, but 0 rows were returned from public.products.</p>';
+      } else {
+        prodContainer.innerHTML = adminProductsCache.map(p => {
+          const cmp = p.compare_at_price ?? p.original_price ?? p.old_price;
+          const priceNum = Number(p.base_price ?? 0);
+          const priceLabel = (cmp !== null && cmp !== undefined && Number(cmp) > priceNum)
+            ? `₦${priceNum.toLocaleString()} <span class="line-through text-stone-400 font-normal">₦${Number(cmp).toLocaleString()}</span>`
+            : `₦${priceNum.toLocaleString()}`;
+          const hasVid = getProductSampleVideo(p) ? ' • Video' : '';
+          const picUrl = getProductPicture(p);
+          const safeName = String(p.name || 'Product').replace(/'/g, "\\'");
 
-        return `
-          <div class="flex items-center justify-between gap-3 border p-3 rounded-xl bg-white">
-            <div class="flex items-center gap-3 min-w-0">
-              <img src="${picUrl}" alt="${p.name || 'Product'}" class="w-16 h-16 rounded-lg object-cover border shrink-0 bg-stone-100" />
-              <div class="min-w-0">
-                <p class="font-semibold text-sm truncate">${p.name} <span class="text-xs text-stone-400">(${p.is_active ? 'Live' : 'Hidden'}${hasVid})</span></p>
-                <p class="text-xs text-amber-700 font-bold">${priceLabel} • Stock: ${p.stock_quantity ?? 0}</p>
+          return `
+            <div class="flex items-center justify-between gap-3 border p-3 rounded-xl bg-white">
+              <div class="flex items-center gap-3 min-w-0">
+                <img src="${picUrl}" alt="${p.name || 'Product'}" class="w-16 h-16 rounded-lg object-cover border shrink-0 bg-stone-100" />
+                <div class="min-w-0">
+                  <p class="font-semibold text-sm truncate">${p.name} <span class="text-xs text-stone-400">(${p.is_active ? 'Live' : 'Hidden'}${hasVid})</span></p>
+                  <p class="text-xs text-amber-700 font-bold">${priceLabel} • Stock: ${p.stock_quantity ?? 0}</p>
+                </div>
               </div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
-              <button type="button" onclick="openEditProdModal('${p.id}')" class="text-xs px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold hover:bg-amber-100">
-                Edit
-              </button>
-              <button type="button" onclick="toggleActive('${p.id}', ${p.is_active})" class="text-xs px-3 py-1.5 rounded-lg border hover:bg-stone-50">
-                ${p.is_active ? 'Hide' : 'Show'}
-              </button>
-              <button type="button" onclick="deleteProduct('${p.id}', '${safeName}')" class="text-xs px-3 py-1.5 rounded-lg bg-red-600 text-white font-bold hover:bg-red-700">
-                Delete
-              </button>
-            </div>
-          </div>`;
-      }).join('');
+              <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                <button type="button" onclick="openEditProdModal('${p.id}')" class="text-xs px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold hover:bg-amber-100">
+                  Edit
+                </button>
+                <button type="button" onclick="toggleActive('${p.id}', ${p.is_active})" class="text-xs px-3 py-1.5 rounded-lg border hover:bg-stone-50">
+                  ${p.is_active ? 'Hide' : 'Show'}
+                </button>
+                <button type="button" onclick="deleteProduct('${p.id}', '${safeName}')" class="text-xs px-3 py-1.5 rounded-lg bg-red-600 text-white font-bold hover:bg-red-700">
+                  Delete
+                </button>
+              </div>
+            </div>`;
+        }).join('');
+      }
 
       document.getElementById('zonesList').innerHTML = (zones || []).map(z => `
         <span class="bg-stone-100 border px-2.5 py-1 rounded-full">
@@ -1142,8 +1157,3 @@
         </span>
       `).join('');
     }
-
-    checkSession();
-  </script>
-</body>
-</html>
