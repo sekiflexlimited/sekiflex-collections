@@ -92,7 +92,7 @@
           <div>
             <h2 class="font-editorial text-lg font-bold text-amber-300 group-hover:text-amber-200">Store Portal</h2>
             <p class="text-xs text-stone-300 leading-relaxed mt-0.5">
-              Upload &amp; edit products, manage prices, promo banners, free shipping, categories &amp; vendors.
+              Upload photos &amp; videos, edit products, manage banners, free shipping, categories &amp; vendors.
             </p>
           </div>
           <span class="inline-flex items-center gap-1 text-xs font-extrabold text-amber-400 pt-1">
@@ -210,7 +210,7 @@
       <div class="luxury-glass-card border border-amber-400/25 rounded-2xl p-4 space-y-2 text-xs">
         <div class="flex flex-wrap items-center gap-2">
           <span class="font-bold text-amber-300 shrink-0">Store Key:</span>
-          <input id="storeKeyInput" type="password" placeholder="Paste github_pat_... to save edits" class="w-full sm:flex-1 min-w-0 skf-input rounded-xl px-3 py-2 text-xs" />
+          <input id="storeKeyInput" type="password" placeholder="Paste github_pat_... or ghp_... (no spaces)" class="w-full sm:flex-1 min-w-0 skf-input rounded-xl px-3 py-2 text-xs" />
           <button id="saveStoreKeyBtn" type="button" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold shrink-0">Save Key</button>
         </div>
         <p id="storeKeyStatus" class="text-[11px] text-stone-400">No key saved yet</p>
@@ -221,7 +221,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="font-editorial font-bold text-lg text-amber-300">🛍️ Store Products <span id="prodCountBadge" class="font-sans text-xs font-normal text-stone-400">(0)</span></h2>
-            <p class="text-xs text-stone-400">Tap <strong>Edit</strong> on any item to update its name, price, stock, photo, or description</p>
+            <p class="text-xs text-stone-400">Tap <strong>Edit</strong> on any item to update its name, price, stock, photo, video, or description</p>
           </div>
           <div class="flex items-center gap-1.5 w-full sm:w-auto">
             <input id="searchInput" type="search" oninput="renderProducts()" placeholder="Filter products by name..." class="skf-input rounded-xl px-3 py-2 text-xs flex-1 min-w-0 sm:w-56" />
@@ -231,7 +231,7 @@
         <div id="adminProducts" class="space-y-3"></div>
       </div>
 
-      <!-- ADD NEW PRODUCT -->
+      <!-- ADD NEW PRODUCT (PHOTO + VIDEO + FILE OR URL) -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
         <h2 class="font-editorial font-bold text-lg text-amber-300">➕ Add New Product</h2>
         <form id="prodForm" class="grid sm:grid-cols-2 gap-3.5">
@@ -240,11 +240,18 @@
           <input id="pComparePrice" type="number" placeholder="Original Price Before Discount (optional)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
           <input id="pStock" type="number" required value="10" placeholder="Stock Quantity" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
 
-          <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2">
-            <label class="block text-xs font-bold text-amber-300">Product Picture (Upload from Gallery)</label>
+          <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
+            <label class="block text-xs font-bold text-amber-300">Product Picture (Upload any image file OR paste URL)</label>
             <input id="pImgFile" type="file" accept="image/*" class="text-xs block w-full text-stone-300" />
             <input id="pImgUrl" placeholder="Or paste image URL (auto-filled after upload)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
             <p id="pUploadStatus" class="text-xs text-stone-400 hidden"></p>
+          </div>
+
+          <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
+            <label class="block text-xs font-bold text-amber-300">Product Video (Upload MP4/MOV/WebM from device OR paste video URL)</label>
+            <input id="pVidFile" type="file" accept="video/*" class="text-xs block w-full text-stone-300" />
+            <input id="pVidUrl" placeholder="Or paste video URL (auto-filled after video upload)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <p id="pVidUploadStatus" class="text-xs text-stone-400 hidden"></p>
           </div>
 
           <textarea id="pDesc" rows="2" placeholder="Product Description..." class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-sm"></textarea>
@@ -262,32 +269,47 @@
         </form>
       </div>
 
-      <!-- FREE SHIPPING & BANNERS -->
+      <!-- FREE SHIPPING & BANNERS (WITH FILE UPLOAD OR URL + STOREFRONT VIDEO) -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/15 pb-3">
           <div>
-            <h2 class="font-editorial font-bold text-lg text-amber-300">📣 Free Shipping &amp; Promo Banners</h2>
-            <p class="text-xs text-stone-400">Control store-wide free shipping and top/secondary banners</p>
+            <h2 class="font-editorial font-bold text-lg text-amber-300">📣 Free Shipping, Videos &amp; Promo Banners</h2>
+            <p class="text-xs text-stone-400">Toggle store-wide free shipping ON/OFF, upload images/videos or paste URLs, and save</p>
           </div>
-          <label class="flex items-center gap-2 text-xs font-bold bg-amber-500/15 border border-amber-400/35 text-amber-200 px-3 py-2 rounded-xl cursor-pointer">
+          <label class="flex items-center gap-2 text-xs font-bold bg-amber-500/15 border border-amber-400/35 text-amber-200 px-3.5 py-2 rounded-xl cursor-pointer">
             <input id="freeShippingToggle" type="checkbox" class="accent-amber-500" />
             <span>Free Shipping Active Store-Wide</span>
           </label>
         </div>
 
         <div class="grid sm:grid-cols-2 gap-4">
-          <div class="border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2">
+          <div class="border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
             <p class="font-bold text-xs uppercase tracking-wide text-amber-300">Main Top Banner</p>
             <input id="mainBannerText" placeholder="Banner announcement text" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
-            <input id="mainBannerImg" placeholder="Banner image URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <label class="block text-[11px] font-semibold text-stone-300">Upload Banner Media (Image or Video)</label>
+            <input id="mainBannerFile" type="file" accept="image/*,video/*" class="text-xs block w-full text-stone-300" />
+            <input id="mainBannerImg" placeholder="Banner image or video URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <p id="mainBannerUploadStatus" class="text-[11px] text-stone-400 hidden"></p>
             <label class="flex items-center gap-1.5 text-xs text-stone-300"><input id="mainBannerActive" type="checkbox" class="accent-amber-500" /> Active</label>
           </div>
 
-          <div class="border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2">
+          <div class="border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
             <p class="font-bold text-xs uppercase tracking-wide text-amber-300">Secondary Banner</p>
             <input id="secondBannerText" placeholder="Secondary banner text" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
-            <input id="secondBannerImg" placeholder="Secondary banner image URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <label class="block text-[11px] font-semibold text-stone-300">Upload Secondary Media (Image or Video)</label>
+            <input id="secondBannerFile" type="file" accept="image/*,video/*" class="text-xs block w-full text-stone-300" />
+            <input id="secondBannerImg" placeholder="Secondary banner image or video URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <p id="secondBannerUploadStatus" class="text-[11px] text-stone-400 hidden"></p>
             <label class="flex items-center gap-1.5 text-xs text-stone-300"><input id="secondBannerActive" type="checkbox" class="accent-amber-500" /> Active</label>
+          </div>
+
+          <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
+            <p class="font-bold text-xs uppercase tracking-wide text-amber-300">Storefront Showcase Video</p>
+            <label class="block text-[11px] font-semibold text-stone-300">Upload Video File from Device OR Paste Video URL</label>
+            <input id="heroVideoFile" type="file" accept="video/*" class="text-xs block w-full text-stone-300" />
+            <input id="heroVideoUrl" placeholder="Storefront video URL (auto-filled after video upload)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <p id="heroVideoUploadStatus" class="text-[11px] text-stone-400 hidden"></p>
+            <label class="flex items-center gap-1.5 text-xs text-stone-300"><input id="heroVideoActive" type="checkbox" class="accent-amber-500" /> Show Storefront Video</label>
           </div>
         </div>
 
@@ -378,10 +400,17 @@
         </div>
 
         <div class="border border-amber-400/20 rounded-xl p-3 bg-stone-950/60 space-y-2">
-          <label class="block text-xs font-bold text-amber-300">Replace Product Picture (optional)</label>
+          <label class="block text-xs font-bold text-amber-300">Replace Product Picture (Upload file or edit URL)</label>
           <input id="editProdImgFile" type="file" accept="image/*" class="text-xs block w-full text-stone-300" />
           <input id="editProdImgUrl" oninput="syncEditModalPreview()" placeholder="Image URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
           <p id="editProdUploadStatus" class="text-xs text-stone-400 hidden"></p>
+        </div>
+
+        <div class="border border-amber-400/20 rounded-xl p-3 bg-stone-950/60 space-y-2">
+          <label class="block text-xs font-bold text-amber-300">Product Video (Upload video file or edit URL)</label>
+          <input id="editProdVidFile" type="file" accept="video/*" class="text-xs block w-full text-stone-300" />
+          <input id="editProdVidUrl" placeholder="Video URL (optional)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+          <p id="editProdVidUploadStatus" class="text-xs text-stone-400 hidden"></p>
         </div>
 
         <div>
@@ -419,7 +448,11 @@
     const ORDERS_PATH = 'data/orders.json';
     const TOKEN_STORAGE_KEY = 'sekiflex_gh_pat_v1';
 
-    let ghToken = localStorage.getItem(TOKEN_STORAGE_KEY) || '';
+    function cleanTokenValue(raw) {
+      return String(raw || '').trim().replace(/^Bearer\s+/i, '').trim();
+    }
+
+    let ghToken = cleanTokenValue(localStorage.getItem(TOKEN_STORAGE_KEY) || '');
     let productsCache = [];
     let productsSha = '';
     let configCache = { shipping_zones: [], store_settings: [], categories: [] };
@@ -429,7 +462,7 @@
     let ordersCache = [];
     let ordersSha = '';
 
-    function fetchWithTimeout(url, options = {}, ms = 7000) {
+    function fetchWithTimeout(url, options = {}, ms = 15000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), ms);
       return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
@@ -440,14 +473,14 @@
       const st = document.getElementById('storeKeyStatus');
       if (inp) inp.value = ghToken;
       if (st) {
-        st.textContent = ghToken ? 'Store key saved ✓ (ready to save changes)' : 'No key saved yet — paste github_pat_... to save edits';
+        st.textContent = ghToken ? 'Store key saved ✓ (ready to save changes)' : 'No key saved yet — paste a valid GitHub token to save edits';
         st.className = ghToken ? 'text-[11px] text-emerald-400 font-semibold' : 'text-[11px] text-stone-400';
       }
     }
 
     function getRepoToken() {
       if (!ghToken) {
-        const inpVal = document.getElementById('storeKeyInput')?.value?.trim() || '';
+        const inpVal = cleanTokenValue(document.getElementById('storeKeyInput')?.value || '');
         if (inpVal) {
           ghToken = inpVal;
           localStorage.setItem(TOKEN_STORAGE_KEY, ghToken);
@@ -455,9 +488,10 @@
         }
       }
       if (!ghToken) {
-        const entered = prompt('Paste your GitHub Store Token (github_pat_...) to save changes:');
-        if (entered && entered.trim()) {
-          ghToken = entered.trim();
+        const entered = prompt('Paste your GitHub token (github_pat_... or ghp_...) to save changes:');
+        const cleaned = cleanTokenValue(entered);
+        if (cleaned) {
+          ghToken = cleaned;
           localStorage.setItem(TOKEN_STORAGE_KEY, ghToken);
           syncStoreKeyUi();
         }
@@ -521,7 +555,7 @@
       return new TextDecoder().decode(bytes);
     }
 
-    async function ghFetch(path, options = {}, requireAuth = false) {
+    async function ghFetch(path, options = {}, requireAuth = false, timeoutMs = 15000) {
       const url = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/${path}`;
       const headers = {
         'Accept': 'application/vnd.github+json',
@@ -529,12 +563,15 @@
         ...(options.headers || {})
       };
       if (requireAuth || ghToken) {
-        const tok = requireAuth ? getRepoToken() : ghToken;
+        const tok = cleanTokenValue(requireAuth ? getRepoToken() : ghToken);
         if (tok) headers['Authorization'] = `Bearer ${tok}`;
       }
-      const res = await fetchWithTimeout(url, { ...options, headers }, 7000);
+      const res = await fetchWithTimeout(url, { ...options, headers }, timeoutMs);
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          throw new Error('Bad credentials — check or paste a valid GitHub token in Store Key.');
+        }
         throw new Error(errData.message || `GitHub API error (${res.status})`);
       }
       return res.json();
@@ -543,7 +580,7 @@
     async function readJsonFile(path, fallback) {
       if (ghToken) {
         try {
-          const data = await ghFetch(`contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`, {}, false);
+          const data = await ghFetch(`contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`, {}, false, 9000);
           let parsed = fallback;
           try { parsed = JSON.parse(base64ToUtf8(data.content)); } catch { parsed = fallback; }
           return { data: parsed, sha: data.sha };
@@ -552,7 +589,7 @@
         }
       }
       try {
-        const res = await fetchWithTimeout(`./${path}?t=${Date.now()}`, { cache: 'no-store' }, 7000);
+        const res = await fetchWithTimeout(`./${path}?t=${Date.now()}`, { cache: 'no-store' }, 9000);
         if (!res.ok) return { data: fallback, sha: '' };
         return { data: await res.json(), sha: '' };
       } catch {
@@ -564,33 +601,45 @@
       getRepoToken();
       let currentSha = sha;
       try {
-        const fresh = await ghFetch(`contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`, {}, true);
+        const fresh = await ghFetch(`contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`, {}, true, 12000);
         if (fresh && fresh.sha) currentSha = fresh.sha;
       } catch {}
+      const bodyObj = {
+        message,
+        content: utf8ToBase64(JSON.stringify(payload, null, 2)),
+        branch: GH_BRANCH
+      };
+      if (currentSha) bodyObj.sha = currentSha;
       const res = await ghFetch(`contents/${path}`, {
         method: 'PUT',
-        body: JSON.stringify({
-          message,
-          content: utf8ToBase64(JSON.stringify(payload, null, 2)),
-          sha: currentSha,
-          branch: GH_BRANCH
-        })
-      }, true);
+        body: JSON.stringify(bodyObj)
+      }, true, 15000);
       return res.content.sha;
     }
 
-    async function uploadImageToGitHub(file, statusEl) {
+    async function uploadMediaFileToGitHub(file, statusEl) {
       getRepoToken();
-      statusEl.textContent = 'Uploading image...';
+      if (!file) throw new Error('No file selected.');
+      if (file.size > 35 * 1024 * 1024) {
+        throw new Error('File is larger than 35 MB. Please choose a smaller file or paste a video/image URL.');
+      }
+
+      statusEl.textContent = `Uploading ${file.name}...`;
       statusEl.className = 'text-xs text-amber-300 block';
 
-      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const isVideo = String(file.type || '').startsWith('video/') || /\.(mp4|mov|webm|m4v|avi)$/i.test(file.name);
+      const defaultExt = isVideo ? 'mp4' : 'jpg';
+      const ext = (file.name.split('.').pop() || defaultExt).toLowerCase().replace(/[^a-z0-9]/g, '') || defaultExt;
+      const folder = isVideo ? 'videos' : 'images';
       const fileName = `${Date.now()}-${Math.floor(100000 + Math.random() * 900000)}.${ext}`;
-      const repoPath = `images/${fileName}`;
+      const repoPath = `${folder}/${fileName}`;
 
       const base64Data = await new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onload = () => {
+          const parts = String(reader.result).split(',');
+          resolve(parts[1] || '');
+        };
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
@@ -598,14 +647,14 @@
       await ghFetch(`contents/${repoPath}`, {
         method: 'PUT',
         body: JSON.stringify({
-          message: `Upload product image ${fileName}`,
+          message: `Upload ${isVideo ? 'video' : 'image'} ${fileName}`,
           content: base64Data,
           branch: GH_BRANCH
         })
-      }, true);
+      }, true, 30000);
 
-      const publicUrl = `https://sekiflexcollections.com/images/${fileName}`;
-      statusEl.textContent = 'Image uploaded successfully!';
+      const publicUrl = `https://sekiflexcollections.com/${folder}/${fileName}`;
+      statusEl.textContent = `${isVideo ? 'Video' : 'Image'} uploaded successfully!`;
       statusEl.className = 'text-xs text-emerald-400 font-semibold block';
       return publicUrl;
     }
@@ -766,12 +815,13 @@
       }
     };
 
-    // STORE PORTAL — CONFIG & BANNERS
+    // STORE PORTAL — FREE SHIPPING, VIDEOS & BANNERS
     function renderConfig() {
       const settings = Array.isArray(configCache.store_settings) ? configCache.store_settings : [];
       const mainB = settings.find(s => s.id === 'main') || {};
       const secB = settings.find(s => s.id === 'second') || {};
       const freeS = settings.find(s => s.id === 'free_shipping') || {};
+      const vidS = settings.find(s => s.id === 'hero_video') || mainB || {};
 
       document.getElementById('freeShippingToggle').checked =
         Boolean(freeS.banner_active) && String(freeS.banner_text || '').includes('FREE_SHIPPING_ON');
@@ -783,13 +833,59 @@
       document.getElementById('secondBannerText').value = secB.banner_text || '';
       document.getElementById('secondBannerImg').value = secB.banner_image_url || '';
       document.getElementById('secondBannerActive').checked = secB.banner_active !== false;
+
+      document.getElementById('heroVideoUrl').value = vidS.hero_video_url || '';
+      document.getElementById('heroVideoActive').checked = Boolean(vidS.hero_video_active);
     }
+
+    document.getElementById('mainBannerFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const url = await uploadMediaFileToGitHub(file, document.getElementById('mainBannerUploadStatus'));
+        document.getElementById('mainBannerImg').value = url;
+      } catch (err) {
+        const st = document.getElementById('mainBannerUploadStatus');
+        st.textContent = 'Upload failed: ' + err.message;
+        st.className = 'text-xs text-rose-400 block';
+      }
+    });
+
+    document.getElementById('secondBannerFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const url = await uploadMediaFileToGitHub(file, document.getElementById('secondBannerUploadStatus'));
+        document.getElementById('secondBannerImg').value = url;
+      } catch (err) {
+        const st = document.getElementById('secondBannerUploadStatus');
+        st.textContent = 'Upload failed: ' + err.message;
+        st.className = 'text-xs text-rose-400 block';
+      }
+    });
+
+    document.getElementById('heroVideoFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const url = await uploadMediaFileToGitHub(file, document.getElementById('heroVideoUploadStatus'));
+        document.getElementById('heroVideoUrl').value = url;
+        document.getElementById('heroVideoActive').checked = true;
+      } catch (err) {
+        const st = document.getElementById('heroVideoUploadStatus');
+        st.textContent = 'Upload failed: ' + err.message;
+        st.className = 'text-xs text-rose-400 block';
+      }
+    });
 
     document.getElementById('saveConfigBtn').addEventListener('click', async () => {
       const msg = document.getElementById('configMsg');
       msg.classList.add('hidden');
       try {
         const freeOn = document.getElementById('freeShippingToggle').checked;
+        const vidUrl = document.getElementById('heroVideoUrl').value.trim();
+        const vidOn = document.getElementById('heroVideoActive').checked;
+
         configCache.store_settings = [
           {
             id: 'main',
@@ -797,8 +893,8 @@
             banner_text: document.getElementById('mainBannerText').value.trim(),
             banner_color: 'gold',
             banner_image_url: document.getElementById('mainBannerImg').value.trim(),
-            hero_video_url: '',
-            hero_video_active: false
+            hero_video_url: vidUrl,
+            hero_video_active: vidOn
           },
           {
             id: 'second',
@@ -817,10 +913,19 @@
             banner_image_url: '',
             hero_video_url: '',
             hero_video_active: false
+          },
+          {
+            id: 'hero_video',
+            banner_active: vidOn,
+            banner_text: '',
+            banner_color: 'dark',
+            banner_image_url: '',
+            hero_video_url: vidUrl,
+            hero_video_active: vidOn
           }
         ];
-        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Update store settings and banners');
-        msg.textContent = 'Saved! Updates go live on your site in ~20 seconds.';
+        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Update store settings, videos, and banners');
+        msg.textContent = `Saved! Free shipping is ${freeOn ? 'ON' : 'OFF'}. Storefront updates in ~20 seconds.`;
         msg.className = 'text-xs font-semibold text-emerald-400 block';
       } catch (err) {
         msg.textContent = 'Error: ' + err.message;
@@ -1009,6 +1114,7 @@
           : `₦${priceNum.toLocaleString()}`;
         const picUrl = getProductPicture(p);
         const isLive = p.is_active !== false;
+        const hasVid = Boolean(p.video_url);
         const safeId = String(p.id).replace(/'/g, "\\'");
 
         return `
@@ -1017,7 +1123,7 @@
               <img src="${picUrl}" alt="${(p.name || '').replace(/"/g, '&quot;')}" onerror="this.src='https://sekiflexcollections.com/icon-512.png'" class="w-16 h-16 rounded-lg object-cover border border-amber-400/30 shrink-0 bg-stone-900" />
               <div class="min-w-0 space-y-0.5">
                 <p class="font-semibold text-sm text-white break-words">${p.name || 'Product'}</p>
-                <p class="text-[11px] text-stone-400">${isLive ? 'Live' : 'Hidden'} • Stock: ${p.stock_quantity ?? 0}</p>
+                <p class="text-[11px] text-stone-400">${isLive ? 'Live' : 'Hidden'} • Stock: ${p.stock_quantity ?? 0}${hasVid ? ' • 🎬 Video' : ''}</p>
                 <p class="text-xs text-amber-400 font-bold">${priceLabel}</p>
               </div>
             </div>
@@ -1034,10 +1140,23 @@
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        const url = await uploadImageToGitHub(file, document.getElementById('pUploadStatus'));
+        const url = await uploadMediaFileToGitHub(file, document.getElementById('pUploadStatus'));
         document.getElementById('pImgUrl').value = url;
       } catch (err) {
         const st = document.getElementById('pUploadStatus');
+        st.textContent = 'Upload failed: ' + err.message;
+        st.className = 'text-xs text-rose-400 block';
+      }
+    });
+
+    document.getElementById('pVidFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const url = await uploadMediaFileToGitHub(file, document.getElementById('pVidUploadStatus'));
+        document.getElementById('pVidUrl').value = url;
+      } catch (err) {
+        const st = document.getElementById('pVidUploadStatus');
         st.textContent = 'Upload failed: ' + err.message;
         st.className = 'text-xs text-rose-400 block';
       }
@@ -1047,11 +1166,24 @@
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        const url = await uploadImageToGitHub(file, document.getElementById('editProdUploadStatus'));
+        const url = await uploadMediaFileToGitHub(file, document.getElementById('editProdUploadStatus'));
         document.getElementById('editProdImgUrl').value = url;
         syncEditModalPreview();
       } catch (err) {
         const st = document.getElementById('editProdUploadStatus');
+        st.textContent = 'Upload failed: ' + err.message;
+        st.className = 'text-xs text-rose-400 block';
+      }
+    });
+
+    document.getElementById('editProdVidFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const url = await uploadMediaFileToGitHub(file, document.getElementById('editProdVidUploadStatus'));
+        document.getElementById('editProdVidUrl').value = url;
+      } catch (err) {
+        const st = document.getElementById('editProdVidUploadStatus');
         st.textContent = 'Upload failed: ' + err.message;
         st.className = 'text-xs text-rose-400 block';
       }
@@ -1068,6 +1200,7 @@
       try {
         const name = document.getElementById('pName').value.trim();
         const imgUrl = document.getElementById('pImgUrl').value.trim();
+        const vidUrl = document.getElementById('pVidUrl').value.trim();
         const cmpVal = document.getElementById('pComparePrice').value;
         const slugBase = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'product';
 
@@ -1086,7 +1219,7 @@
           is_new_arrival: document.getElementById('pNew').checked,
           is_best_seller: document.getElementById('pBest').checked,
           is_active: true,
-          video_url: null,
+          video_url: vidUrl || null,
           created_at: new Date().toISOString()
         };
 
@@ -1094,6 +1227,7 @@
         productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Add product: ${name}`);
         e.target.reset();
         document.getElementById('pUploadStatus').classList.add('hidden');
+        document.getElementById('pVidUploadStatus').classList.add('hidden');
         renderProducts();
         msg.textContent = 'Product published! Your website updates in ~20 seconds.';
         msg.className = 'sm:col-span-2 text-xs font-semibold text-emerald-400 block';
@@ -1118,6 +1252,9 @@
       document.getElementById('editProdImgUrl').value = (Array.isArray(p.images) && p.images[0]) ? p.images[0] : (p.image_url || '');
       document.getElementById('editProdImgFile').value = '';
       document.getElementById('editProdUploadStatus').classList.add('hidden');
+      document.getElementById('editProdVidUrl').value = p.video_url || '';
+      document.getElementById('editProdVidFile').value = '';
+      document.getElementById('editProdVidUploadStatus').classList.add('hidden');
       document.getElementById('editProdDesc').value = p.description || '';
       document.getElementById('editProdFeatured').checked = !!p.is_featured;
       document.getElementById('editProdNew').checked = !!p.is_new_arrival;
@@ -1146,6 +1283,7 @@
 
       try {
         const imgUrl = document.getElementById('editProdImgUrl').value.trim();
+        const vidUrl = document.getElementById('editProdVidUrl').value.trim();
         const cmpVal = document.getElementById('editProdComparePrice').value;
         const oldImages = Array.isArray(productsCache[idx].images) ? productsCache[idx].images : [];
 
@@ -1156,6 +1294,7 @@
           compare_at_price: cmpVal ? Number(cmpVal) : null,
           stock_quantity: Number(document.getElementById('editProdStock').value || 0),
           images: imgUrl ? [imgUrl, ...oldImages.slice(1)] : [],
+          video_url: vidUrl || null,
           description: document.getElementById('editProdDesc').value.trim(),
           is_featured: document.getElementById('editProdFeatured').checked,
           is_new_arrival: document.getElementById('editProdNew').checked,
@@ -1227,7 +1366,7 @@
     });
 
     document.getElementById('saveStoreKeyBtn').addEventListener('click', async () => {
-      const val = document.getElementById('storeKeyInput').value.trim();
+      const val = cleanTokenValue(document.getElementById('storeKeyInput').value);
       if (!val) {
         localStorage.removeItem(TOKEN_STORAGE_KEY);
         ghToken = '';
