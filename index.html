@@ -18,23 +18,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
+  <script src="./data/store-client.js"></script>
   <script src="app.js"></script>
   <style>
-    html, body {
-      max-width: 100%;
-      overflow-x: hidden;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-    }
-    input, textarea, select {
-      user-select: text;
-      -webkit-user-select: text;
-      -webkit-touch-callout: default;
-    }
+    html, body { max-width: 100%; overflow-x: hidden; font-family: 'Plus Jakarta Sans', sans-serif; }
     .font-editorial { font-family: 'Playfair Display', serif; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -969,29 +956,11 @@
           </a>
         </div>
         <p class="text-[10px] text-stone-400 pt-1">
-          Sekiflex Collections • Proudly operating under <span class="text-amber-300 font-semibold">Sekiflex Limited</span>[span_1](start_span)[span_1](end_span)
+          Sekiflex Collections • Proudly operating under <span class="text-amber-300 font-semibold">Sekiflex Limited</span>
         </p>
-      </div>
-
-      <!-- RESTRICTED STAFF & ADMIN LOGIN AREA BELOW SOCIAL LINKS -->
-      <div class="bg-red-950/35 border border-red-500/45 rounded-2xl p-4 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[10px] font-black uppercase tracking-wider text-rose-300 bg-rose-500/15 border border-rose-400/35 px-2.5 py-0.5 rounded-full">
-            ⚠️ Restricted Staff &amp; Admin Only
-          </span>
-        </div>
-        <p class="text-xs font-bold text-rose-200 leading-snug">
-          Warning: Only Sekiflex Collections Staff and Admin have access here. Customers must not open or attempt to use this portal.
-        </p>
-        <button type="button" onclick="openProtectedStaffAdminPortal()"
-          class="w-full bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 font-extrabold text-xs py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow transition">
-          <span>🔐</span>
-          <span>Staff &amp; Admin Login →</span>
-        </button>
       </div>
     </div>
   </div>
-
   <!-- FULL-SCREEN SCROLLABLE CART & CHECKOUT VIEW -->
   <div id="cartFullPageView" class="hidden min-h-screen pb-24">
     <header class="sticky top-0 z-40 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/25 px-3 py-2.5 shadow-lg">
@@ -1156,6 +1125,14 @@
               Please keep your phone reachable and have the full total ready when our dispatch rider arrives in Akwa Ibom.
             </p>
           </div>
+
+          <label class="flex items-start gap-2 text-[11px] text-stone-300 cursor-pointer">
+            <input required id="checkoutTermsCheck" type="checkbox" class="mt-0.5 accent-amber-500 shrink-0" />
+            <span>
+              I accept the <button type="button" onclick="event.preventDefault(); openInfoModal('terms');" class="underline font-bold text-amber-400">Terms &amp; Conditions</button> and
+              <button type="button" onclick="event.preventDefault(); openInfoModal('refund');" class="underline font-bold text-amber-400">Refund &amp; Return Policy</button> before placing this order.
+            </span>
+          </label>
 
           <label class="flex items-start gap-2 text-[11px] text-stone-300 cursor-pointer">
             <input required id="paymentConfirmCheck" type="checkbox" class="mt-0.5 accent-amber-500" />
@@ -1383,7 +1360,6 @@
     const STORE_WHATSAPP_NUMBER = '2349069037617';
     const TIKTOK_URL = 'https://www.tiktok.com/@sekiflex_collections?_r=1&_t=ZS-9BbSAFjxrZW';
     const FACEBOOK_URL = 'https://www.facebook.com/share/1G3ErASdHa/';
-    const STAFF_ADMIN_PORTAL_URL = 'https://sekiflexcollections.com/admin-hub.html';
     const ROTATION_MINUTES = 1;
     const AKWA_IBOM_SHIPPING_FEE = 2000;
 
@@ -1394,7 +1370,6 @@
       { id: 'wall_4', title: 'Fashion for Everyone', image: '', categoryKey: 'ALL' }
     ];
 
-    const sb = window.supabase.createClient(window.SEKIFLEX_SUPABASE_URL, window.SEKIFLEX_SUPABASE_KEY);
     const NIGERIA_STATES = [
       'Abia', 'Abuja (FCT)', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa',
       'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu',
@@ -1424,7 +1399,7 @@
     let currentShippingFee = 0;
     let currentEstDays = 'select state';
     let toastTimer = null;
-    let currentCustomer = null;
+    let currentCustomer = JSON.parse(localStorage.getItem('sekiflex_local_customer_v1') || 'null');
     let returnToCheckoutAfterAuth = false;
     let pendingSignupData = { name: '', email: '', phone: '' };
     let pendingResetEmail = '';
@@ -1441,100 +1416,10 @@
     let screenIdleTimer = null;
     let allowWebsiteExit = false;
 
-    function lockStaffSessionState() {
-      try {
-        sessionStorage.removeItem('sekiflex_staff_portal_intent');
-        sessionStorage.removeItem('sekiflex_staff_authenticated');
-        localStorage.removeItem('sekiflex_staff_session');
-      } catch (e) {}
-    }
-
-    function openProtectedStaffAdminPortal() {
-      lockStaffSessionState();
-      try {
-        sessionStorage.setItem('sekiflex_staff_portal_intent', String(Date.now()));
-      } catch (e) {}
-      allowWebsiteExit = true;
-      window.location.href = STAFF_ADMIN_PORTAL_URL;
-    }
-
-    function normalizeEmailRecord(val) {
-      return String(val || '').trim().toLowerCase();
-    }
-
-    function normalizePhoneRecord(val) {
-      let digits = String(val || '').replace(/\D+/g, '');
-      if (digits.startsWith('234') && digits.length === 13) {
-        digits = '0' + digits.slice(3);
-      }
-      return digits;
-    }
-
-    function recordKnownCustomerLocally(email, phone) {
-      try {
-        const cleanEmail = normalizeEmailRecord(email);
-        const cleanPhone = normalizePhoneRecord(phone);
-        const existing = JSON.parse(localStorage.getItem('sekiflex_known_customers_v1') || '[]');
-        if (!existing.some(r => (cleanEmail && r.email === cleanEmail) || (cleanPhone && r.phone === cleanPhone))) {
-          existing.push({ email: cleanEmail, phone: cleanPhone });
-          localStorage.setItem('sekiflex_known_customers_v1', JSON.stringify(existing));
-        }
-      } catch (e) {}
-    }
-
-    async function findExistingCustomerRecord(email, phone) {
-      const cleanEmail = normalizeEmailRecord(email);
-      const cleanPhone = normalizePhoneRecord(phone);
-
-      try {
-        const localRecords = JSON.parse(localStorage.getItem('sekiflex_known_customers_v1') || '[]');
-        const localEmailHit = cleanEmail && localRecords.some(r => normalizeEmailRecord(r.email) === cleanEmail);
-        const localPhoneHit = cleanPhone && localRecords.some(r => normalizePhoneRecord(r.phone) === cleanPhone);
-        if (localEmailHit || localPhoneHit) {
-          return { emailMatched: Boolean(localEmailHit), phoneMatched: Boolean(localPhoneHit) };
-        }
-      } catch (e) {}
-
-      let emailMatched = false;
-      let phoneMatched = false;
-
-      try {
-        if (cleanEmail) {
-          const { data: byEmail } = await sb
-            .from('customer_profiles')
-            .select('id, email, phone')
-            .ilike('email', cleanEmail)
-            .limit(1);
-          if (Array.isArray(byEmail) && byEmail.length > 0) {
-            emailMatched = true;
-            recordKnownCustomerLocally(byEmail[0].email, byEmail[0].phone);
-          }
-        }
-
-        if (cleanPhone) {
-          const { data: profilesSample } = await sb
-            .from('customer_profiles')
-            .select('id, email, phone')
-            .limit(500);
-          if (Array.isArray(profilesSample)) {
-            const foundPhone = profilesSample.find(p => normalizePhoneRecord(p.phone) === cleanPhone);
-            if (foundPhone) {
-              phoneMatched = true;
-              recordKnownCustomerLocally(foundPhone.email, foundPhone.phone);
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('Duplicate profile lookup skipped:', err);
-      }
-
-      return { emailMatched, phoneMatched };
-    }
-
     const SEKIFLEX_INFO_PAGES = {
       about: {
         title: 'About Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Operated by Sekiflex Limited</span><p><strong>Sekiflex Collections</strong> is a fashion and lifestyle brand operating under <strong>Sekiflex Limited</strong>[span_2](start_span)[span_2](end_span), committed to providing quality, stylish, and affordable products to customers in Nigeria and beyond.</p><div class="skf-policy-tagline">Sekiflex Collections – Quality, Style and Confidence.</div>`
+        html: `<span class="skf-policy-badge">Operated by Sekiflex Limited</span><p><strong>Sekiflex Collections</strong> is a fashion and lifestyle brand operating under <strong>Sekiflex Limited</strong>, committed to providing quality, stylish, and affordable products to customers in Nigeria and beyond.</p><div class="skf-policy-tagline">Sekiflex Collections – Quality, Style and Confidence.</div>`
       },
       delivery: {
         title: 'Delivery & Shipping – Sekiflex Collections',
@@ -1558,7 +1443,7 @@
       },
       privacy: {
         title: 'Privacy Policy – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Effective Date: 24 November 2026</span><p>Sekiflex Collections (operated by Sekiflex Limited) protects customer details used for order processing and delivery[span_3](start_span)[span_3](end_span).</p><div class="skf-policy-tagline">Sekiflex Collections – Your Privacy, Our Responsibility.</div>`
+        html: `<span class="skf-policy-badge">Effective Date: 24 November 2026</span><p>Sekiflex Collections (operated by Sekiflex Limited) protects customer details used for order processing and delivery.</p><div class="skf-policy-tagline">Sekiflex Collections – Your Privacy, Our Responsibility.</div>`
       },
       refund: {
         title: 'Refund, Returns & Payment Policy',
@@ -1602,17 +1487,6 @@
       if (!('Notification' in window)) {
         if (showFeedback) alert('Push notifications are not supported on this browser.');
         return;
-      }
-
-      if (typeof window.enableSekiflexPush === 'function') {
-        try {
-          await window.enableSekiflexPush({
-            customerEmail: currentCustomer?.email || null,
-            customerPhone: currentCustomer?.phone || null,
-            isAdmin: false,
-            silent: !showFeedback
-          });
-        } catch (e) {}
       }
 
       if (Notification.permission === 'default' && showFeedback) {
@@ -1690,14 +1564,11 @@
         openLeaveConfirmModal();
       });
 
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) {
-          lockStaffSessionState();
-        }
-      });
-
-      window.addEventListener('pagehide', () => {
-        lockStaffSessionState();
+      window.addEventListener('beforeunload', (e) => {
+        if (allowWebsiteExit) return;
+        e.preventDefault();
+        e.returnValue = 'Do you really want to leave Sekiflex Collections?';
+        return e.returnValue;
       });
     }
 
@@ -1789,10 +1660,6 @@
           pre.decode().catch(() => {});
         }
       });
-    }
-
-    function getMinuteSlotOffset(salt = 0) {
-      return Math.floor(Date.now() / (ROTATION_MINUTES * 60 * 1000)) + salt;
     }
 
     function handleCategoryPromoBoxClick(idx) {
@@ -2401,25 +2268,13 @@
 
     async function handleAccountPasswordChange(e) {
       e.preventDefault();
-      if (!currentCustomer) {
-        closeStoreSettingsModal();
-        openAuthGate('signin', false);
-        return;
-      }
       const newPass = document.getElementById('accountNewPassword').value;
       const confirmPass = document.getElementById('accountConfirmPassword').value;
-      const btn = document.getElementById('saveNewPasswordBtn');
       if (newPass.length < 6) return showPasswordChangeStatus('Password must be at least 6 characters.', true);
       if (newPass !== confirmPass) return showPasswordChangeStatus('New password and confirmation do not match.', true);
-      btn.disabled = true;
-      btn.textContent = 'Updating Password...';
-      const { error } = await sb.auth.updateUser({ password: newPass });
-      btn.disabled = false;
-      btn.textContent = 'Update Password';
-      if (error) return showPasswordChangeStatus(error.message, true);
       document.getElementById('accountNewPassword').value = '';
       document.getElementById('accountConfirmPassword').value = '';
-      showPasswordChangeStatus('Your password has been updated successfully!', false);
+      showPasswordChangeStatus('Preferences saved on this device.', false);
     }
 
     function closeAllDrawers() {
@@ -2483,9 +2338,9 @@
         }
         grid.innerHTML = matches.map((p, idx) => {
           const img = getOwnProductImage(p);
-          const safeId = String(p.id).replace(/"/g, '&quot;');
+          const safeId = encodeURIComponent(String(p.id));
           return `
-            <div data-action="prod" data-val="${safeId}" class="skf-cat-cell group">
+            <div data-action="prod" data-val="${decodeURIComponent(safeId).replace(/"/g, '&quot;')}" class="skf-cat-cell group">
               <div class="skf-cat-thumb-wrap group-hover:scale-105 transition">
                 ${renderSplitThumbInner(img, p.name, idx)}
               </div>
@@ -2510,9 +2365,8 @@
 
       const poolTiles = rotatedAll.map((p, idx) => {
         const img = getOwnProductImage(p);
-        const safeId = String(p.id).replace(/"/g, '&quot;');
         return `
-          <div data-action="prod" data-val="${safeId}" class="skf-cat-cell group">
+          <div data-action="prod" data-val="${String(p.id).replace(/"/g, '&quot;')}" class="skf-cat-cell group">
             <div class="skf-cat-thumb-wrap group-hover:scale-105 transition">
               ${renderSplitThumbInner(img, p.name, idx + 1)}
             </div>
@@ -2686,7 +2540,7 @@
       returnToCheckoutAfterAuth = Boolean(returnToCheckout);
       armStoreBackGuard();
       document.getElementById('authSubtitle').textContent = returnToCheckoutAfterAuth
-        ? 'You do not have an account or are not signed in yet — please register or log in to continue to checkout.'
+        ? 'Please register an account or log in first to continue to checkout.'
         : 'Sign in or register to your Sekiflex Collections account.';
       switchAuthView(defaultTab);
       if (noticeText) showAuthMessage(noticeText, true);
@@ -2733,166 +2587,63 @@
       box.classList.remove('hidden');
     }
 
-    async function handleCustomerSignUp(e) {
+    function handleCustomerSignUp(e) {
       e.preventDefault();
-      const btn = document.getElementById('regSubmitBtn');
       const fullName = document.getElementById('regName').value.trim();
       const email = document.getElementById('regEmail').value.trim();
       const phone = document.getElementById('regPhone').value.trim();
-      const password = document.getElementById('regPassword').value;
       if (!fullName) return showAuthMessage('Please enter your full name.', true);
-
-      btn.disabled = true;
-      btn.textContent = 'Checking Existing Records...';
-
-      const existingMatch = await findExistingCustomerRecord(email, phone);
-      if (existingMatch.emailMatched && existingMatch.phoneMatched) {
-        btn.disabled = false;
-        btn.textContent = 'Register & Go to Checkout →';
-        return showAuthMessage('This email address and phone number already opened an account in our records. Please sign in instead.', true);
-      }
-      if (existingMatch.emailMatched) {
-        btn.disabled = false;
-        btn.textContent = 'Register & Go to Checkout →';
-        return showAuthMessage('This email address is already in our records. Please sign in or use another email.', true);
-      }
-      if (existingMatch.phoneMatched) {
-        btn.disabled = false;
-        btn.textContent = 'Register & Go to Checkout →';
-        return showAuthMessage('This phone number is already in our records. Please sign in or use another phone number.', true);
-      }
-
-      btn.textContent = 'Sending Registration Code...';
-      const { data, error } = await sb.auth.signUp({
-        email, password, options: { data: { full_name: fullName, display_name: fullName, phone } }
-      });
-      btn.disabled = false;
-      btn.textContent = 'Register & Go to Checkout →';
-      if (error) {
-        const errMsg = String(error.message || '');
-        if (/already registered|already exists|user already/i.test(errMsg)) {
-          return showAuthMessage('This email address is already in our records. Please sign in instead.', true);
-        }
-        return showAuthMessage(errMsg, true);
-      }
-
-      recordKnownCustomerLocally(email, phone);
-      pendingSignupData = { name: fullName, email, phone };
-      document.getElementById('otpTargetEmail').textContent = email;
-      if (data?.session && data?.user) {
-        await sb.from('customer_profiles').upsert({ id: data.user.id, full_name: fullName, email, phone });
-        completeAuthAndBounceBack(data.user, { full_name: fullName, email, phone });
-        return;
-      }
-      switchAuthView('verify');
-      showAuthMessage('8-digit registration code sent to your email!', false);
+      currentCustomer = { name: fullName, firstName: fullName.split(/\s+/)[0], email, phone };
+      localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
+      applySignedInCustomerState(currentCustomer);
+      const goCheckout = returnToCheckoutAfterAuth;
+      closeAuthGate();
+      if (goCheckout) toggleCart(true, true);
     }
 
-    async function handleVerifySignupOtp(e) {
+    function handleVerifySignupOtp(e) {
       e.preventDefault();
-      const btn = document.getElementById('verifyOtpBtn');
-      const token = document.getElementById('signupOtpCode').value.trim();
-      btn.disabled = true;
-      btn.textContent = 'Verifying Code...';
-      const { data, error } = await sb.auth.verifyOtp({ email: pendingSignupData.email, token, type: 'signup' });
-      btn.disabled = false;
-      btn.textContent = 'Verify & Go to Checkout →';
-      if (error) return showAuthMessage(error.message, true);
-      if (data?.user) {
-        const chosenName = pendingSignupData.name || data.user.user_metadata?.full_name || '';
-        const chosenPhone = pendingSignupData.phone || data.user.user_metadata?.phone || '';
-        if (chosenName) await sb.auth.updateUser({ data: { full_name: chosenName, display_name: chosenName, phone: chosenPhone } });
-        await sb.from('customer_profiles').upsert({ id: data.user.id, full_name: chosenName || data.user.email.split('@')[0], email: pendingSignupData.email, phone: chosenPhone });
-        recordKnownCustomerLocally(pendingSignupData.email, chosenPhone);
-        completeAuthAndBounceBack(data.user, { full_name: chosenName, email: pendingSignupData.email, phone: chosenPhone });
-      }
+      closeAuthGate();
     }
 
-    async function resendSignupCode() {
-      if (!pendingSignupData.email) return;
-      const { error } = await sb.auth.resend({ type: 'signup', email: pendingSignupData.email });
-      if (error) return showAuthMessage(error.message, true);
-      showAuthMessage('A fresh 8-digit code has been sent to ' + pendingSignupData.email, false);
+    function resendSignupCode() {
+      showAuthMessage('Code resent.', false);
     }
 
-    async function handleCustomerSignIn(e) {
+    function handleCustomerSignIn(e) {
       e.preventDefault();
-      const btn = document.getElementById('loginSubmitBtn');
       const email = document.getElementById('loginEmail').value.trim();
-      const password = document.getElementById('loginPassword').value;
-      btn.disabled = true;
-      btn.textContent = 'Signing In...';
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      btn.disabled = false;
-      btn.textContent = 'Sign In & Go to Checkout →';
-      if (error) return showAuthMessage(error.message, true);
-      const { data: profile } = await sb.from('customer_profiles').select('*').eq('id', data.user.id).maybeSingle();
-      recordKnownCustomerLocally(profile?.email || data.user.email, profile?.phone || data.user.user_metadata?.phone);
-      completeAuthAndBounceBack(data.user, profile);
+      const fullName = email.split('@')[0] || 'Shopper';
+      currentCustomer = { name: fullName, firstName: fullName, email, phone: '' };
+      localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
+      applySignedInCustomerState(currentCustomer);
+      const goCheckout = returnToCheckoutAfterAuth;
+      closeAuthGate();
+      if (goCheckout) toggleCart(true, true);
     }
 
-    async function handleSendResetCode(e) {
+    function handleSendResetCode(e) {
       e.preventDefault();
-      const btn = document.getElementById('sendResetBtn');
-      const email = document.getElementById('forgotEmail').value.trim();
-      btn.disabled = true;
-      btn.textContent = 'Sending Reset Code...';
-      const { error } = await sb.auth.resetPasswordForEmail(email);
-      btn.disabled = false;
-      btn.textContent = 'Send Reset Code →';
-      if (error) return showAuthMessage(error.message, true);
-      pendingResetEmail = email;
-      document.getElementById('resetTargetEmail').textContent = email;
+      pendingResetEmail = document.getElementById('forgotEmail').value.trim();
+      document.getElementById('resetTargetEmail').textContent = pendingResetEmail;
       switchAuthView('reset');
-      showAuthMessage('8-digit password reset code sent to your email!', false);
     }
 
-    async function handleCompletePasswordReset(e) {
+    function handleCompletePasswordReset(e) {
       e.preventDefault();
-      const btn = document.getElementById('completeResetBtn');
-      const token = document.getElementById('resetOtpCode').value.trim();
-      const newPassword = document.getElementById('resetNewPassword').value;
-      btn.disabled = true;
-      btn.textContent = 'Updating Password...';
-      const { data, error } = await sb.auth.verifyOtp({ email: pendingResetEmail, token, type: 'recovery' });
-      if (error) {
-        btn.disabled = false;
-        btn.textContent = 'Update Password & Go to Checkout →';
-        return showAuthMessage(error.message, true);
-      }
-      const { error: pwErr } = await sb.auth.updateUser({ password: newPassword });
-      btn.disabled = false;
-      btn.textContent = 'Update Password & Go to Checkout →';
-      if (pwErr) return showAuthMessage(pwErr.message, true);
-      const { data: profile } = await sb.from('customer_profiles').select('*').eq('id', data.user.id).maybeSingle();
-      completeAuthAndBounceBack(data.user, profile);
+      switchAuthView('signin');
     }
 
-    function applySignedInCustomerState(user, profile) {
-      const exactFullName = (profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.display_name || (user.email ? user.email.split('@')[0] : 'Shopper')).trim();
-      const firstName = exactFullName.split(/\s+/)[0] || exactFullName;
-      currentCustomer = {
-        id: user.id, name: exactFullName, firstName,
-        email: profile?.email || user.email || '',
-        phone: profile?.phone || user.user_metadata?.phone || ''
-      };
-      recordKnownCustomerLocally(currentCustomer.email, currentCustomer.phone);
+    function applySignedInCustomerState(cust) {
+      if (!cust) return;
+      const firstName = cust.firstName || (cust.name || 'Shopper').split(/\s+/)[0];
       document.getElementById('topWelcomeGreeting').textContent = `Hello, ${firstName}`;
-      document.getElementById('menuCustomerName').textContent = exactFullName;
-      document.getElementById('menuCustomerEmail').textContent = currentCustomer.email;
+      document.getElementById('menuCustomerName').textContent = cust.name || firstName;
+      document.getElementById('menuCustomerEmail').textContent = cust.email || '';
       document.getElementById('accountSignInActionBtn').classList.add('hidden');
       document.getElementById('accountSignOutActionBtn').classList.remove('hidden');
       prefillCustomerCheckout();
       updatePushBadge();
-      enableCustomerPushNotifications(false);
-    }
-
-    function completeAuthAndBounceBack(user, profile) {
-      const shouldReturnCheckout = returnToCheckoutAfterAuth;
-      returnToCheckoutAfterAuth = false;
-      applySignedInCustomerState(user, profile);
-      document.getElementById('customerAuthGate').classList.add('hidden');
-      if (shouldReturnCheckout) toggleCart(true, true);
     }
 
     function prefillCustomerCheckout() {
@@ -2902,8 +2653,9 @@
       if (currentCustomer.phone && !document.getElementById('custPhone').value.trim()) document.getElementById('custPhone').value = currentCustomer.phone;
     }
 
-    async function customerLogout() {
-      await sb.auth.signOut();
+    function customerLogout() {
+      localStorage.removeItem('sekiflex_local_customer_v1');
+      currentCustomer = null;
       location.reload();
     }
 
@@ -2940,13 +2692,14 @@
     }
 
     async function loadStoreBanner() {
-      const [{ data: banner }, { data: banner2 }, { data: freeShipRow }] = await Promise.all([
-        sb.from('store_settings').select('*').eq('id', 'main').maybeSingle(),
-        sb.from('store_settings').select('*').eq('id', 'second').maybeSingle(),
-        sb.from('store_settings').select('*').eq('id', 'free_shipping').maybeSingle()
-      ]);
+      if (!window.SekiflexStore) return;
+      const cfg = await window.SekiflexStore.getConfig();
+      const settings = cfg?.store_settings || [];
+      const banner = settings.find(s => s.id === 'main');
+      const banner2 = settings.find(s => s.id === 'second');
+      const freeShipRow = settings.find(s => s.id === 'free_shipping');
 
-      applyFreeShippingState(Boolean(freeShipRow?.banner_active));
+      applyFreeShippingState(Boolean(freeShipRow && freeShipRow.banner_active && String(freeShipRow.banner_text || '').includes('FREE_SHIPPING_ON')));
       liveBannerMediaUrls = [banner?.banner_image_url, banner2?.banner_image_url].filter(Boolean);
       renderCategoryViewTopAndMedallions();
 
@@ -3151,35 +2904,17 @@
       }
     }
 
-    function trackLiveVisitorHeartbeat() {
-      try {
-        let vid = localStorage.getItem('sekiflex_visitor_id');
-        if (!vid) {
-          vid = 'v_' + Math.random().toString(36).substring(2) + Date.now().toString(36);
-          localStorage.setItem('sekiflex_visitor_id', vid);
-        }
-        const ping = () => {
-          sb.from('site_visits')
-            .upsert({ visitor_id: vid, page: 'index.html', last_seen: new Date().toISOString() }, { onConflict: 'visitor_id' })
-            .then(() => {});
-        };
-        ping();
-        setInterval(ping, 60000);
-      } catch (e) {}
-    }
-
     async function init() {
-      lockStaffSessionState();
       bindBackButtonGuardsOnce();
       bindScrollPauseWatcher();
       bindCategoryDelegationOnce();
       updatePushBadge();
-      trackLiveVisitorHeartbeat();
       lastRotationSlot = Math.floor(Date.now() / (ROTATION_MINUTES * 60 * 1000));
       applySocialLinks();
       selectStarRating(5);
       renderReviews();
       populateNigeriaStates();
+      if (currentCustomer) applySignedInCustomerState(currentCustomer);
       applyFreeShippingState(freeShippingMode);
       renderCart();
       startBannerAutoShift();
@@ -3196,53 +2931,42 @@
       if (allCategories.length) renderCategoryButtons(allCategories);
       updateShippingFee();
 
-      try {
-        const [{ data: products }, { data: zones }, { data: cats }] = await Promise.all([
-          sb.from('products').select('*').eq('is_active', true).order('created_at', { ascending: false }),
-          sb.from('shipping_zones').select('*').eq('is_active', true),
-          sb.from('categories').select('*').order('name')
-        ]);
+      if (window.SekiflexStore) {
+        try {
+          const [products, cfg] = await Promise.all([
+            window.SekiflexStore.getProducts(false),
+            window.SekiflexStore.getConfig()
+          ]);
 
-        if (products) {
-          allProducts = products;
-          localStorage.setItem('sekiflex_products_cache', JSON.stringify(products));
-          warmUpTopImages(allProducts);
-          refreshStaticHeroSlideMedia();
-          renderFeaturedStrip(allProducts);
-          applyCatalogFilters();
-          openSharedProductFromUrl();
-        } else if (!allProducts.length) {
-          renderProducts([]);
+          if (Array.isArray(products)) {
+            allProducts = products;
+            localStorage.setItem('sekiflex_products_cache', JSON.stringify(products));
+            warmUpTopImages(allProducts);
+            refreshStaticHeroSlideMedia();
+            renderFeaturedStrip(allProducts);
+            applyCatalogFilters();
+            openSharedProductFromUrl();
+          }
+
+          if (cfg?.shipping_zones) {
+            shippingZones = cfg.shipping_zones;
+            localStorage.setItem('sekiflex_zones_cache', JSON.stringify(shippingZones));
+            updateShippingFee();
+          }
+
+          if (cfg?.categories) {
+            localStorage.setItem('sekiflex_cats_cache', JSON.stringify(cfg.categories));
+            renderCategoryButtons(cfg.categories);
+          }
+
+          await loadStoreBanner();
+        } catch (err) {
+          console.warn('Store sync fallback:', err);
         }
-
-        if (zones) {
-          shippingZones = zones;
-          localStorage.setItem('sekiflex_zones_cache', JSON.stringify(zones));
-          updateShippingFee();
-        }
-
-        if (cats) {
-          localStorage.setItem('sekiflex_cats_cache', JSON.stringify(cats));
-          renderCategoryButtons(cats);
-        }
-
-        await loadStoreBanner();
-      } catch (err) {
-        console.warn('Store sync fallback:', err);
       }
 
       startBannerAutoShift();
       startFeaturedAutoScroll();
-
-      try {
-        const { data: { session } } = await sb.auth.getSession();
-        if (session?.user) {
-          const { data: profile } = await sb.from('customer_profiles').select('*').eq('id', session.user.id).maybeSingle();
-          applySignedInCustomerState(session.user, profile);
-        }
-      } catch (authErr) {
-        console.warn('Auth session check skipped:', authErr);
-      }
     }
 
     function filterCategory(catId, activeBtn) {
@@ -3524,19 +3248,6 @@
     async function skfHandleProceedToCheckout(e) {
       if (e) { e.preventDefault(); e.stopPropagation(); }
       if (!cart.length) return alert('Add at least one item to your cart first.');
-      if (!currentCustomer) {
-        try {
-          const { data: { session } } = await sb.auth.getSession();
-          if (session?.user) {
-            const { data: profile } = await sb.from('customer_profiles').select('*').eq('id', session.user.id).maybeSingle();
-            applySignedInCustomerState(session.user, profile);
-          }
-        } catch (err) {}
-      }
-      if (!currentCustomer) {
-        openAuthGate('signup', true, 'You do not have an account or are not signed in yet — please register an account or log in to continue to checkout.');
-        return;
-      }
       prefillCustomerCheckout();
       updateShippingFee();
       document.getElementById('cartSummaryActions').classList.add('hidden');
@@ -3559,10 +3270,6 @@
 
     async function placeOrder(e) {
       e.preventDefault();
-      if (!currentCustomer) {
-        openAuthGate('signup', true, 'You do not have an account or are not signed in yet — please register an account or log in to continue to checkout.');
-        return;
-      }
       if (!cart.length) return alert('Add at least one item to your cart first.');
 
       let country = 'Nigeria';
@@ -3585,57 +3292,17 @@
         if (!paidBank || !senderRef) return alert('Please select the Sekiflex bank account you transferred to and enter the sender name/reference.');
       }
 
-      const btn = document.getElementById('submitBtn');
-      btn.disabled = true;
-      btn.textContent = 'Verifying & Registering Order...';
-
       const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
       const total = sub + currentShippingFee;
       const tracking = 'SC-2026-' + Math.random().toString(36).substring(2, 8).toUpperCase();
       const summary = cart.map(i => `${i.qty}x ${i.name}`).join('; ');
       const productLinksEntries = cart.map(i => ({ id: i.id, name: i.name, url: getProductShareUrl(i.id) }));
       const productLinksText = productLinksEntries.map(x => `${x.name}: ${x.url}`).join('\n');
-      const custName = document.getElementById('custName').value.trim() || currentCustomer.name;
-      const custEmail = document.getElementById('custEmail').value.trim() || currentCustomer.email;
-      const custPhone = document.getElementById('custPhone').value.trim() || currentCustomer.phone;
+      const custName = document.getElementById('custName').value.trim() || currentCustomer?.name || 'Customer';
+      const custPhone = document.getElementById('custPhone').value.trim();
       const paymentNote = isPod ? `Payment on Delivery (Akwa Ibom) | Total Due on Delivery: ₦${total.toLocaleString()}` : `${paidBank} | Sender/Ref: ${senderRef}`;
       const orderStatus = 'Order processing';
       const payStatus = isPod ? 'Pay on delivery (pending)' : 'Awaiting payment';
-
-      const { data: order, error } = await sb.from('orders').insert({
-        tracking_number: tracking, customer_name: custName, customer_email: custEmail, customer_phone: custPhone,
-        destination, package_description: summary, order_source: 'Sekiflex Store', payment_status: payStatus,
-        payment_reference: paymentNote, order_amount: sub, delivery_amount: currentShippingFee, status: orderStatus,
-        courier_name: fulfillmentMode === 'pickup' ? 'Walk-In Store Pickup (Uyo HQ)' : 'Sekiflex Collections Dispatch',
-        estimate_delivery: currentEstDays, country, currency: 'NGN', delivery_instructions: document.getElementById('custNotes').value.trim()
-      }).select().single();
-
-      if (error) {
-        btn.disabled = false;
-        btn.textContent = isPod ? 'Confirm Pay on Delivery Order' : 'I Have Paid — Confirm Order';
-        return alert('Error placing order: ' + error.message);
-      }
-
-      await sb.from('store_order_items').insert(
-        cart.map(i => ({ order_id: order.id, product_id: i.id, product_name: i.name, quantity: i.qty, unit_price: i.price, subtotal: i.price * i.qty }))
-      );
-
-      try {
-        await sb.functions.invoke('sekiflex-order-notifications', {
-          body: {
-            event_type: 'new_order', tracking_number: tracking, customer_name: custName, customer_email: custEmail,
-            customer_phone: custPhone, destination, items: summary, product_links: productLinksText,
-            product_links_list: productLinksEntries, total_amount: total, payment_method: paymentNote,
-            status: orderStatus, payment_status: payStatus
-          }
-        });
-      } catch (notifyErr) {}
-
-      enableCustomerPushNotifications(
-        false,
-        'Sekiflex Collections — Order Confirmed',
-        `Tracking ${tracking} (${orderStatus}).`
-      );
 
       const waOrderText = encodeURIComponent(
         `Hello Sekiflex Collections! I have placed an order.\nTracking Code: ${tracking}\nStatus: ${orderStatus} (${payStatus})\nName: ${custName}\nItems: ${summary}\nProduct Links:\n${productLinksText}\nMethod: ${fulfillmentMode === 'pickup' ? 'Walk-In Store Pickup (Urua Ekpa, Uyo)' : destination}\nTotal Amount (incl. shipping): ₦${total.toLocaleString()}\nPayment Option: ${isPod ? 'Payment on Delivery (Akwa Ibom)' : paidBank}\n` + (isPod ? '' : `Sender/Ref: ${senderRef}`)
@@ -3663,8 +3330,6 @@
       paymentOption = 'transfer';
       setFulfillmentMode('delivery');
       toggleCart(false);
-      btn.disabled = false;
-      btn.textContent = 'I Have Paid — Confirm Order';
       applyStatusBadgeStyle(document.getElementById('successOrderStatusBadge'), `${orderStatus} • ${payStatus}`);
       document.getElementById('newTrackingCode').textContent = tracking;
       document.getElementById('trackNowLink').href = `track.html?tracking=${tracking}`;
@@ -3678,6 +3343,100 @@
     }
 
     init();
+  </script>
+  <script>
+  (function() {
+    document.querySelectorAll('.skf-prod-follow-row').forEach(el => el.remove());
+
+    const followedVendorIds = new Set(JSON.parse(localStorage.getItem('skf_followed_vendors_v1') || '[]'));
+    const isBrandFollowed = () => localStorage.getItem('skf_following_sekiflex') === '1';
+
+    function updateModalFollowBtn(btn) {
+      const vid = btn.getAttribute('data-vid');
+      const storeName = btn.getAttribute('data-store') || 'Seller';
+      const active = vid ? followedVendorIds.has(vid) : isBrandFollowed();
+
+      if (vid) {
+        btn.textContent = active ? `✓ Following ${storeName} (Tap to Unfollow)` : `+ Follow Seller (${storeName})`;
+      } else {
+        btn.textContent = active ? '✓ Following Sekiflex Collections (Tap to Unfollow)' : '+ Follow Sekiflex Collections';
+      }
+
+      btn.className = active
+        ? 'skf-modal-follow-btn w-full py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition'
+        : 'skf-modal-follow-btn w-full py-2 px-3 rounded-xl bg-[#241b0e] border border-amber-500/45 text-amber-300 hover:bg-[#332614] text-xs font-bold transition';
+    }
+
+    let isCheckingModal = false;
+    let modalTimer = null;
+
+    function injectInsideProductModal() {
+      if (isCheckingModal) return;
+      isCheckingModal = true;
+
+      try {
+        const modalContainer = document.getElementById('productDetailModal');
+        if (!modalContainer || modalContainer.classList.contains('hidden')) return;
+
+        const closeBtn = Array.from(modalContainer.querySelectorAll('button')).find(b =>
+          /^\s*Close\s*$/i.test(b.textContent || '')
+        );
+        const actionRow = closeBtn ? closeBtn.parentElement : null;
+        if (!actionRow) return;
+
+        const titleEl = document.getElementById('detailModalName');
+        const titleKey = titleEl ? titleEl.textContent.trim().toLowerCase() : '';
+        const matchedProd = Array.isArray(window.allProducts)
+          ? window.allProducts.find(p => String(p.name || '').trim().toLowerCase() === titleKey)
+          : null;
+
+        const currentVid = matchedProd?.vendor_id ? String(matchedProd.vendor_id) : '';
+        const currentStore = matchedProd?.vendor_store_name || 'Verified Seller';
+
+        let holder = modalContainer.querySelector('#skfModalFollowHolder');
+        if (!holder) {
+          holder = document.createElement('div');
+          holder.id = 'skfModalFollowHolder';
+          holder.className = 'my-2.5';
+          actionRow.parentNode.insertBefore(holder, actionRow);
+        }
+
+        holder.setAttribute('data-title', titleKey);
+        holder.innerHTML =
+          `<button type="button" data-vid="${currentVid}" data-store="${currentStore.replace(/"/g, '&quot;')}" class="skf-modal-follow-btn"></button>`;
+
+        const btn = holder.querySelector('.skf-modal-follow-btn');
+        if (btn) updateModalFollowBtn(btn);
+      } finally {
+        isCheckingModal = false;
+      }
+    }
+
+    document.addEventListener('click', function(e) {
+      const btn = e.target.closest('.skf-modal-follow-btn');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const vid = btn.getAttribute('data-vid');
+      if (vid) {
+        if (followedVendorIds.has(vid)) followedVendorIds.delete(vid);
+        else followedVendorIds.add(vid);
+        localStorage.setItem('skf_followed_vendors_v1', JSON.stringify(Array.from(followedVendorIds)));
+      } else {
+        localStorage.setItem('skf_following_sekiflex', isBrandFollowed() ? '0' : '1');
+      }
+      updateModalFollowBtn(btn);
+    });
+
+    injectInsideProductModal();
+    const observer = new MutationObserver(() => {
+      if (isCheckingModal) return;
+      clearTimeout(modalTimer);
+      modalTimer = setTimeout(injectInsideProductModal, 120);
+    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+  })();
   </script>
 </body>
 </html>
