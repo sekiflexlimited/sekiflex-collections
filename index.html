@@ -3419,138 +3419,71 @@
     init();
   </script>
   <script>
-  (function() {
-    document.querySelectorAll('.skf-prod-follow-row').forEach(el => el.remove());
-
-    const followedVendorIds = new Set(JSON.parse(localStorage.getItem('skf_followed_vendors_v1') || '[]'));
-    const isBrandFollowed = () => localStorage.getItem('skf_following_sekiflex') === '1';
-
-    function updateModalFollowBtn(btn) {
-      const vid = btn.getAttribute('data-vid');
-      const storeName = btn.getAttribute('data-store') || 'Seller';
-      const active = vid ? followedVendorIds.has(vid) : isBrandFollowed();
-
-      if (vid) {
-        btn.textContent = active ? `✓ Following ${storeName} (Tap to Unfollow)` : `+ Follow Seller (${storeName})`;
-      } else {
-        btn.textContent = active ? '✓ Following Sekiflex Collections (Tap to Unfollow)' : '+ Follow Sekiflex Collections';
-      }
-
-      btn.className = active
-        ? 'skf-modal-follow-btn w-full py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition'
-        : 'skf-modal-follow-btn w-full py-2 px-3 rounded-xl bg-[#241b0e] border border-amber-500/45 text-amber-300 hover:bg-[#332614] text-xs font-bold transition';
-    }
-
-    let isCheckingModal = false;
-    let modalTimer = null;
-
-    function injectInsideProductModal() {
-      if (isCheckingModal) return;
-      isCheckingModal = true;
-
-      try {
-        const modalContainer = document.getElementById('productDetailModal');
-        if (!modalContainer || modalContainer.classList.contains('hidden')) return;
-
-        const closeBtn = Array.from(modalContainer.querySelectorAll('button')).find(b =>
-          /^\s*Close\s*$/i.test(b.textContent || '')
-        );
-        const actionRow = closeBtn ? closeBtn.parentElement : null;
-        if (!actionRow) return;
-
-        const titleEl = document.getElementById('detailModalName');
-        const titleKey = titleEl ? titleEl.textContent.trim().toLowerCase() : '';
-        const matchedProd = Array.isArray(window.allProducts)
-          ? window.allProducts.find(p => String(p.name || '').trim().toLowerCase() === titleKey)
-          : null;
-
-        const currentVid = matchedProd?.vendor_id ? String(matchedProd.vendor_id) : '';
-        const currentStore = matchedProd?.vendor_store_name || 'Verified Seller';
-
-        let holder = modalContainer.querySelector('#skfModalFollowHolder');
-        if (!holder) {
-          holder = document.createElement('div');
-          holder.id = 'skfModalFollowHolder';
-          holder.className = 'my-2.5';
-          actionRow.parentNode.insertBefore(holder, actionRow);
-        }
-
-        holder.setAttribute('data-title', titleKey);
-        holder.innerHTML =
-          `<button type="button" data-vid="${currentVid}" data-store="${currentStore.replace(/"/g, '&quot;')}" class="skf-modal-follow-btn"></button>`;
-
-        const btn = holder.querySelector('.skf-modal-follow-btn');
-        if (btn) updateModalFollowBtn(btn);
-      } finally {
-        isCheckingModal = false;
-      }
-    }
-
-    document.addEventListener('click', function(e) {
-      const btn = e.target.closest('.skf-modal-follow-btn');
-      if (!btn) return;
-      e.preventDefault();
-      e.stopPropagation();
-
-      const vid = btn.getAttribute('data-vid');
-      if (vid) {
-        if (followedVendorIds.has(vid)) followedVendorIds.delete(vid);
-        else followedVendorIds.add(vid);
-        localStorage.setItem('skf_followed_vendors_v1', JSON.stringify(Array.from(followedVendorIds)));
-      } else {
-        localStorage.setItem('skf_following_sekiflex', isBrandFollowed() ? '0' : '1');
-      }
-      updateModalFollowBtn(btn);
-    });
-
-    injectInsideProductModal();
-    const observer = new MutationObserver(() => {
-      if (isCheckingModal) return;
-      clearTimeout(modalTimer);
-      modalTimer = setTimeout(injectInsideProductModal, 120);
-    });
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
-  })();
-</script>
-<button type="button" id="skfAiFloatingBtnNew" onclick="toggleSkfAiDrawer()" aria-label="Open AI Assistant" title="AI Assistant"
-  class="fixed bottom-24 right-3 z-40 w-11 h-11 rounded-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-base shadow-[0_0_20px_rgba(52,211,153,0.65)] border-2 border-white flex items-center justify-center transition">
-  ✨
-</button>
-
-<div id="skfAiDrawerNew" class="hidden fixed inset-x-3 bottom-36 z-[85] max-w-md mx-auto bg-[#0f172a] border-2 border-sky-400/75 rounded-2xl p-4 shadow-[0_16px_40px_rgba(0,0,0,0.85)] space-y-3">
-  <div class="flex items-center justify-between border-b border-slate-700 pb-2">
-    <span class="text-xs font-extrabold text-sky-300">✦ Sekiflex AI Assistant</span>
-    <button type="button" onclick="toggleSkfAiDrawer()" class="text-slate-300 hover:text-white text-base font-bold leading-none">&times;</button>
-  </div>
-  <div id="skfAiMessagesNew" class="space-y-2 max-h-48 overflow-y-auto text-xs">
-    <div class="bg-slate-800/95 border border-sky-400/30 rounded-xl p-2.5 text-slate-100">
-      Ask me about products, prices, delivery from Uyo, or vendor registration.
-    </div>
-  </div>
-  <form onsubmit="handleSkfAiPrompt(event)" class="flex gap-2">
-    <input id="skfAiInputNew" type="text" required placeholder="Type your question..."
-      class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-sky-400" />
-    <button type="submit" class="px-3.5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-extrabold transition">Send</button>
-  </form>
-</div>
-
-<script>
 (function() {
-  document.getElementById('skfAiFloatingBtn')?.remove();
-  document.getElementById('skfAiDrawer')?.remove();
-
   window.allowWebsiteExit = true;
   window.onbeforeunload = null;
 
-  const addEvt = window.addEventListener.bind(window);
+  const nativeAddEventListener = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function(type, listener, options) {
+    if (type === 'beforeunload') return;
+    return nativeAddEventListener.call(this, type, listener, options);
+  };
+
+  const nativeRemoveEventListener = EventTarget.prototype.removeEventListener;
   window.addEventListener = function(type, listener, options) {
     if (type === 'beforeunload') return;
-    return addEvt(type, listener, options);
+    return nativeAddEventListener.call(window, type, listener, options);
   };
+
+  document.addEventListener('click', function(e) {
+    const link = e.target.closest('a');
+    if (link && link.getAttribute('href')) {
+      window.allowWebsiteExit = true;
+      window.onbeforeunload = null;
+    }
+  }, true);
 
   window.toggleSkfAiDrawer = function() {
     document.getElementById('skfAiDrawerNew')?.classList.toggle('hidden');
   };
+
+  function buildSmartAiReply(rawQuestion) {
+    const q = rawQuestion.toLowerCase().trim();
+    const products = Array.isArray(window.allProducts) ? window.allProducts : [];
+
+    if (/^(hi|hello|hey|good morning|good afternoon|good evening|yo|sup)\b/.test(q)) {
+      return 'Hello! Welcome to Sekiflex Collections. Ask me about any item in our store, prices, delivery from Urua Ekpa, Uyo, returns/refunds, or how to join as a vendor.';
+    }
+    if (q.includes('how are you') || q.includes('how r u') || q.includes('how far')) {
+      return 'I am doing great, thank you! How can I help you shop or find anything on Sekiflex Collections today?';
+    }
+    if (q.includes('deliver') || q.includes('ship') || q.includes('uyo') || q.includes('akwa ibom') || q.includes('track')) {
+      return 'We ship nationwide and internationally from Urua Ekpa, Uyo, Akwa Ibom State. Akwa Ibom courier delivery is ₦2,000 (Pay on Delivery is available for Akwa Ibom courier orders), Uyo HQ pickup is free, and you can track any order on the Track Order page.';
+    }
+    if (q.includes('refund') || q.includes('return') || q.includes('exchange') || q.includes('policy') || q.includes('privacy') || q.includes('terms')) {
+      return 'You can read our full About, Privacy, Refund/Returns/Payment, and Terms & Conditions under Account → Company & Policies. If an item arrives damaged, defective, or wrong, reach out with your tracking code and clear proof.';
+    }
+    if (q.includes('vendor') || q.includes('marketplace') || q.includes('sell')) {
+      return 'To register as a vendor, open Account and tap "Open Marketplace Hub" (vendor.html).';
+    }
+    if (q.includes('pay') || q.includes('account') || q.includes('bank') || q.includes('stanbic') || q.includes('opay')) {
+      return 'During checkout, you can transfer to our official accounts (Stanbic IBTC 0084620625 or OPay 9163755234 — Sekiflex Collections) or select Pay on Delivery for eligible Akwa Ibom courier orders.';
+    }
+
+    const words = q.split(/[^a-z0-9]+/).filter(w => w.length >= 2);
+    if (products.length && words.length) {
+      const matches = products.filter(p => {
+        const hay = `${p.name || ''} ${p.description || ''}`.toLowerCase();
+        return words.some(w => hay.includes(w));
+      });
+      if (matches.length) {
+        const top = matches.slice(0, 4).map(m => `${m.name} (₦${Number(m.base_price || 0).toLocaleString()})`);
+        return `I found ${matches.length} matching item(s): ${top.join(', ')}. Tap any item on the store to view full details or add to cart.`;
+      }
+    }
+
+    return `I didn't find an exact match for "${rawQuestion}" in the catalog yet. Try searching with the search bar at the top, or ask about delivery from Uyo, payments, policies, or vendor registration.`;
+  }
 
   window.handleSkfAiPrompt = function(e) {
     e.preventDefault();
@@ -3563,22 +3496,9 @@
     const safeQ = q.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     box.innerHTML += `<div class="bg-emerald-500/20 border border-emerald-400/45 rounded-xl p-2 text-emerald-200 font-semibold">${safeQ}</div>`;
 
-    const ql = q.toLowerCase();
-    let reply = 'Use the search bar at the top to find items, or tap Track Order to check an SC tracking code.';
-    if (ql.includes('deliver') || ql.includes('ship') || ql.includes('uyo') || ql.includes('akwa ibom')) {
-      reply = 'We dispatch from Urua Ekpa, Uyo: Akwa Ibom courier delivery is ₦2,000, other states vary by zone, and Uyo Store Pickup is free.';
-    } else if (ql.includes('vendor') || ql.includes('marketplace') || ql.includes('sell')) {
-      reply = 'Open Account → Marketplace Hub to access vendor registration (vendor.html).';
-    } else if (Array.isArray(window.allProducts) && window.allProducts.length) {
-      const matches = window.allProducts
-        .filter(p => `${p.name || ''} ${p.description || ''}`.toLowerCase().includes(ql))
-        .slice(0, 3);
-      if (matches.length) {
-        reply = 'Found: ' + matches.map(m => `${m.name} (₦${Number(m.base_price || 0).toLocaleString()})`).join(', ');
-      }
-    }
-
-    box.innerHTML += `<div class="bg-slate-800/95 border border-sky-400/30 rounded-xl p-2.5 text-slate-100">${reply}</div>`;
+    const reply = buildSmartAiReply(q);
+    const safeReply = reply.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    box.innerHTML += `<div class="bg-slate-800/95 border border-sky-400/30 rounded-xl p-2.5 text-slate-100 leading-relaxed">${safeReply}</div>`;
     box.scrollTop = box.scrollHeight;
     input.value = '';
   };
