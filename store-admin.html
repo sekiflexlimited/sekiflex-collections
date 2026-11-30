@@ -241,7 +241,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="font-editorial font-bold text-lg text-amber-300">🛍️ Store Products <span id="prodCountBadge" class="font-sans text-xs font-normal text-stone-400">(0)</span></h2>
-            <p class="text-xs text-stone-400">Hidden by default to keep your screen neat — toggle open or search to edit any product</p>
+            <p class="text-xs text-stone-400">Hidden by default to keep your screen neat — toggle open or search to edit or generate any product</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
             <input id="searchInput" type="search" oninput="renderProducts()" placeholder="Search product name..." class="skf-input rounded-xl px-3 py-2 text-xs flex-1 min-w-0 sm:w-52" />
@@ -256,8 +256,8 @@
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="font-editorial font-bold text-lg text-amber-300">➕ Add New Product (Upload Picture + Price → AI Generate)</h2>
-            <p class="text-xs text-stone-400">Upload your product picture, set the selling price, and tap Generate to identify the item from its photo</p>
+            <h2 class="font-editorial font-bold text-lg text-amber-300">➕ Add New Product (Upload Picture + Price → Generate)</h2>
+            <p class="text-xs text-stone-400">Upload your product picture, set the selling price, and tap Generate to fill name, description &amp; category</p>
           </div>
           <button id="formGenerateBtnTop" type="button" onclick="applySmartNameAndDescriptionToForm()"
             class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold transition">
@@ -274,9 +274,9 @@
 
           <input id="pPrice" type="number" required placeholder="Selling Price in NGN (e.g. 15000) *" class="skf-input rounded-xl px-3 py-2.5 text-sm font-bold" />
           <input id="pComparePrice" type="number" placeholder="Original Price Before Discount (optional)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <input id="pName" oninput="syncCategoryFromFormInputs()" placeholder="AI-identified product name (fills automatically from photo)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
+          <input id="pName" oninput="syncCategoryFromFormInputs()" placeholder="Generated product name (fills automatically from photo or click Generate)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
           <input id="pStock" type="number" required value="10" placeholder="Stock Quantity" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <input id="pCustomCategory" placeholder="Category Name (auto-detected from photo &amp; name)" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
+          <input id="pCustomCategory" placeholder="Category Name (auto-detected from item &amp; name)" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
 
           <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
             <label class="block text-xs font-bold text-amber-300">Product Video (Upload MP4/MOV/WebM OR paste URL)</label>
@@ -285,7 +285,7 @@
             <p id="pVidUploadStatus" class="text-xs text-stone-400 hidden"></p>
           </div>
 
-          <textarea id="pDesc" rows="2" placeholder="AI-generated product description (editable anytime)..." class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-sm"></textarea>
+          <textarea id="pDesc" rows="2" placeholder="Generated product description (editable anytime)..." class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-sm"></textarea>
 
           <div class="sm:col-span-2 flex flex-wrap gap-4 text-xs font-medium text-stone-200">
             <label class="flex items-center gap-1.5"><input id="pFeatured" type="checkbox" class="accent-amber-500" /> Featured</label>
@@ -662,24 +662,139 @@
       return data;
     }
 
-    async function callVisionDescribe({ imageBase64 = '', mimeType = 'image/jpeg', imageUrl = '', hintName = '' }) {
-      const res = await fetchWithTimeout(DESCRIBE_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          adminPass: ADMIN_PASS,
-          imageBase64,
-          mimeType,
-          imageUrl,
-          hintName
-        })
-      }, 25000);
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.message || `AI vision error (${res.status})`);
+    function canonicalizeCategoryLabel(label) {
+      const clean = String(label || '').trim().replace(/\s+/g, ' ');
+      const low = clean.toLowerCase();
+      if (!low) return '';
+      if (/(fashion|apparel|cloth|wear|outfit|dress|gown|shirt|polo|trouser|jean|top|skirt|suit|set|kaftan)/i.test(low)) {
+        return 'Fashion & Apparel';
       }
-      return data;
+      if (/(bag|handbag|purse|tote|clutch|backpack|wallet)/i.test(low)) {
+        return 'Bags & Handbags';
+      }
+      if (/(shoe|footwear|heel|sneaker|sandal|slipper|boot|loafer|slide)/i.test(low)) {
+        return 'Footwear & Shoes';
+      }
+      if (/(skincare|skin|mask|serum|cream|lotion|cleanser|toner|retinol|ampoule|collagen|facial)/i.test(low)) {
+        return 'Skincare & Masks';
+      }
+      if (/(makeup|cosmetic|lip|gloss|lipstick|liner|mascara|powder|blush|foundation|beauty)/i.test(low)) {
+        return 'Makeup & Beauty';
+      }
+      if (/(jewelry|jewellery|watch|necklace|bracelet|earring|ring|bangle|chain)/i.test(low)) {
+        return 'Jewelry & Watches';
+      }
+      if (/(hair|wig|frontal|closure|bundle|extension)/i.test(low)) {
+        return 'Hair & Wigs';
+      }
+      if (/(perfume|fragrance|scent|mist|spray|oud|cologne)/i.test(low)) {
+        return 'Perfumes & Scents';
+      }
+      if (/(glass|sunglass|belt|hat|cap|scarf|accessor)/i.test(low)) {
+        return 'Fashion Accessories';
+      }
+      return clean.replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function detectCategoryLabelFromProduct(name, desc, explicitCat) {
+      const custom = canonicalizeCategoryLabel(explicitCat);
+      if (custom) return custom;
+
+      const text = ` ${name || ''} ${desc || ''} `.toLowerCase();
+      const rules = [
+        { label: 'Bags & Handbags', keys: ['bag', 'handbag', 'purse', 'clutch', 'tote', 'backpack', 'wallet', 'crossbody'] },
+        { label: 'Footwear & Shoes', keys: ['shoe', 'heel', 'sneaker', 'sandal', 'slipper', 'boot', 'loafer', 'slide', 'footwear', 'flat', 'mule'] },
+        { label: 'Skincare & Masks', keys: ['mask', 'serum', 'cream', 'lotion', 'cleanser', 'toner', 'retinol', 'ampoule', 'collagen', 'facial', 'skin'] },
+        { label: 'Makeup & Beauty', keys: ['lip', 'gloss', 'lipstick', 'liner', 'eyeliner', 'mascara', 'eyeshadow', 'blush', 'foundation', 'powder', 'makeup', 'cosmetic', 'compact'] },
+        { label: 'Jewelry & Watches', keys: ['necklace', 'bracelet', 'earring', 'ring', 'watch', 'bangle', 'anklet', 'chain', 'jewelry', 'jewellery'] },
+        { label: 'Hair & Wigs', keys: ['wig', 'hair', 'frontal', 'closure', 'bundle', 'extension'] },
+        { label: 'Perfumes & Scents', keys: ['perfume', 'fragrance', 'body mist', 'spray', 'oud', 'cologne', 'scent'] },
+        { label: 'Fashion Accessories', keys: ['sunglass', 'glass', 'belt', 'hat', 'cap', 'scarf', 'accessory', 'accessories'] },
+        { label: 'Fashion & Apparel', keys: ['dress', 'gown', 'shirt', 'top', 'blouse', 'polo', 'jean', 'trouser', 'pant', 'short', 'skirt', 'set', 'kaftan', 'hoodie', 'jacket', 'outfit', 'wear'] }
+      ];
+
+      for (const rule of rules) {
+        if (rule.keys.some(k => text.includes(k))) return rule.label;
+      }
+      return 'Fashion & Apparel';
+    }
+
+    function humanizeHintWords(rawText) {
+      const cleaned = String(rawText || '')
+        .replace(/\.[a-z0-9]{2,5}$/i, '')
+        .replace(/^(img|dsc|screenshot|photo|vid|pxl|wa)[-_ ]*\d*/i, '')
+        .replace(/sekiflex/gi, '')
+        .replace(/\d+/g, '')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!cleaned || cleaned.length < 3) return '';
+      return cleaned.replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function fallbackProductCopy({ hintName = '', fileName = '', imageUrl = '', index = 0 }) {
+      const urlName = String(imageUrl || '').split('/').pop() || '';
+      const words = humanizeHintWords(hintName) || humanizeHintWords(fileName) || humanizeHintWords(urlName);
+      const category = detectCategoryLabelFromProduct(words, '', '');
+
+      const defaultsByCat = {
+        'Fashion & Apparel': {
+          names: ['Sekiflex Tailored Polo & Trouser Set', 'Sekiflex Signature Midi Dress', 'Sekiflex Everyday Knit Top'],
+          descs: ['Crafted with a clean drape and comfortable fit for everyday and weekend wear from Sekiflex Collections.']
+        },
+        'Bags & Handbags': {
+          names: ['Sekiflex Structured Shoulder Bag', 'Sekiflex Everyday Tote Handbag', 'Sekiflex Classic Crossbody Bag'],
+          descs: ['Designed with a structured silhouette and reliable straps for daily essentials from Sekiflex Collections.']
+        },
+        'Footwear & Shoes': {
+          names: ['Sekiflex Cushioned Slide Sandals', 'Sekiflex Everyday Low-Top Sneakers', 'Sekiflex Block-Heel Sandals'],
+          descs: ['Built for comfortable all-day wear and easy outfit pairing from Sekiflex Collections.']
+        },
+        'Skincare & Masks': {
+          names: ['Sekiflex Hydrating Facial Mask', 'Sekiflex Brightening Skin Serum', 'Sekiflex Daily Moisture Cream'],
+          descs: ['Formulated to hydrate and refresh skin for a smooth, healthy glow from Sekiflex Collections.']
+        },
+        'Makeup & Beauty': {
+          names: ['Sekiflex High-Shine Lip Gloss', 'Sekiflex Velvet Matte Lipstick', 'Sekiflex Precision Liquid Eyeliner'],
+          descs: ['Smooth, easy-to-blend beauty formula crafted for everyday wear from Sekiflex Collections.']
+        },
+        'Jewelry & Watches': {
+          names: ['Sekiflex Gold-Tone Necklace', 'Sekiflex Sculpted Cuff Bracelet', 'Sekiflex Classic Hoop Earrings'],
+          descs: ['Polished everyday piece designed to add effortless shine from Sekiflex Collections.']
+        }
+      };
+
+      const bucket = defaultsByCat[category] || defaultsByCat['Fashion & Apparel'];
+      const name = words
+        ? (words.toLowerCase().startsWith('sekiflex') ? words : `Sekiflex ${words}`)
+        : bucket.names[Math.abs(Number(index || 0)) % bucket.names.length];
+      const description = bucket.descs[0];
+      return { name, description, category, usedFallback: true };
+    }
+
+    async function callVisionDescribe({ imageBase64 = '', mimeType = 'image/jpeg', imageUrl = '', hintName = '', fileName = '', index = 0 }) {
+      try {
+        const res = await fetchWithTimeout(DESCRIBE_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminPass: ADMIN_PASS,
+            imageBase64,
+            mimeType,
+            imageUrl,
+            hintName
+          })
+        }, 25000);
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.name) {
+          throw new Error(data.message || `AI vision error (${res.status})`);
+        }
+        return { ...data, usedFallback: false };
+      } catch (err) {
+        const fb = fallbackProductCopy({ hintName, fileName, imageUrl, index });
+        return { ...fb, fallbackReason: err.message };
+      }
     }
 
     async function readJsonFile(path, fallback) {
@@ -759,63 +874,6 @@
       return publicUrl;
     }
 
-    function canonicalizeCategoryLabel(label) {
-      const clean = String(label || '').trim().replace(/\s+/g, ' ');
-      const low = clean.toLowerCase();
-      if (!low) return '';
-      if (/(fashion|apparel|cloth|wear|outfit|dress|gown|shirt|polo|trouser|jean|top|skirt|suit|set|kaftan)/i.test(low)) {
-        return 'Fashion & Apparel';
-      }
-      if (/(bag|handbag|purse|tote|clutch|backpack|wallet)/i.test(low)) {
-        return 'Bags & Handbags';
-      }
-      if (/(shoe|footwear|heel|sneaker|sandal|slipper|boot|loafer|slide)/i.test(low)) {
-        return 'Footwear & Shoes';
-      }
-      if (/(skincare|skin|mask|serum|cream|lotion|cleanser|toner|retinol|ampoule|collagen|facial)/i.test(low)) {
-        return 'Skincare & Masks';
-      }
-      if (/(makeup|cosmetic|lip|gloss|lipstick|liner|mascara|powder|blush|foundation|beauty)/i.test(low)) {
-        return 'Makeup & Beauty';
-      }
-      if (/(jewelry|jewellery|watch|necklace|bracelet|earring|ring|bangle|chain)/i.test(low)) {
-        return 'Jewelry & Watches';
-      }
-      if (/(hair|wig|frontal|closure|bundle|extension)/i.test(low)) {
-        return 'Hair & Wigs';
-      }
-      if (/(perfume|fragrance|scent|mist|spray|oud|cologne)/i.test(low)) {
-        return 'Perfumes & Scents';
-      }
-      if (/(glass|sunglass|belt|hat|cap|scarf|accessor)/i.test(low)) {
-        return 'Fashion Accessories';
-      }
-      return clean.replace(/\b\w/g, c => c.toUpperCase());
-    }
-
-    function detectCategoryLabelFromProduct(name, desc, explicitCat) {
-      const custom = canonicalizeCategoryLabel(explicitCat);
-      if (custom) return custom;
-
-      const text = ` ${name || ''} ${desc || ''} `.toLowerCase();
-      const rules = [
-        { label: 'Bags & Handbags', keys: ['bag', 'handbag', 'purse', 'clutch', 'tote', 'backpack', 'wallet', 'crossbody'] },
-        { label: 'Footwear & Shoes', keys: ['shoe', 'heel', 'sneaker', 'sandal', 'slipper', 'boot', 'loafer', 'slide', 'footwear', 'flat', 'mule'] },
-        { label: 'Skincare & Masks', keys: ['mask', 'serum', 'cream', 'lotion', 'cleanser', 'toner', 'retinol', 'ampoule', 'collagen', 'facial', 'skin'] },
-        { label: 'Makeup & Beauty', keys: ['lip', 'gloss', 'lipstick', 'liner', 'eyeliner', 'mascara', 'eyeshadow', 'blush', 'foundation', 'powder', 'makeup', 'cosmetic', 'compact'] },
-        { label: 'Jewelry & Watches', keys: ['necklace', 'bracelet', 'earring', 'ring', 'watch', 'bangle', 'anklet', 'chain', 'jewelry', 'jewellery'] },
-        { label: 'Hair & Wigs', keys: ['wig', 'hair', 'frontal', 'closure', 'bundle', 'extension'] },
-        { label: 'Perfumes & Scents', keys: ['perfume', 'fragrance', 'body mist', 'spray', 'oud', 'cologne', 'scent'] },
-        { label: 'Fashion Accessories', keys: ['sunglass', 'glass', 'belt', 'hat', 'cap', 'scarf', 'accessory', 'accessories'] },
-        { label: 'Fashion & Apparel', keys: ['dress', 'gown', 'shirt', 'top', 'blouse', 'polo', 'jean', 'trouser', 'pant', 'short', 'skirt', 'set', 'kaftan', 'hoodie', 'jacket', 'outfit', 'wear'] }
-      ];
-
-      for (const rule of rules) {
-        if (rule.keys.some(k => text.includes(k))) return rule.label;
-      }
-      return 'Fashion & Apparel';
-    }
-
     function syncCategoryFromFormInputs() {
       const nameVal = document.getElementById('pName')?.value || '';
       const descVal = document.getElementById('pDesc')?.value || '';
@@ -831,7 +889,7 @@
       [topBtn, botBtn].forEach(b => {
         if (!b) return;
         b.disabled = isLoading;
-        b.textContent = isLoading ? 'Identifying Photo...' : '✨ Generate Name & Description';
+        b.textContent = isLoading ? 'Generating...' : '✨ Generate Name & Description';
       });
     }
 
@@ -841,8 +899,8 @@
       const catInput = document.getElementById('pCustomCategory');
       const imgUrl = (document.getElementById('pImgUrl')?.value || '').trim();
 
-      if (!lastUploadedImageBase64 && !imgUrl) {
-        showInlineNotice('prodMsg', 'Please upload or paste a product picture first so AI can identify it!', true);
+      if (!lastUploadedImageBase64 && !imgUrl && !nameInput?.value.trim()) {
+        showInlineNotice('prodMsg', 'Upload a product picture first (or type a quick word like polo set or dress) and tap Generate.', true);
         return;
       }
 
@@ -852,7 +910,9 @@
           imageBase64: lastUploadedImageBase64,
           mimeType: lastUploadedImageMime,
           imageUrl: imgUrl,
-          hintName: nameInput?.value.trim() || lastUploadedFileName
+          hintName: nameInput?.value.trim() || '',
+          fileName: lastUploadedFileName,
+          index: productsCache.length
         });
 
         if (nameInput && result.name) nameInput.value = result.name;
@@ -861,7 +921,10 @@
           catInput.value = detectCategoryLabelFromProduct(result.name, result.description, result.category);
           delete catInput.dataset.manual;
         }
-        showInlineNotice('prodMsg', `Identified "${result.name}" — check price and tap Publish!`, false);
+        const statusText = result.usedFallback
+          ? `Generated "${result.name}" (smart fallback — set /api/describe + GEMINI_API_KEY on Vercel for vision AI).`
+          : `Generated "${result.name}" — check price and tap Publish!`;
+        showInlineNotice('prodMsg', statusText, false);
       } catch (err) {
         showInlineNotice('prodMsg', 'Error: ' + err.message, true);
       } finally {
@@ -875,16 +938,13 @@
 
       const current = productsCache[idx];
       const picUrl = (Array.isArray(current.images) && current.images[0]) ? current.images[0] : (current.image_url || '');
-      if (!picUrl) {
-        showInlineNotice('prodMsg', `"${current.name || 'This product'}" has no picture URL to analyze.`, true);
-        return;
-      }
 
-      showInlineNotice('prodMsg', `Identifying "${current.name || 'product'}" from its photo...`, false);
+      showInlineNotice('prodMsg', `Generating name & description for "${current.name || 'product'}"...`, false);
       try {
         const result = await callVisionDescribe({
           imageUrl: picUrl,
-          hintName: current.name || ''
+          hintName: current.name || '',
+          index: idx
         });
         const catObj = ensureUniqueCategory(detectCategoryLabelFromProduct(result.name, result.description, result.category));
         productsCache[idx] = {
@@ -895,7 +955,7 @@
           category_name: catObj.name
         };
         configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Ensure category: ${catObj.name}`);
-        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `AI identify product: ${productsCache[idx].name}`);
+        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Generate product copy: ${productsCache[idx].name}`);
         renderCategories();
         renderProducts();
         showInlineNotice('prodMsg', `Updated & saved "${productsCache[idx].name}" (${catObj.name})!`, false);
@@ -1627,20 +1687,18 @@
         let desc = document.getElementById('pDesc').value.trim();
         let customCat = document.getElementById('pCustomCategory').value.trim();
 
-        if ((!name || !desc) && (lastUploadedImageBase64 || imgUrl)) {
-          const ai = await callVisionDescribe({
+        if (!name || !desc) {
+          const generated = await callVisionDescribe({
             imageBase64: lastUploadedImageBase64,
             mimeType: lastUploadedImageMime,
             imageUrl: imgUrl,
-            hintName: name || lastUploadedFileName
+            hintName: name,
+            fileName: lastUploadedFileName,
+            index: productsCache.length
           });
-          if (!name && ai.name) name = ai.name;
-          if (!desc && ai.description) desc = ai.description;
-          if (!customCat && ai.category) customCat = ai.category;
-        }
-
-        if (!name) {
-          throw new Error('Please upload a picture and tap Generate (or enter a product name) before publishing.');
+          if (!name && generated.name) name = generated.name;
+          if (!desc && generated.description) desc = generated.description;
+          if (!customCat && generated.category) customCat = generated.category;
         }
 
         const detectedLabel = detectCategoryLabelFromProduct(name, desc, customCat);
