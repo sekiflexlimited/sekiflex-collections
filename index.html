@@ -3511,6 +3511,78 @@
     });
     observer.observe(document.body, { childList: true, subtree: true, attributes: true });
   })();
-  </script>
+</script>
+<button type="button" id="skfAiFloatingBtnNew" onclick="toggleSkfAiDrawer()" aria-label="Open AI Assistant" title="AI Assistant"
+  class="fixed bottom-24 right-3 z-40 w-11 h-11 rounded-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-base shadow-[0_0_20px_rgba(52,211,153,0.65)] border-2 border-white flex items-center justify-center transition">
+  ✨
+</button>
+
+<div id="skfAiDrawerNew" class="hidden fixed inset-x-3 bottom-36 z-[85] max-w-md mx-auto bg-[#0f172a] border-2 border-sky-400/75 rounded-2xl p-4 shadow-[0_16px_40px_rgba(0,0,0,0.85)] space-y-3">
+  <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+    <span class="text-xs font-extrabold text-sky-300">✦ Sekiflex AI Assistant</span>
+    <button type="button" onclick="toggleSkfAiDrawer()" class="text-slate-300 hover:text-white text-base font-bold leading-none">&times;</button>
+  </div>
+  <div id="skfAiMessagesNew" class="space-y-2 max-h-48 overflow-y-auto text-xs">
+    <div class="bg-slate-800/95 border border-sky-400/30 rounded-xl p-2.5 text-slate-100">
+      Ask me about products, prices, delivery from Uyo, or vendor registration.
+    </div>
+  </div>
+  <form onsubmit="handleSkfAiPrompt(event)" class="flex gap-2">
+    <input id="skfAiInputNew" type="text" required placeholder="Type your question..."
+      class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-sky-400" />
+    <button type="submit" class="px-3.5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-extrabold transition">Send</button>
+  </form>
+</div>
+
+<script>
+(function() {
+  document.getElementById('skfAiFloatingBtn')?.remove();
+  document.getElementById('skfAiDrawer')?.remove();
+
+  window.allowWebsiteExit = true;
+  window.onbeforeunload = null;
+
+  const addEvt = window.addEventListener.bind(window);
+  window.addEventListener = function(type, listener, options) {
+    if (type === 'beforeunload') return;
+    return addEvt(type, listener, options);
+  };
+
+  window.toggleSkfAiDrawer = function() {
+    document.getElementById('skfAiDrawerNew')?.classList.toggle('hidden');
+  };
+
+  window.handleSkfAiPrompt = function(e) {
+    e.preventDefault();
+    const input = document.getElementById('skfAiInputNew');
+    const box = document.getElementById('skfAiMessagesNew');
+    if (!input || !box) return;
+    const q = input.value.trim();
+    if (!q) return;
+
+    const safeQ = q.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    box.innerHTML += `<div class="bg-emerald-500/20 border border-emerald-400/45 rounded-xl p-2 text-emerald-200 font-semibold">${safeQ}</div>`;
+
+    const ql = q.toLowerCase();
+    let reply = 'Use the search bar at the top to find items, or tap Track Order to check an SC tracking code.';
+    if (ql.includes('deliver') || ql.includes('ship') || ql.includes('uyo') || ql.includes('akwa ibom')) {
+      reply = 'We dispatch from Urua Ekpa, Uyo: Akwa Ibom courier delivery is ₦2,000, other states vary by zone, and Uyo Store Pickup is free.';
+    } else if (ql.includes('vendor') || ql.includes('marketplace') || ql.includes('sell')) {
+      reply = 'Open Account → Marketplace Hub to access vendor registration (vendor.html).';
+    } else if (Array.isArray(window.allProducts) && window.allProducts.length) {
+      const matches = window.allProducts
+        .filter(p => `${p.name || ''} ${p.description || ''}`.toLowerCase().includes(ql))
+        .slice(0, 3);
+      if (matches.length) {
+        reply = 'Found: ' + matches.map(m => `${m.name} (₦${Number(m.base_price || 0).toLocaleString()})`).join(', ');
+      }
+    }
+
+    box.innerHTML += `<div class="bg-slate-800/95 border border-sky-400/30 rounded-xl p-2.5 text-slate-100">${reply}</div>`;
+    box.scrollTop = box.scrollHeight;
+    input.value = '';
+  };
+})();
+</script>
 </body>
 </html>
