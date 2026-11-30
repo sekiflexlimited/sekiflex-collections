@@ -92,7 +92,7 @@
           <div>
             <h2 class="font-editorial text-lg font-bold text-amber-300 group-hover:text-amber-200">Store Portal</h2>
             <p class="text-xs text-stone-300 leading-relaxed mt-0.5">
-              Free shipping switch, auto-named products, videos, banners, state shipping rates &amp; vendors.
+              Free shipping switch, AI-identified products, videos, banners, state shipping rates &amp; vendors.
             </p>
           </div>
           <span class="inline-flex items-center gap-1 text-xs font-extrabold text-amber-400 pt-1">
@@ -241,9 +241,12 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="font-editorial font-bold text-lg text-amber-300">🛍️ Store Products <span id="prodCountBadge" class="font-sans text-xs font-normal text-stone-400">(0)</span></h2>
-            <p class="text-xs text-stone-400">Hidden by default to keep your screen neat — toggle open or search to edit or generate any product</p>
+            <p class="text-xs text-stone-400">Hidden by default to keep your screen neat — toggle open, search, or generate single/all products</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+            <button id="bulkFillAllBtn" type="button" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold shrink-0">
+              ✨ Generate All Names &amp; Descriptions
+            </button>
             <input id="searchInput" type="search" oninput="renderProducts()" placeholder="Search product name..." class="skf-input rounded-xl px-3 py-2 text-xs flex-1 min-w-0 sm:w-52" />
             <button type="button" onclick="document.getElementById('searchInput').value=''; renderProducts();" class="px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs font-bold text-stone-300 hover:text-white shrink-0">Reset</button>
           </div>
@@ -252,7 +255,7 @@
         <div id="adminProducts" class="space-y-3"></div>
       </div>
 
-      <!-- ADD NEW PRODUCT (UPLOAD PICTURE + PRICE -> GENERATE) -->
+      <!-- ADD NEW PRODUCT (UPLOAD PICTURE + PRICE -> AI IDENTIFY & GENERATE) -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -719,7 +722,6 @@
       return 'Fashion & Apparel';
     }
 
-    // Strips numeric IDs/timestamps so we never output numbers as product names
     function extractCleanWords(rawText) {
       const cleaned = String(rawText || '')
         .replace(/\.[a-z0-9]{2,5}$/i, '')
@@ -737,83 +739,21 @@
       const words = extractCleanWords(hintName) || extractCleanWords(fileName) || extractCleanWords(urlName);
       const category = detectCategoryLabelFromProduct(words, '', '');
 
-      const catalogByCat = {
-        'Fashion & Apparel': [
-          {
-            name: 'Sekiflex Wide-Leg Denim Jeans',
-            description: 'Relaxed wide-leg silhouette crafted for comfortable everyday wear and easy styling with tops, tees, or sneakers from Sekiflex Collections.'
-          },
-          {
-            name: 'Sekiflex Tailored Chino Trousers',
-            description: 'Clean, structured trousers designed for a sharp drape and versatile styling from casual outings to smart everyday wear.'
-          },
-          {
-            name: 'Sekiflex Everyday Denim Shorts',
-            description: 'Breathable casual shorts with a clean fit and easy pairing for warm days, weekend outings, and relaxed styling.'
-          },
-          {
-            name: 'Sekiflex Signature Striped Knit Top',
-            description: 'Soft, comfortable knit top featuring clean lines and an easy fit for effortless daily and weekend wear.'
-          },
-          {
-            name: 'Sekiflex Tailored Polo & Trouser Set',
-            description: 'Coordinated outfit designed for a polished, put-together look with breathable comfort from Sekiflex Collections.'
-          },
-          {
-            name: 'Sekiflex Statement Midi Dress',
-            description: 'Flattering dress cut with a smooth drape for daytime events, dinners, and standout everyday occasions.'
-          }
-        ],
-        'Bags & Handbags': [
-          {
-            name: 'Sekiflex Structured Shoulder Bag',
-            description: 'Sleek everyday bag with a clean shape and comfortable straps to keep daily essentials organized.'
-          },
-          {
-            name: 'Sekiflex Everyday Tote Handbag',
-            description: 'Spacious handbag designed for practical daily carry and easy outfit pairing from Sekiflex Collections.'
-          }
-        ],
-        'Footwear & Shoes': [
-          {
-            name: 'Sekiflex Cushioned Slide Sandals',
-            description: 'Easy slip-on sandals with a supportive sole for comfortable all-day wear and casual styling.'
-          },
-          {
-            name: 'Sekiflex Classic Everyday Sneakers',
-            description: 'Versatile footwear built for comfortable walking and effortless daily outfit coordination.'
-          }
-        ],
-        'Skincare & Masks': [
-          {
-            name: 'Sekiflex Hydrating Facial Sheet Mask',
-            description: 'Refreshing skincare treatment designed to boost moisture and leave skin looking smooth and radiant.'
-          }
-        ],
-        'Makeup & Beauty': [
-          {
-            name: 'Sekiflex High-Shine Lip Gloss',
-            description: 'Smooth, non-sticky gloss formula adding rich shine and a fresh finish for everyday beauty routines.'
-          }
-        ],
-        'Jewelry & Watches': [
-          {
-            name: 'Sekiflex Gold-Tone Statement Piece',
-            description: 'Polished accessory crafted to add subtle shine and timeless finish to your everyday look.'
-          }
-        ]
-      };
+      if (words) {
+        const title = words.toLowerCase().startsWith('sekiflex') ? words : `Sekiflex ${words}`;
+        return {
+          name: title,
+          description: `${title} from Sekiflex Collections — curated for everyday comfort, clean presentation, and easy styling.`,
+          category,
+          usedFallback: true
+        };
+      }
 
-      const list = catalogByCat[category] || catalogByCat['Fashion & Apparel'];
-      const chosen = list[Math.abs(Number(index || 0)) % list.length];
-      const finalName = words
-        ? (words.toLowerCase().startsWith('sekiflex') ? words : `Sekiflex ${words}`)
-        : chosen.name;
-
+      const itemNum = Math.abs(Number(index || 0)) + 1;
       return {
-        name: finalName,
-        description: chosen.description,
-        category,
+        name: `Sekiflex Collection Piece #${itemNum}`,
+        description: 'Curated piece from Sekiflex Collections. Connect /api/describe and GEMINI_API_KEY on Vercel to auto-identify exact item details from photos.',
+        category: 'Fashion & Apparel',
         usedFallback: true
       };
     }
@@ -972,7 +912,10 @@
           catInput.value = detectCategoryLabelFromProduct(result.name, result.description, result.category);
           delete catInput.dataset.manual;
         }
-        showInlineNotice('prodMsg', `Generated "${result.name}" — check price and tap Publish!`, false);
+        const msg = result.usedFallback
+          ? `Generated "${result.name}" (deploy /api/describe + GEMINI_API_KEY on Vercel for vision AI).`
+          : `Generated "${result.name}" — check price and tap Publish!`;
+        showInlineNotice('prodMsg', msg, false);
       } catch (err) {
         showInlineNotice('prodMsg', 'Error: ' + err.message, true);
       } finally {
@@ -1011,6 +954,51 @@
         showInlineNotice('prodMsg', 'Error: ' + err.message, true);
       }
     };
+
+    document.getElementById('bulkFillAllBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('bulkFillAllBtn');
+      btn.disabled = true;
+      btn.textContent = 'Generating All...';
+      try {
+        configCache.categories = [];
+        let updatedCount = 0;
+        let usedVision = false;
+        const nextProducts = [];
+        for (let idx = 0; idx < productsCache.length; idx += 1) {
+          const p = productsCache[idx];
+          const picUrl = (Array.isArray(p.images) && p.images[0]) ? p.images[0] : (p.image_url || '');
+          const result = await callVisionDescribe({
+            imageUrl: picUrl,
+            hintName: '',
+            index: idx
+          });
+          if (!result.usedFallback) usedVision = true;
+          const catObj = ensureUniqueCategory(detectCategoryLabelFromProduct(result.name, result.description, result.category));
+          updatedCount += 1;
+          nextProducts.push({
+            ...p,
+            name: result.name,
+            description: result.description || p.description,
+            category_id: catObj.id,
+            category_name: catObj.name
+          });
+        }
+        productsCache = nextProducts;
+        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Sync categories for all products');
+        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, 'Generate names & descriptions for all products');
+        renderCategories();
+        renderProducts();
+        const note = usedVision
+          ? `Updated ${updatedCount} products with AI names, descriptions & categories!`
+          : `Updated ${updatedCount} products (deploy /api/describe + GEMINI_API_KEY on Vercel for photo vision AI).`;
+        showInlineNotice('bulkFillMsg', note, false);
+      } catch (err) {
+        showInlineNotice('bulkFillMsg', 'Error: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ Generate All Names & Descriptions';
+      }
+    });
 
     function normalizeCatKey(label) {
       return String(label || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -1611,9 +1599,14 @@
         container.innerHTML = `
           <div class="border border-amber-400/25 rounded-xl p-4 bg-stone-950/70 flex flex-wrap items-center justify-between gap-3">
             <p class="text-xs text-stone-300"><strong>${productsCache.length} products</strong> collapsed so your admin screen stays clean.</p>
-            <button type="button" onclick="toggleAdminProductList()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold">
-              Show All Products (${productsCache.length})
-            </button>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" onclick="document.getElementById('bulkFillAllBtn').click()" class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-400/45 text-amber-300 text-xs font-extrabold">
+                ✨ Generate All
+              </button>
+              <button type="button" onclick="toggleAdminProductList()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold">
+                Show All Products (${productsCache.length})
+              </button>
+            </div>
           </div>`;
         return;
       }
