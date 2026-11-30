@@ -341,12 +341,24 @@
         <button type="button" onclick="closeEditProdModal()" class="text-stone-400 hover:text-white text-xl font-bold leading-none">&times;</button>
       </div>
 
+      <!-- PINNED PRODUCT PICTURE PREVIEW ON TOP -->
+      <div class="flex items-center gap-3.5 bg-stone-950/90 border border-amber-400/30 rounded-2xl p-3">
+        <img id="editProdPreviewImg" src="https://sekiflexcollections.com/icon-512.png" alt="Product Preview"
+          onerror="this.src='https://sekiflexcollections.com/icon-512.png'"
+          class="w-20 h-20 rounded-xl object-cover border border-amber-400/40 shrink-0 bg-stone-900" />
+        <div class="min-w-0">
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Current Product Picture</p>
+          <p id="editProdPreviewTitle" class="text-sm font-bold text-white truncate">Product Preview</p>
+          <p class="text-[11px] text-stone-400">Stays visible while you edit details below</p>
+        </div>
+      </div>
+
       <form id="editProdForm" class="space-y-3">
         <input type="hidden" id="editProdId" />
 
         <div>
           <label class="block text-xs font-semibold text-stone-300 mb-1">Product Name</label>
-          <input id="editProdName" required class="w-full skf-input rounded-xl px-3 py-2 text-sm" />
+          <input id="editProdName" required oninput="syncEditModalPreview()" class="w-full skf-input rounded-xl px-3 py-2 text-sm" />
         </div>
 
         <div class="grid sm:grid-cols-2 gap-3">
@@ -368,7 +380,7 @@
         <div class="border border-amber-400/20 rounded-xl p-3 bg-stone-950/60 space-y-2">
           <label class="block text-xs font-bold text-amber-300">Replace Product Picture (optional)</label>
           <input id="editProdImgFile" type="file" accept="image/*" class="text-xs block w-full text-stone-300" />
-          <input id="editProdImgUrl" placeholder="Image URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+          <input id="editProdImgUrl" oninput="syncEditModalPreview()" placeholder="Image URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
           <p id="editProdUploadStatus" class="text-xs text-stone-400 hidden"></p>
         </div>
 
@@ -957,6 +969,19 @@
       return 'https://sekiflexcollections.com/icon-512.png';
     }
 
+    window.syncEditModalPreview = function () {
+      const imgEl = document.getElementById('editProdPreviewImg');
+      const titleEl = document.getElementById('editProdPreviewTitle');
+      const urlVal = (document.getElementById('editProdImgUrl')?.value || '').trim();
+      const nameVal = (document.getElementById('editProdName')?.value || '').trim();
+      if (imgEl) {
+        imgEl.src = urlVal || 'https://sekiflexcollections.com/icon-512.png';
+      }
+      if (titleEl) {
+        titleEl.textContent = nameVal || 'Product Preview';
+      }
+    };
+
     window.renderProducts = function () {
       const container = document.getElementById('adminProducts');
       const countBadge = document.getElementById('prodCountBadge');
@@ -1024,6 +1049,7 @@
       try {
         const url = await uploadImageToGitHub(file, document.getElementById('editProdUploadStatus'));
         document.getElementById('editProdImgUrl').value = url;
+        syncEditModalPreview();
       } catch (err) {
         const st = document.getElementById('editProdUploadStatus');
         st.textContent = 'Upload failed: ' + err.message;
@@ -1098,6 +1124,7 @@
       document.getElementById('editProdBest').checked = !!p.is_best_seller;
       document.getElementById('editProdActive').checked = p.is_active !== false;
       document.getElementById('editProdMsg').classList.add('hidden');
+      syncEditModalPreview();
       document.getElementById('editProdModal').classList.remove('hidden');
     };
 
