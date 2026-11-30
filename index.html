@@ -2651,15 +2651,45 @@
       updateShippingFee();
     }
 
+    async function fetchLatestStoreConfigJson() {
+      try {
+        const res = await fetch(`./data/store-config.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) return await res.json();
+      } catch (e) {}
+      if (window.SekiflexStore && typeof window.SekiflexStore.getConfig === 'function') {
+        return await window.SekiflexStore.getConfig();
+      }
+      return null;
+    }
+
     async function loadStoreBanner() {
-      if (!window.SekiflexStore) return;
-      const cfg = await window.SekiflexStore.getConfig();
-      const settings = cfg?.store_settings || [];
+      const cfg = await fetchLatestStoreConfigJson();
+      if (!cfg) {
+        applyFreeShippingState(false);
+        return;
+      }
+
+      if (Array.isArray(cfg.shipping_zones)) {
+        shippingZones = cfg.shipping_zones;
+        localStorage.setItem('sekiflex_zones_cache', JSON.stringify(shippingZones));
+      }
+      if (Array.isArray(cfg.categories)) {
+        localStorage.setItem('sekiflex_cats_cache', JSON.stringify(cfg.categories));
+        renderCategoryButtons(cfg.categories);
+      }
+
+      const settings = Array.isArray(cfg.store_settings) ? cfg.store_settings : [];
       const banner = settings.find(s => s.id === 'main');
       const banner2 = settings.find(s => s.id === 'second');
       const freeShipRow = settings.find(s => s.id === 'free_shipping');
 
-      applyFreeShippingState(Boolean(freeShipRow && freeShipRow.banner_active && String(freeShipRow.banner_text || '').includes('FREE_SHIPPING_ON')));
+      const isFreeShippingOn = Boolean(
+        freeShipRow &&
+        freeShipRow.banner_active === true &&
+        String(freeShipRow.banner_text || '').trim().toUpperCase().includes('FREE_SHIPPING_ON')
+      );
+      applyFreeShippingState(isFreeShippingOn);
+
       liveBannerMediaUrls = [banner?.banner_image_url, banner2?.banner_image_url].filter(Boolean);
       renderCategoryViewTopAndMedallions();
 
@@ -2668,9 +2698,10 @@
 
       const heroSec = document.getElementById('heroVideoSection');
       const heroPlayer = document.getElementById('heroVideoPlayer');
+      const vidRow = settings.find(s => s.id === 'hero_video') || banner;
       const localHero = JSON.parse(localStorage.getItem('sekiflex_hero_video_v1') || 'null');
-      const heroActive = banner?.hero_video_active ?? localHero?.active ?? false;
-      const heroUrl = banner?.hero_video_url || localHero?.url || '';
+      const heroActive = Boolean(vidRow?.hero_video_active ?? localHero?.active ?? false);
+      const heroUrl = vidRow?.hero_video_url || localHero?.url || '';
 
       if (heroSec && heroPlayer) {
         if (heroActive && heroUrl) {
@@ -2891,11 +2922,7 @@
 
       if (window.SekiflexStore) {
         try {
-          const [products, cfg] = await Promise.all([
-            window.SekiflexStore.getProducts(false),
-            window.SekiflexStore.getConfig()
-          ]);
-
+          const products = await window.SekiflexStore.getProducts(false);
           if (Array.isArray(products)) {
             allProducts = products;
             localStorage.setItem('sekiflex_products_cache', JSON.stringify(products));
@@ -2905,24 +2932,12 @@
             applyCatalogFilters();
             openSharedProductFromUrl();
           }
-
-          if (cfg?.shipping_zones) {
-            shippingZones = cfg.shipping_zones;
-            localStorage.setItem('sekiflex_zones_cache', JSON.stringify(shippingZones));
-            updateShippingFee();
-          }
-
-          if (cfg?.categories) {
-            localStorage.setItem('sekiflex_cats_cache', JSON.stringify(cfg.categories));
-            renderCategoryButtons(cfg.categories);
-          }
-
-          await loadStoreBanner();
         } catch (err) {
-          console.warn('Store sync fallback:', err);
+          console.warn('Products sync fallback:', err);
         }
       }
 
+      await loadStoreBanner();
       startBannerAutoShift();
       startFeaturedAutoScroll();
     }
@@ -3203,6 +3218,7 @@
       if (e) { e.preventDefault(); e.stopPropagation(); }
       if (!cart.length) return alert('Add at least one item to your cart first.');
       prefillCustomerCheckout();
+      await loadStoreBanner();
       updateShippingFee();
       document.getElementById('cartSummaryActions').classList.add('hidden');
       document.getElementById('checkoutForm').classList.remove('hidden');
