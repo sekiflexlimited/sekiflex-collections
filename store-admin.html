@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sekiflex Store Manager &amp; Dispatch</title>
+  <title>Sekiflex Store &amp; Dispatch Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-stone-100 text-stone-900 min-h-screen">
 
   <!-- PASSWORD LOGIN SCREEN -->
   <div id="loginBox" class="max-w-md mx-auto mt-14 bg-white p-8 rounded-2xl shadow-lg border border-stone-200">
-    <h1 class="text-2xl font-bold mb-1">Sekiflex Store &amp; Dispatch</h1>
-    <p class="text-sm text-stone-500 mb-6">Sign in with your admin password to manage products, orders, dispatch, settings, and vendors</p>
+    <h1 class="text-2xl font-bold mb-1">Sekiflex Collections Portal</h1>
+    <p class="text-sm text-stone-500 mb-6">Sign in with your password to open your Store Admin and Dispatch branches</p>
 
     <form id="loginForm" class="space-y-4">
       <div>
@@ -23,25 +23,33 @@
         <input id="ghTokenInput" type="password" placeholder="github_pat_..." class="w-full border rounded-lg px-3 py-2.5 text-sm" />
       </div>
       <button id="loginBtn" type="submit" class="w-full bg-stone-900 text-white py-2.5 rounded-lg font-semibold hover:bg-stone-800">
-        Sign In to Store &amp; Dispatch
+        Login to Portal →
       </button>
       <p id="loginErr" class="text-red-600 text-xs hidden"></p>
     </form>
   </div>
 
-  <!-- UNIFIED DASHBOARD -->
+  <!-- UNIFIED PORTAL WITH SEPARATE BRANCHES -->
   <div id="dashBox" class="hidden max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
-    <div class="flex flex-wrap justify-between items-center gap-3 bg-white p-5 rounded-2xl shadow-sm border">
-      <div>
-        <h1 class="text-xl font-bold">Sekiflex Store Manager &amp; Dispatch</h1>
+    <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h1 class="text-xl font-bold">Sekiflex Collections — Store &amp; Dispatch</h1>
+          <p id="activeBranchLabel" class="text-xs text-stone-500">Branch: All Joined</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <a href="index.html" class="text-xs px-3 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Storefront</a>
+          <a href="track.html" class="text-xs px-3 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Track Page</a>
+          <button id="reloadAllBtn" type="button" class="text-xs px-3 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Refresh Data</button>
+          <button id="logoutBtn" type="button" class="text-xs px-3 py-2 rounded-lg border hover:bg-stone-50">Sign Out</button>
+        </div>
       </div>
-      <div class="flex items-center gap-2 flex-wrap">
-        <button id="tabStoreBtn" type="button" onclick="switchWorkspaceTab('store')" class="text-xs px-3.5 py-2 rounded-lg bg-stone-900 text-white font-semibold">Store Admin</button>
-        <button id="tabDispatchBtn" type="button" onclick="switchWorkspaceTab('dispatch')" class="text-xs px-3.5 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Dispatch Hub</button>
-        <a href="index.html" class="text-xs px-3 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Storefront</a>
-        <a href="track.html" class="text-xs px-3 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Track Page</a>
-        <button id="reloadAllBtn" type="button" class="text-xs px-3 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Refresh Data</button>
-        <button id="logoutBtn" type="button" class="text-xs px-3 py-2 rounded-lg border hover:bg-stone-50">Sign Out</button>
+
+      <!-- SEPARATE BRANCH SWITCHER -->
+      <div class="flex flex-wrap items-center gap-2 pt-2 border-t">
+        <button id="branchAllBtn" type="button" onclick="selectBranch('all')" class="text-xs px-4 py-2 rounded-xl bg-stone-900 text-white font-bold">All Joined</button>
+        <button id="branchStoreBtn" type="button" onclick="selectBranch('store')" class="text-xs px-4 py-2 rounded-xl border bg-stone-50 hover:bg-stone-100 font-bold">🏪 Store Admin Branch</button>
+        <button id="branchDispatchBtn" type="button" onclick="selectBranch('dispatch')" class="text-xs px-4 py-2 rounded-xl border bg-stone-50 hover:bg-stone-100 font-bold">🚚 Dispatch Branch</button>
       </div>
     </div>
 
@@ -55,12 +63,12 @@
       <span id="tokenStatusText" class="text-[11px] text-stone-500">Token not set</span>
     </div>
 
-    <!-- ORDERS & DISPATCH MANAGER (JOINED) -->
-    <div id="dispatchSection" class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+    <!-- BRANCH 1: DISPATCH BRANCH -->
+    <div id="dispatchBranch" class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
         <div>
-          <h2 class="font-bold text-lg">📦 Orders, Dispatch &amp; Tracking Manager <span id="orderCountBadge" class="text-xs font-normal text-stone-500">(0)</span></h2>
-          <p class="text-xs text-stone-500">Log customer orders, assign dispatch details, and update live tracking statuses in `data/orders.json`</p>
+          <h2 class="font-bold text-lg">🚚 Dispatch Branch — Orders &amp; Live Tracking <span id="orderCountBadge" class="text-xs font-normal text-stone-500">(0)</span></h2>
+          <p class="text-xs text-stone-500">Create orders, assign dispatch riders/ETA, and update live tracking statuses in `data/orders.json`</p>
         </div>
         <input id="orderSearchInput" type="search" placeholder="Search SC tracking code or name..." class="border rounded-lg px-3 py-1.5 text-xs w-full sm:w-64" />
       </div>
@@ -83,7 +91,7 @@
         <input id="oCourier" placeholder="Dispatch Rider / Courier (default: Sekiflex Dispatch)" class="border rounded-lg px-3 py-2 text-xs bg-white" />
         <input id="oEta" placeholder="Estimated Delivery (default: 1-3 business days)" class="sm:col-span-2 border rounded-lg px-3 py-2 text-xs bg-white" />
         <button type="submit" id="addOrderBtn" class="sm:col-span-3 bg-stone-900 text-white py-2.5 rounded-lg text-xs font-semibold hover:bg-stone-800">
-          Save Order &amp; Dispatch to GitHub (`data/orders.json`)
+          Save Dispatch Order to GitHub (`data/orders.json`)
         </button>
         <p id="orderMsg" class="sm:col-span-3 text-xs font-semibold hidden"></p>
       </form>
@@ -91,13 +99,13 @@
       <div id="ordersList" class="space-y-3"></div>
     </div>
 
-    <!-- STORE ADMIN SECTIONS -->
-    <div id="storeAdminSections" class="space-y-6">
+    <!-- BRANCH 2: STORE ADMIN BRANCH -->
+    <div id="storeAdminBranch" class="space-y-6">
       <!-- FREE SHIPPING & BANNERS -->
       <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
           <div>
-            <h2 class="font-bold text-lg">🚚 Free Shipping &amp; Promo Banners</h2>
+            <h2 class="font-bold text-lg">📣 Free Shipping &amp; Promo Banners</h2>
             <p class="text-xs text-stone-500">Control store-wide free shipping and top/secondary banners</p>
           </div>
           <label class="flex items-center gap-2 text-xs font-bold bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl cursor-pointer">
@@ -268,6 +276,7 @@
   <script>
     const ADMIN_PASS = '1465884925Ab!';
     const AUTH_SESSION_KEY = 'sekiflex_admin_pass_auth_v1';
+    const BRANCH_STORAGE_KEY = 'sekiflex_admin_branch_v1';
 
     const GH_OWNER = 'sekiflexlimited';
     const GH_REPO = 'sekiflex-collections';
@@ -279,6 +288,7 @@
     const TOKEN_STORAGE_KEY = 'sekiflex_gh_pat_v1';
 
     let ghToken = localStorage.getItem(TOKEN_STORAGE_KEY) || '';
+    let activeBranch = sessionStorage.getItem(BRANCH_STORAGE_KEY) || 'all';
     let productsCache = [];
     let productsSha = '';
     let configCache = { shipping_zones: [], store_settings: [], categories: [] };
@@ -287,6 +297,40 @@
     let vendorsSha = '';
     let ordersCache = [];
     let ordersSha = '';
+
+    window.selectBranch = function (branch) {
+      activeBranch = ['all', 'store', 'dispatch'].includes(branch) ? branch : 'all';
+      sessionStorage.setItem(BRANCH_STORAGE_KEY, activeBranch);
+
+      const storeEl = document.getElementById('storeAdminBranch');
+      const dispatchEl = document.getElementById('dispatchBranch');
+      const labelEl = document.getElementById('activeBranchLabel');
+
+      const allBtn = document.getElementById('branchAllBtn');
+      const storeBtn = document.getElementById('branchStoreBtn');
+      const dispatchBtn = document.getElementById('branchDispatchBtn');
+
+      const activeCls = 'text-xs px-4 py-2 rounded-xl bg-stone-900 text-white font-bold';
+      const inactiveCls = 'text-xs px-4 py-2 rounded-xl border bg-stone-50 hover:bg-stone-100 font-bold';
+
+      if (allBtn) allBtn.className = activeBranch === 'all' ? activeCls : inactiveCls;
+      if (storeBtn) storeBtn.className = activeBranch === 'store' ? activeCls : inactiveCls;
+      if (dispatchBtn) dispatchBtn.className = activeBranch === 'dispatch' ? activeCls : inactiveCls;
+
+      if (activeBranch === 'all') {
+        storeEl?.classList.remove('hidden');
+        dispatchEl?.classList.remove('hidden');
+        if (labelEl) labelEl.textContent = 'Branch: All Joined (Store Admin + Dispatch)';
+      } else if (activeBranch === 'store') {
+        storeEl?.classList.remove('hidden');
+        dispatchEl?.classList.add('hidden');
+        if (labelEl) labelEl.textContent = 'Branch: Store Admin';
+      } else {
+        storeEl?.classList.add('hidden');
+        dispatchEl?.classList.remove('hidden');
+        if (labelEl) labelEl.textContent = 'Branch: Dispatch';
+      }
+    };
 
     function syncTokenUi() {
       const quickInput = document.getElementById('quickGhTokenInput');
@@ -303,25 +347,6 @@
         throw new Error('Please paste your GitHub Store Token in the GitHub Token bar above before saving.');
       }
     }
-
-    window.switchWorkspaceTab = function (tab) {
-      const storeEl = document.getElementById('storeAdminSections');
-      const dispatchEl = document.getElementById('dispatchSection');
-      const storeBtn = document.getElementById('tabStoreBtn');
-      const dispatchBtn = document.getElementById('tabDispatchBtn');
-
-      if (tab === 'dispatch') {
-        storeEl?.classList.add('hidden');
-        dispatchEl?.classList.remove('hidden');
-        if (storeBtn) storeBtn.className = 'text-xs px-3.5 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold';
-        if (dispatchBtn) dispatchBtn.className = 'text-xs px-3.5 py-2 rounded-lg bg-stone-900 text-white font-semibold';
-      } else {
-        storeEl?.classList.remove('hidden');
-        dispatchEl?.classList.remove('hidden');
-        if (storeBtn) storeBtn.className = 'text-xs px-3.5 py-2 rounded-lg bg-stone-900 text-white font-semibold';
-        if (dispatchBtn) dispatchBtn.className = 'text-xs px-3.5 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold';
-      }
-    };
 
     function utf8ToBase64(str) {
       const bytes = new TextEncoder().encode(str);
@@ -419,6 +444,7 @@
 
     async function loadAllData() {
       syncTokenUi();
+      selectBranch(activeBranch);
       document.getElementById('adminProducts').innerHTML = '<p class="text-xs text-stone-500 py-2">Loading store &amp; dispatch data...</p>';
 
       const prodRes = await readJsonFile(PRODUCTS_PATH, []);
@@ -449,7 +475,7 @@
       renderProducts();
     }
 
-    // ORDERS & DISPATCH MANAGER
+    // DISPATCH BRANCH
     function renderOrders() {
       const listEl = document.getElementById('ordersList');
       const badgeEl = document.getElementById('orderCountBadge');
@@ -494,7 +520,7 @@
       const btn = document.getElementById('addOrderBtn');
       const msg = document.getElementById('orderMsg');
       btn.disabled = true;
-      btn.textContent = 'Saving Order & Dispatch...';
+      btn.textContent = 'Saving Dispatch Order...';
       msg.classList.add('hidden');
 
       try {
@@ -536,7 +562,7 @@
         msg.className = 'sm:col-span-3 text-xs font-semibold text-red-600 block';
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Save Order & Dispatch to GitHub (`data/orders.json`)';
+        btn.textContent = 'Save Dispatch Order to GitHub (`data/orders.json`)';
       }
     });
 
@@ -568,7 +594,7 @@
       }
     };
 
-    // CONFIG & BANNERS
+    // STORE ADMIN BRANCH — CONFIG & BANNERS
     function renderConfig() {
       const settings = Array.isArray(configCache.store_settings) ? configCache.store_settings : [];
       const mainB = settings.find(s => s.id === 'main') || {};
@@ -1029,7 +1055,7 @@
         errEl.classList.remove('hidden');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Sign In to Store & Dispatch';
+        btn.textContent = 'Login to Portal →';
       }
     });
 
