@@ -11,7 +11,7 @@
   <!-- LOGIN SCREEN -->
   <div id="loginBox" class="max-w-md mx-auto mt-14 bg-white p-8 rounded-2xl shadow-lg border border-stone-200">
     <h1 class="text-2xl font-bold mb-1">Sekiflex Store Manager</h1>
-    <p class="text-sm text-stone-500 mb-6">Sign in with your GitHub Store Token to manage products and prices</p>
+    <p class="text-sm text-stone-500 mb-6">Sign in with your GitHub Store Token to manage products, settings, and vendors</p>
 
     <form id="loginForm" class="space-y-4">
       <div>
@@ -30,20 +30,91 @@
     <div class="flex flex-wrap justify-between items-center gap-3 bg-white p-5 rounded-2xl shadow-sm border">
       <div>
         <h1 class="text-xl font-bold">Sekiflex Store Manager</h1>
-        <p class="text-xs text-stone-500">Connected directly to GitHub (`data/products.json`) • Zero database limits</p>
+        <p class="text-xs text-stone-500">100% GitHub-powered • Zero Supabase quota or downtime</p>
       </div>
       <div class="flex items-center gap-2">
-        <button id="reloadBtn" type="button" class="text-xs px-3 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Refresh List</button>
+        <button id="reloadAllBtn" type="button" class="text-xs px-3 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Refresh Data</button>
         <button id="logoutBtn" type="button" class="text-xs px-3 py-2 rounded-lg border hover:bg-stone-50">Sign Out</button>
       </div>
+    </div>
+
+    <!-- FREE SHIPPING & BANNERS -->
+    <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+        <div>
+          <h2 class="font-bold text-lg">🚚 Free Shipping & Promo Banners</h2>
+          <p class="text-xs text-stone-500">Control store-wide free shipping and top/secondary banners</p>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-bold bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl cursor-pointer">
+          <input id="freeShippingToggle" type="checkbox" />
+          <span>Free Shipping Active Store-Wide</span>
+        </label>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="border rounded-xl p-4 bg-stone-50 space-y-2">
+          <p class="font-bold text-xs uppercase tracking-wide text-stone-700">Main Top Banner</p>
+          <input id="mainBannerText" placeholder="Banner announcement text" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+          <input id="mainBannerImg" placeholder="Banner image URL" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+          <label class="flex items-center gap-1.5 text-xs"><input id="mainBannerActive" type="checkbox" /> Active</label>
+        </div>
+
+        <div class="border rounded-xl p-4 bg-stone-50 space-y-2">
+          <p class="font-bold text-xs uppercase tracking-wide text-stone-700">Secondary Banner</p>
+          <input id="secondBannerText" placeholder="Secondary banner text" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+          <input id="secondBannerImg" placeholder="Secondary banner image URL" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+          <label class="flex items-center gap-1.5 text-xs"><input id="secondBannerActive" type="checkbox" /> Active</label>
+        </div>
+      </div>
+
+      <button id="saveConfigBtn" type="button" class="bg-stone-900 text-white px-5 py-2.5 rounded-lg text-xs font-semibold hover:bg-stone-800">
+        Save Shipping & Banners
+      </button>
+      <p id="configMsg" class="text-xs font-semibold hidden"></p>
+    </div>
+
+    <!-- CATEGORIES & SHIPPING ZONES -->
+    <div class="grid md:grid-cols-2 gap-6">
+      <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
+        <h2 class="font-bold text-lg">🗂️ Store Categories</h2>
+        <div class="flex gap-2">
+          <input id="newCatName" placeholder="New category name" class="flex-1 border rounded-lg px-3 py-2 text-xs" />
+          <button id="addCatBtn" type="button" class="bg-stone-900 text-white px-4 py-2 rounded-lg text-xs font-semibold">Add</button>
+        </div>
+        <div id="categoriesList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      </div>
+
+      <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
+        <h2 class="font-bold text-lg">📦 Shipping Zones (NGN)</h2>
+        <div id="zonesList" class="space-y-2 max-h-72 overflow-y-auto"></div>
+      </div>
+    </div>
+
+    <!-- SELLERS HUB VENDORS -->
+    <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-bold text-lg">🏪 Sellers Hub Vendors</h2>
+          <p class="text-xs text-stone-500">Add or approve marketplace vendors stored in `data/vendors.json`</p>
+        </div>
+      </div>
+      <form id="vendorForm" class="grid sm:grid-cols-3 gap-3">
+        <input id="vShopName" required placeholder="Shop / Business Name" class="border rounded-lg px-3 py-2 text-xs" />
+        <input id="vOwner" required placeholder="Vendor Name" class="border rounded-lg px-3 py-2 text-xs" />
+        <input id="vPhone" required placeholder="Phone / WhatsApp (e.g. 080...)" class="border rounded-lg px-3 py-2 text-xs" />
+        <input id="vState" placeholder="State (e.g. Akwa Ibom)" class="border rounded-lg px-3 py-2 text-xs" />
+        <input id="vEmail" placeholder="Email (optional)" class="border rounded-lg px-3 py-2 text-xs" />
+        <button type="submit" class="bg-stone-900 text-white px-4 py-2 rounded-lg text-xs font-semibold hover:bg-stone-800">Add Vendor</button>
+      </form>
+      <div id="vendorsList" class="space-y-2"></div>
     </div>
 
     <!-- ADD NEW PRODUCT -->
     <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
       <h2 class="font-bold text-lg">➕ Add New Product</h2>
       <form id="prodForm" class="grid sm:grid-cols-2 gap-4">
-        <input id="pName" required placeholder="Product Name (e.g. Royal Silk Kaftan)" class="border rounded-lg px-3 py-2 text-sm" />
-        <input id="pPrice" type="number" required placeholder="Selling Price in NGN (e.g. 25000)" class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="pName" required placeholder="Product Name" class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="pPrice" type="number" required placeholder="Selling Price in NGN" class="border rounded-lg px-3 py-2 text-sm" />
         <input id="pComparePrice" type="number" placeholder="Original Price Before Discount (optional)" class="border rounded-lg px-3 py-2 text-sm" />
         <input id="pStock" type="number" required value="10" placeholder="Stock Quantity" class="border rounded-lg px-3 py-2 text-sm" />
 
@@ -73,7 +144,7 @@
     <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="font-bold text-lg">🛍️ Live Store Products <span id="prodCountBadge" class="text-xs font-normal text-stone-500">(0)</span></h2>
-        <input id="searchInput" type="search" placeholder="Search by product name or number..." class="border rounded-lg px-3 py-1.5 text-xs w-full sm:w-64" />
+        <input id="searchInput" type="search" placeholder="Search products..." class="border rounded-lg px-3 py-1.5 text-xs w-full sm:w-64" />
       </div>
       <div id="adminProducts" class="space-y-3"></div>
     </div>
@@ -145,11 +216,17 @@
     const GH_REPO = 'sekiflex-collections';
     const GH_BRANCH = 'main';
     const PRODUCTS_PATH = 'data/products.json';
+    const CONFIG_PATH = 'data/store-config.json';
+    const VENDORS_PATH = 'data/vendors.json';
     const TOKEN_STORAGE_KEY = 'sekiflex_gh_pat_v1';
 
     let ghToken = localStorage.getItem(TOKEN_STORAGE_KEY) || '';
     let productsCache = [];
-    let productsFileSha = '';
+    let productsSha = '';
+    let configCache = { shipping_zones: [], store_settings: [], categories: [] };
+    let configSha = '';
+    let vendorsCache = [];
+    let vendorsSha = '';
 
     function utf8ToBase64(str) {
       const bytes = new TextEncoder().encode(str);
@@ -184,30 +261,28 @@
       return res.json();
     }
 
-    async function loadProductsFromGitHub() {
-      const container = document.getElementById('adminProducts');
-      container.innerHTML = '<p class="text-xs text-stone-500 py-2">Loading products from GitHub...</p>';
-
-      const fileData = await ghFetch(`contents/${PRODUCTS_PATH}?ref=${GH_BRANCH}&t=${Date.now()}`);
-      productsFileSha = fileData.sha;
-      const decoded = base64ToUtf8(fileData.content);
-      const parsed = JSON.parse(decoded);
-      productsCache = Array.isArray(parsed) ? parsed : [];
-      renderProducts();
+    async function readJsonFile(path, fallback) {
+      const data = await ghFetch(`contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`);
+      let parsed = fallback;
+      try {
+        parsed = JSON.parse(base64ToUtf8(data.content));
+      } catch {
+        parsed = fallback;
+      }
+      return { data: parsed, sha: data.sha };
     }
 
-    async function saveProductsToGitHub(commitMessage) {
-      const contentB64 = utf8ToBase64(JSON.stringify(productsCache, null, 2));
-      const updated = await ghFetch(`contents/${PRODUCTS_PATH}`, {
+    async function writeJsonFile(path, sha, payload, message) {
+      const res = await ghFetch(`contents/${path}`, {
         method: 'PUT',
         body: JSON.stringify({
-          message: commitMessage,
-          content: contentB64,
-          sha: productsFileSha,
+          message,
+          content: utf8ToBase64(JSON.stringify(payload, null, 2)),
+          sha,
           branch: GH_BRANCH
         })
       });
-      productsFileSha = updated.content.sha;
+      return res.content.sha;
     }
 
     async function uploadImageToGitHub(file, statusEl) {
@@ -240,6 +315,201 @@
       return publicUrl;
     }
 
+    async function loadAllData() {
+      document.getElementById('adminProducts').innerHTML = '<p class="text-xs text-stone-500 py-2">Loading store data from GitHub...</p>';
+
+      const prodRes = await readJsonFile(PRODUCTS_PATH, []);
+      productsCache = Array.isArray(prodRes.data) ? prodRes.data : [];
+      productsSha = prodRes.sha;
+
+      const cfgRes = await readJsonFile(CONFIG_PATH, { shipping_zones: [], store_settings: [], categories: [] });
+      configCache = cfgRes.data || { shipping_zones: [], store_settings: [], categories: [] };
+      configSha = cfgRes.sha;
+
+      const venRes = await readJsonFile(VENDORS_PATH, []);
+      vendorsCache = Array.isArray(venRes.data) ? venRes.data : [];
+      vendorsSha = venRes.sha;
+
+      renderConfig();
+      renderCategories();
+      renderZones();
+      renderVendors();
+      renderProducts();
+    }
+
+    // CONFIG & BANNERS
+    function renderConfig() {
+      const settings = Array.isArray(configCache.store_settings) ? configCache.store_settings : [];
+      const mainB = settings.find(s => s.id === 'main') || {};
+      const secB = settings.find(s => s.id === 'second') || {};
+      const freeS = settings.find(s => s.id === 'free_shipping') || {};
+
+      document.getElementById('freeShippingToggle').checked =
+        Boolean(freeS.banner_active) && String(freeS.banner_text || '').includes('FREE_SHIPPING_ON');
+
+      document.getElementById('mainBannerText').value = mainB.banner_text || '';
+      document.getElementById('mainBannerImg').value = mainB.banner_image_url || '';
+      document.getElementById('mainBannerActive').checked = mainB.banner_active !== false;
+
+      document.getElementById('secondBannerText').value = secB.banner_text || '';
+      document.getElementById('secondBannerImg').value = secB.banner_image_url || '';
+      document.getElementById('secondBannerActive').checked = secB.banner_active !== false;
+    }
+
+    document.getElementById('saveConfigBtn').addEventListener('click', async () => {
+      const msg = document.getElementById('configMsg');
+      msg.classList.add('hidden');
+      try {
+        const freeOn = document.getElementById('freeShippingToggle').checked;
+        configCache.store_settings = [
+          {
+            id: 'main',
+            banner_active: document.getElementById('mainBannerActive').checked,
+            banner_text: document.getElementById('mainBannerText').value.trim(),
+            banner_color: 'gold',
+            banner_image_url: document.getElementById('mainBannerImg').value.trim(),
+            hero_video_url: '',
+            hero_video_active: false
+          },
+          {
+            id: 'second',
+            banner_active: document.getElementById('secondBannerActive').checked,
+            banner_text: document.getElementById('secondBannerText').value.trim(),
+            banner_color: 'dark',
+            banner_image_url: document.getElementById('secondBannerImg').value.trim(),
+            hero_video_url: '',
+            hero_video_active: false
+          },
+          {
+            id: 'free_shipping',
+            banner_active: freeOn,
+            banner_text: freeOn ? 'FREE_SHIPPING_ON' : 'FREE_SHIPPING_OFF',
+            banner_color: 'gold',
+            banner_image_url: '',
+            hero_video_url: '',
+            hero_video_active: false
+          }
+        ];
+        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Update store settings and banners');
+        msg.textContent = 'Saved! Updates go live on your site in ~20 seconds.';
+        msg.className = 'text-xs font-semibold text-emerald-700 block';
+      } catch (err) {
+        msg.textContent = 'Error: ' + err.message;
+        msg.className = 'text-xs font-semibold text-red-600 block';
+      }
+    });
+
+    // CATEGORIES
+    function renderCategories() {
+      const list = document.getElementById('categoriesList');
+      const cats = Array.isArray(configCache.categories) ? configCache.categories : [];
+      list.innerHTML = cats.map((c, idx) => `
+        <div class="flex items-center justify-between border rounded-lg px-3 py-2 text-xs">
+          <span class="font-medium">${c.name}</span>
+          <button type="button" onclick="removeCategory(${idx})" class="text-red-600 font-semibold">Remove</button>
+        </div>
+      `).join('') || '<p class="text-xs text-stone-400">No categories yet.</p>';
+    }
+
+    document.getElementById('addCatBtn').addEventListener('click', async () => {
+      const input = document.getElementById('newCatName');
+      const name = input.value.trim();
+      if (!name) return;
+      configCache.categories = configCache.categories || [];
+      configCache.categories.push({
+        id: crypto.randomUUID(),
+        name,
+        slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        is_active: true
+      });
+      input.value = '';
+      renderCategories();
+      configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Add category: ${name}`);
+    });
+
+    window.removeCategory = async function (idx) {
+      configCache.categories.splice(idx, 1);
+      renderCategories();
+      configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Remove category');
+    };
+
+    // SHIPPING ZONES
+    function renderZones() {
+      const list = document.getElementById('zonesList');
+      const zones = Array.isArray(configCache.shipping_zones) ? configCache.shipping_zones : [];
+      list.innerHTML = zones.map((z, idx) => {
+        const label = z.state_name ? `${z.state_name} (${z.country_code})` : z.country_name;
+        return `
+          <div class="flex items-center justify-between gap-2 border rounded-lg px-3 py-2 text-xs">
+            <span class="font-medium truncate">${label}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input id="zoneFee_${idx}" type="number" value="${z.delivery_fee_ngn ?? 0}" class="w-24 border rounded px-2 py-1 text-xs" />
+              <button type="button" onclick="saveZoneFee(${idx})" class="px-2.5 py-1 rounded bg-stone-900 text-white font-semibold">Save</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<p class="text-xs text-stone-400">No shipping zones found.</p>';
+    }
+
+    window.saveZoneFee = async function (idx) {
+      const fee = Number(document.getElementById(`zoneFee_${idx}`).value || 0);
+      configCache.shipping_zones[idx].delivery_fee_ngn = fee;
+      configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Update shipping zone fee: ${configCache.shipping_zones[idx].state_name || configCache.shipping_zones[idx].country_name}`);
+      alert('Shipping fee saved!');
+    };
+
+    // SELLERS HUB VENDORS
+    function renderVendors() {
+      const list = document.getElementById('vendorsList');
+      list.innerHTML = vendorsCache.map((v, idx) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 border rounded-xl p-3 text-xs bg-stone-50">
+          <div>
+            <p class="font-bold text-sm">${v.shop_name} <span class="text-xs font-normal text-stone-500">(${v.owner_name} • ${v.phone})</span></p>
+            <p class="text-stone-500">${v.state || 'Nigeria'} • Status: <strong class="${v.status === 'approved' ? 'text-emerald-700' : 'text-amber-700'}">${v.status || 'pending'}</strong></p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="toggleVendorStatus(${idx})" class="px-3 py-1.5 rounded-lg border bg-white font-semibold">
+              ${v.status === 'approved' ? 'Set Pending' : 'Approve'}
+            </button>
+            <button type="button" onclick="deleteVendor(${idx})" class="px-3 py-1.5 rounded-lg bg-red-600 text-white font-semibold">Delete</button>
+          </div>
+        </div>
+      `).join('') || '<p class="text-xs text-stone-400">No vendors added yet.</p>';
+    }
+
+    document.getElementById('vendorForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const newVendor = {
+        id: crypto.randomUUID(),
+        shop_name: document.getElementById('vShopName').value.trim(),
+        owner_name: document.getElementById('vOwner').value.trim(),
+        phone: document.getElementById('vPhone').value.trim(),
+        state: document.getElementById('vState').value.trim(),
+        email: document.getElementById('vEmail').value.trim(),
+        status: 'approved',
+        created_at: new Date().toISOString()
+      };
+      vendorsCache.unshift(newVendor);
+      e.target.reset();
+      renderVendors();
+      vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, `Add vendor: ${newVendor.shop_name}`);
+    });
+
+    window.toggleVendorStatus = async function (idx) {
+      vendorsCache[idx].status = vendorsCache[idx].status === 'approved' ? 'pending' : 'approved';
+      renderVendors();
+      vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, `Update vendor status: ${vendorsCache[idx].shop_name}`);
+    };
+
+    window.deleteVendor = async function (idx) {
+      const name = vendorsCache[idx].shop_name;
+      if (!confirm(`Remove vendor "${name}"?`)) return;
+      vendorsCache.splice(idx, 1);
+      renderVendors();
+      vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, `Delete vendor: ${name}`);
+    };
+
+    // PRODUCTS
     function getProductPicture(p) {
       if (Array.isArray(p.images) && p.images.length && p.images[0]) return p.images[0];
       return 'https://sekiflexcollections.com/icon-512.png';
@@ -288,42 +558,6 @@
       }).join('');
     }
 
-    // AUTH FLOW
-    document.getElementById('loginForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const errEl = document.getElementById('loginErr');
-      const btn = document.getElementById('loginBtn');
-      errEl.classList.add('hidden');
-      btn.disabled = true;
-      btn.textContent = 'Connecting to GitHub...';
-
-      try {
-        ghToken = document.getElementById('ghTokenInput').value.trim();
-        await loadProductsFromGitHub();
-        localStorage.setItem(TOKEN_STORAGE_KEY, ghToken);
-        document.getElementById('loginBox').classList.add('hidden');
-        document.getElementById('dashBox').classList.remove('hidden');
-      } catch (err) {
-        ghToken = '';
-        localStorage.removeItem(TOKEN_STORAGE_KEY);
-        errEl.textContent = 'Sign-in failed: ' + err.message;
-        errEl.classList.remove('hidden');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Sign In to Store Manager';
-      }
-    });
-
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-      ghToken = '';
-      location.reload();
-    });
-
-    document.getElementById('reloadBtn').addEventListener('click', loadProductsFromGitHub);
-    document.getElementById('searchInput').addEventListener('input', renderProducts);
-
-    // IMAGE UPLOADS
     document.getElementById('pImgFile').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -350,7 +584,6 @@
       }
     });
 
-    // ADD PRODUCT
     document.getElementById('prodForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('addProdBtn');
@@ -385,7 +618,7 @@
         };
 
         productsCache.unshift(newItem);
-        await saveProductsToGitHub(`Add product: ${name}`);
+        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Add product: ${name}`);
         e.target.reset();
         document.getElementById('pUploadStatus').classList.add('hidden');
         renderProducts();
@@ -400,7 +633,6 @@
       }
     });
 
-    // EDIT MODAL
     window.openEditProdModal = function (id) {
       const p = productsCache.find(item => String(item.id) === String(id));
       if (!p) return;
@@ -457,7 +689,7 @@
           is_active: document.getElementById('editProdActive').checked
         };
 
-        await saveProductsToGitHub(`Update product: ${productsCache[idx].name}`);
+        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Update product: ${productsCache[idx].name}`);
         renderProducts();
         closeEditProdModal();
       } catch (err) {
@@ -474,7 +706,7 @@
       if (idx === -1) return;
       productsCache[idx].is_active = !(productsCache[idx].is_active !== false);
       renderProducts();
-      await saveProductsToGitHub(`Toggle visibility: ${productsCache[idx].name}`);
+      productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Toggle visibility: ${productsCache[idx].name}`);
     };
 
     window.deleteProduct = async function (id) {
@@ -484,14 +716,48 @@
       if (!confirm(`Delete "${name}" permanently?`)) return;
       productsCache.splice(idx, 1);
       renderProducts();
-      await saveProductsToGitHub(`Delete product: ${name}`);
+      productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Delete product: ${name}`);
     };
 
-    // AUTO-RESTORE SESSION
+    // LOGIN & SESSION
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('loginErr');
+      const btn = document.getElementById('loginBtn');
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Connecting...';
+
+      try {
+        ghToken = document.getElementById('ghTokenInput').value.trim();
+        await loadAllData();
+        localStorage.setItem(TOKEN_STORAGE_KEY, ghToken);
+        document.getElementById('loginBox').classList.add('hidden');
+        document.getElementById('dashBox').classList.remove('hidden');
+      } catch (err) {
+        ghToken = '';
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        errEl.textContent = 'Sign-in failed: ' + err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In to Store Manager';
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      ghToken = '';
+      location.reload();
+    });
+
+    document.getElementById('reloadAllBtn').addEventListener('click', loadAllData);
+    document.getElementById('searchInput').addEventListener('input', renderProducts);
+
     (async () => {
       if (!ghToken) return;
       try {
-        await loadProductsFromGitHub();
+        await loadAllData();
         document.getElementById('loginBox').classList.add('hidden');
         document.getElementById('dashBox').classList.remove('hidden');
       } catch {
