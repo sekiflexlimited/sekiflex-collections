@@ -12,28 +12,21 @@
   <link rel="stylesheet" href="styles.css">
 
   <style>
-    .subpage-main .back-link {
-      display: flex;
-      width: fit-content;
+    .tiny-top-back {
+      display: inline-flex;
       align-items: center;
-      justify-content: center;
-      margin: 24px 0 0 auto;
-      padding: 14px 22px;
-      background: linear-gradient(135deg, #f5c451, #d99a20);
-      color: #17191d;
-      border: 1px solid #d99a20;
-      border-radius: 30px;
-      font-size: 13px;
-      font-weight: 800;
-      text-decoration: none;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-      transition: all 0.25s ease;
-    }
-    .subpage-main .back-link:hover {
-      background: #17191d;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
       color: #f5c451;
-      border-color: #17191d;
-      transform: translateY(-2px);
+      text-decoration: none;
+      margin-bottom: 14px;
+      opacity: 0.9;
+      transition: opacity 0.2s ease;
+    }
+    .tiny-top-back:hover {
+      opacity: 1;
+      text-decoration: underline;
     }
     .order-card {
       margin-top: 20px;
@@ -103,6 +96,25 @@
       transform: translateY(-1px);
       opacity: 0.95;
     }
+    .site-footer {
+      margin-top: 32px;
+      padding: 20px 16px;
+      text-align: center;
+      border-top: 1px solid rgba(245, 196, 81, 0.14);
+      color: #a1a1aa;
+      font-size: 12px;
+    }
+    .site-footer p {
+      margin: 0 0 4px;
+      letter-spacing: 0.04em;
+    }
+    .site-footer strong {
+      color: #f5c451;
+    }
+    .site-footer small {
+      font-size: 11px;
+      opacity: 0.75;
+    }
   </style>
 </head>
 
@@ -123,6 +135,8 @@
   </header>
 
   <main class="subpage-main">
+
+    <a class="tiny-top-back" href="index.html">← Back to Sekiflex Collections</a>
 
     <p class="eyebrow">SEKIFLEX COLLECTIONS · ORDER SERVICES</p>
 
@@ -170,40 +184,11 @@
 
     </form>
 
-    <div class="tracking-help">
-      <span class="help-icon">i</span>
-      <div>
-        <p>
-          <strong>Need live dispatch updates or don't have your SC number?</strong><br>
-          Tap below to chat directly with Sekiflex Collections Support on WhatsApp.
-        </p>
-        <a
-          id="trackWhatsappBtn"
-          class="wa-support-btn"
-          href="https://wa.me/2349069037617?text=Hello%20Sekiflex%20Collections%2C%20I%20need%20help%20with%20my%20order."
-          target="_blank"
-          rel="noopener"
-        >
-          💬 Contact Support on WhatsApp
-        </a>
-      </div>
-    </div>
-
-    <a class="back-link" href="index.html">
-      ← Back to Sekiflex Collections
-    </a>
-
-    <p class="small-note center-note">
-      Your order details are protected. Both your SC tracking reference and phone verification are required.
-    </p>
-
   </main>
 
   <footer class="site-footer">
     <p>Powered by <strong>SEKIFLEX LIMITED</strong></p>
-    <small>
-      © <span id="year"></span> Sekiflex Limited. All rights reserved.
-    </small>
+    <small>© <span id="year"></span> Sekiflex Limited. All rights reserved.</small>
   </footer>
 
   <script src="./data/store-client.js"></script>
@@ -211,27 +196,12 @@
     document.getElementById('year').textContent = new Date().getFullYear();
 
     const trackNumInput = document.getElementById('tracking-number');
-    const trackWaBtn = document.getElementById('trackWhatsappBtn');
-
-    function syncTrackWhatsAppLink(codeOverride) {
-      if (!trackWaBtn) return;
-      const code = (codeOverride || (trackNumInput ? trackNumInput.value : '') || '').trim().toUpperCase();
-      const message = code
-        ? `Hello Sekiflex Collections, I need a live status update on my order (${code}).`
-        : 'Hello Sekiflex Collections, I need help tracking my order.';
-      trackWaBtn.href = `https://wa.me/2349069037617?text=${encodeURIComponent(message)}`;
-    }
-
-    if (trackNumInput) {
-      trackNumInput.addEventListener('input', () => syncTrackWhatsAppLink());
-    }
 
     const urlParams = new URLSearchParams(window.location.search);
     const prefillCode = urlParams.get('tracking');
-    if (prefillCode) {
+    if (prefillCode && trackNumInput) {
       trackNumInput.value = prefillCode.trim().toUpperCase();
     }
-    syncTrackWhatsAppLink();
 
     function getStatusClass(text) {
       const val = String(text || '').toLowerCase();
@@ -263,7 +233,6 @@
       const resEl = document.getElementById('tracking-result');
       const btn = document.getElementById('trackSubmitBtn');
 
-      syncTrackWhatsAppLink(rawCode);
       msgEl.textContent = '';
       resEl.innerHTML = '';
 
