@@ -3,36 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sekiflex Store Manager</title>
+  <title>Sekiflex Store Manager &amp; Dispatch</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-stone-100 text-stone-900 min-h-screen">
 
-  <!-- LOGIN SCREEN -->
+  <!-- PASSWORD LOGIN SCREEN -->
   <div id="loginBox" class="max-w-md mx-auto mt-14 bg-white p-8 rounded-2xl shadow-lg border border-stone-200">
-    <h1 class="text-2xl font-bold mb-1">Sekiflex Store Manager</h1>
-    <p class="text-sm text-stone-500 mb-6">Sign in with your GitHub Store Token to manage products, orders, settings, and vendors</p>
+    <h1 class="text-2xl font-bold mb-1">Sekiflex Store &amp; Dispatch</h1>
+    <p class="text-sm text-stone-500 mb-6">Sign in with your admin password to manage products, orders, dispatch, settings, and vendors</p>
 
     <form id="loginForm" class="space-y-4">
       <div>
-        <label class="block text-xs font-semibold text-stone-600 mb-1">GitHub Store Token</label>
-        <input id="ghTokenInput" type="password" required placeholder="github_pat_..." class="w-full border rounded-lg px-3 py-2.5 text-sm" />
+        <label class="block text-xs font-semibold text-stone-600 mb-1">Admin Password</label>
+        <input id="adminPassInput" type="password" required placeholder="Enter admin password" class="w-full border rounded-lg px-3 py-2.5 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-stone-600 mb-1">GitHub Store Token (optional for saving to GitHub)</label>
+        <input id="ghTokenInput" type="password" placeholder="github_pat_..." class="w-full border rounded-lg px-3 py-2.5 text-sm" />
       </div>
       <button id="loginBtn" type="submit" class="w-full bg-stone-900 text-white py-2.5 rounded-lg font-semibold hover:bg-stone-800">
-        Sign In to Store Manager
+        Sign In to Store &amp; Dispatch
       </button>
       <p id="loginErr" class="text-red-600 text-xs hidden"></p>
     </form>
   </div>
 
-  <!-- DASHBOARD -->
+  <!-- UNIFIED DASHBOARD -->
   <div id="dashBox" class="hidden max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
     <div class="flex flex-wrap justify-between items-center gap-3 bg-white p-5 rounded-2xl shadow-sm border">
       <div>
-        <h1 class="text-xl font-bold">Sekiflex Store Manager</h1>
-        <p class="text-xs text-stone-500">100% GitHub-powered • Zero Supabase quota or downtime</p>
+        <h1 class="text-xl font-bold">Sekiflex Store Manager &amp; Dispatch</h1>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="tabStoreBtn" type="button" onclick="switchWorkspaceTab('store')" class="text-xs px-3.5 py-2 rounded-lg bg-stone-900 text-white font-semibold">Store Admin</button>
+        <button id="tabDispatchBtn" type="button" onclick="switchWorkspaceTab('dispatch')" class="text-xs px-3.5 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Dispatch Hub</button>
         <a href="index.html" class="text-xs px-3 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Storefront</a>
         <a href="track.html" class="text-xs px-3 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Track Page</a>
         <button id="reloadAllBtn" type="button" class="text-xs px-3 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Refresh Data</button>
@@ -40,12 +45,22 @@
       </div>
     </div>
 
-    <!-- ORDERS MANAGER -->
-    <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+    <!-- GITHUB TOKEN BAR -->
+    <div class="bg-white px-5 py-3.5 rounded-2xl shadow-sm border flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+        <span class="font-semibold text-stone-600 shrink-0">GitHub Token:</span>
+        <input id="quickGhTokenInput" type="password" placeholder="Paste github_pat_... to save changes" class="flex-1 border rounded-lg px-2.5 py-1.5 text-xs bg-stone-50" />
+        <button id="saveQuickTokenBtn" type="button" class="px-3 py-1.5 rounded-lg bg-stone-900 text-white font-semibold shrink-0">Save Token</button>
+      </div>
+      <span id="tokenStatusText" class="text-[11px] text-stone-500">Token not set</span>
+    </div>
+
+    <!-- ORDERS & DISPATCH MANAGER (JOINED) -->
+    <div id="dispatchSection" class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
         <div>
-          <h2 class="font-bold text-lg">📦 Orders &amp; Tracking Manager <span id="orderCountBadge" class="text-xs font-normal text-stone-500">(0)</span></h2>
-          <p class="text-xs text-stone-500">Log customer orders and update live tracking statuses in `data/orders.json`</p>
+          <h2 class="font-bold text-lg">📦 Orders, Dispatch &amp; Tracking Manager <span id="orderCountBadge" class="text-xs font-normal text-stone-500">(0)</span></h2>
+          <p class="text-xs text-stone-500">Log customer orders, assign dispatch details, and update live tracking statuses in `data/orders.json`</p>
         </div>
         <input id="orderSearchInput" type="search" placeholder="Search SC tracking code or name..." class="border rounded-lg px-3 py-1.5 text-xs w-full sm:w-64" />
       </div>
@@ -65,8 +80,10 @@
           <option value="Delivered">Delivered</option>
           <option value="Cancelled">Cancelled</option>
         </select>
+        <input id="oCourier" placeholder="Dispatch Rider / Courier (default: Sekiflex Dispatch)" class="border rounded-lg px-3 py-2 text-xs bg-white" />
+        <input id="oEta" placeholder="Estimated Delivery (default: 1-3 business days)" class="sm:col-span-2 border rounded-lg px-3 py-2 text-xs bg-white" />
         <button type="submit" id="addOrderBtn" class="sm:col-span-3 bg-stone-900 text-white py-2.5 rounded-lg text-xs font-semibold hover:bg-stone-800">
-          Save Order to GitHub (`data/orders.json`)
+          Save Order &amp; Dispatch to GitHub (`data/orders.json`)
         </button>
         <p id="orderMsg" class="sm:col-span-3 text-xs font-semibold hidden"></p>
       </form>
@@ -74,113 +91,116 @@
       <div id="ordersList" class="space-y-3"></div>
     </div>
 
-    <!-- FREE SHIPPING & BANNERS -->
-    <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-        <div>
-          <h2 class="font-bold text-lg">🚚 Free Shipping &amp; Promo Banners</h2>
-          <p class="text-xs text-stone-500">Control store-wide free shipping and top/secondary banners</p>
-        </div>
-        <label class="flex items-center gap-2 text-xs font-bold bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl cursor-pointer">
-          <input id="freeShippingToggle" type="checkbox" />
-          <span>Free Shipping Active Store-Wide</span>
-        </label>
-      </div>
-
-      <div class="grid sm:grid-cols-2 gap-4">
-        <div class="border rounded-xl p-4 bg-stone-50 space-y-2">
-          <p class="font-bold text-xs uppercase tracking-wide text-stone-700">Main Top Banner</p>
-          <input id="mainBannerText" placeholder="Banner announcement text" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
-          <input id="mainBannerImg" placeholder="Banner image URL" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
-          <label class="flex items-center gap-1.5 text-xs"><input id="mainBannerActive" type="checkbox" /> Active</label>
+    <!-- STORE ADMIN SECTIONS -->
+    <div id="storeAdminSections" class="space-y-6">
+      <!-- FREE SHIPPING & BANNERS -->
+      <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+          <div>
+            <h2 class="font-bold text-lg">🚚 Free Shipping &amp; Promo Banners</h2>
+            <p class="text-xs text-stone-500">Control store-wide free shipping and top/secondary banners</p>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-bold bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl cursor-pointer">
+            <input id="freeShippingToggle" type="checkbox" />
+            <span>Free Shipping Active Store-Wide</span>
+          </label>
         </div>
 
-        <div class="border rounded-xl p-4 bg-stone-50 space-y-2">
-          <p class="font-bold text-xs uppercase tracking-wide text-stone-700">Secondary Banner</p>
-          <input id="secondBannerText" placeholder="Secondary banner text" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
-          <input id="secondBannerImg" placeholder="Secondary banner image URL" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
-          <label class="flex items-center gap-1.5 text-xs"><input id="secondBannerActive" type="checkbox" /> Active</label>
-        </div>
-      </div>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="border rounded-xl p-4 bg-stone-50 space-y-2">
+            <p class="font-bold text-xs uppercase tracking-wide text-stone-700">Main Top Banner</p>
+            <input id="mainBannerText" placeholder="Banner announcement text" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+            <input id="mainBannerImg" placeholder="Banner image URL" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+            <label class="flex items-center gap-1.5 text-xs"><input id="mainBannerActive" type="checkbox" /> Active</label>
+          </div>
 
-      <button id="saveConfigBtn" type="button" class="bg-stone-900 text-white px-5 py-2.5 rounded-lg text-xs font-semibold hover:bg-stone-800">
-        Save Shipping &amp; Banners
-      </button>
-      <p id="configMsg" class="text-xs font-semibold hidden"></p>
-    </div>
-
-    <!-- CATEGORIES & SHIPPING ZONES -->
-    <div class="grid md:grid-cols-2 gap-6">
-      <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-        <h2 class="font-bold text-lg">🗂️ Store Categories</h2>
-        <div class="flex gap-2">
-          <input id="newCatName" placeholder="New category name" class="flex-1 border rounded-lg px-3 py-2 text-xs" />
-          <button id="addCatBtn" type="button" class="bg-stone-900 text-white px-4 py-2 rounded-lg text-xs font-semibold">Add</button>
-        </div>
-        <div id="categoriesList" class="space-y-2 max-h-60 overflow-y-auto"></div>
-      </div>
-
-      <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-        <h2 class="font-bold text-lg">📦 Shipping Zones (NGN)</h2>
-        <div id="zonesList" class="space-y-2 max-h-72 overflow-y-auto"></div>
-      </div>
-    </div>
-
-    <!-- SELLERS HUB VENDORS -->
-    <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
-      <div>
-        <h2 class="font-bold text-lg">🏪 Sellers Hub Vendors</h2>
-        <p class="text-xs text-stone-500">Add or approve marketplace vendors stored in `data/vendors.json`</p>
-      </div>
-      <form id="vendorForm" class="grid sm:grid-cols-3 gap-3">
-        <input id="vShopName" required placeholder="Shop / Business Name" class="border rounded-lg px-3 py-2 text-xs" />
-        <input id="vOwner" required placeholder="Vendor Name" class="border rounded-lg px-3 py-2 text-xs" />
-        <input id="vPhone" required placeholder="Phone / WhatsApp (e.g. 080...)" class="border rounded-lg px-3 py-2 text-xs" />
-        <input id="vState" placeholder="State (e.g. Akwa Ibom)" class="border rounded-lg px-3 py-2 text-xs" />
-        <input id="vEmail" placeholder="Email (optional)" class="border rounded-lg px-3 py-2 text-xs" />
-        <button type="submit" class="bg-stone-900 text-white px-4 py-2 rounded-lg text-xs font-semibold hover:bg-stone-800">Add Vendor</button>
-      </form>
-      <div id="vendorsList" class="space-y-2"></div>
-    </div>
-
-    <!-- ADD NEW PRODUCT -->
-    <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
-      <h2 class="font-bold text-lg">➕ Add New Product</h2>
-      <form id="prodForm" class="grid sm:grid-cols-2 gap-4">
-        <input id="pName" required placeholder="Product Name" class="border rounded-lg px-3 py-2 text-sm" />
-        <input id="pPrice" type="number" required placeholder="Selling Price in NGN" class="border rounded-lg px-3 py-2 text-sm" />
-        <input id="pComparePrice" type="number" placeholder="Original Price Before Discount (optional)" class="border rounded-lg px-3 py-2 text-sm" />
-        <input id="pStock" type="number" required value="10" placeholder="Stock Quantity" class="border rounded-lg px-3 py-2 text-sm" />
-
-        <div class="sm:col-span-2 border rounded-xl p-4 bg-stone-50 space-y-2">
-          <label class="block text-xs font-bold text-stone-700">Product Picture (Upload from Gallery)</label>
-          <input id="pImgFile" type="file" accept="image/*" class="text-xs block w-full" />
-          <input id="pImgUrl" placeholder="Or paste image URL (auto-filled after upload)" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
-          <p id="pUploadStatus" class="text-xs text-stone-500 hidden"></p>
+          <div class="border rounded-xl p-4 bg-stone-50 space-y-2">
+            <p class="font-bold text-xs uppercase tracking-wide text-stone-700">Secondary Banner</p>
+            <input id="secondBannerText" placeholder="Secondary banner text" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+            <input id="secondBannerImg" placeholder="Secondary banner image URL" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+            <label class="flex items-center gap-1.5 text-xs"><input id="secondBannerActive" type="checkbox" /> Active</label>
+          </div>
         </div>
 
-        <textarea id="pDesc" rows="2" placeholder="Product Description..." class="sm:col-span-2 border rounded-lg px-3 py-2 text-sm"></textarea>
-
-        <div class="sm:col-span-2 flex flex-wrap gap-4 text-xs font-medium">
-          <label class="flex items-center gap-1.5"><input id="pFeatured" type="checkbox" /> Featured</label>
-          <label class="flex items-center gap-1.5"><input id="pNew" type="checkbox" checked /> New Arrival</label>
-          <label class="flex items-center gap-1.5"><input id="pBest" type="checkbox" /> Best Seller</label>
-        </div>
-
-        <button id="addProdBtn" type="submit" class="sm:col-span-2 bg-stone-900 text-white py-2.5 rounded-lg text-sm font-semibold hover:bg-stone-800">
-          Publish Product to Store
+        <button id="saveConfigBtn" type="button" class="bg-stone-900 text-white px-5 py-2.5 rounded-lg text-xs font-semibold hover:bg-stone-800">
+          Save Shipping &amp; Banners
         </button>
-        <p id="prodMsg" class="sm:col-span-2 text-xs font-medium hidden"></p>
-      </form>
-    </div>
-
-    <!-- LIVE STORE PRODUCTS -->
-    <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="font-bold text-lg">🛍️ Live Store Products <span id="prodCountBadge" class="text-xs font-normal text-stone-500">(0)</span></h2>
-        <input id="searchInput" type="search" placeholder="Search products..." class="border rounded-lg px-3 py-1.5 text-xs w-full sm:w-64" />
+        <p id="configMsg" class="text-xs font-semibold hidden"></p>
       </div>
-      <div id="adminProducts" class="space-y-3"></div>
+
+      <!-- CATEGORIES & SHIPPING ZONES -->
+      <div class="grid md:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
+          <h2 class="font-bold text-lg">🗂️ Store Categories</h2>
+          <div class="flex gap-2">
+            <input id="newCatName" placeholder="New category name" class="flex-1 border rounded-lg px-3 py-2 text-xs" />
+            <button id="addCatBtn" type="button" class="bg-stone-900 text-white px-4 py-2 rounded-lg text-xs font-semibold">Add</button>
+          </div>
+          <div id="categoriesList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
+          <h2 class="font-bold text-lg">📦 Shipping Zones (NGN)</h2>
+          <div id="zonesList" class="space-y-2 max-h-72 overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <!-- SELLERS HUB VENDORS -->
+      <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+        <div>
+          <h2 class="font-bold text-lg">🏪 Sellers Hub Vendors</h2>
+          <p class="text-xs text-stone-500">Add or approve marketplace vendors stored in `data/vendors.json`</p>
+        </div>
+        <form id="vendorForm" class="grid sm:grid-cols-3 gap-3">
+          <input id="vShopName" required placeholder="Shop / Business Name" class="border rounded-lg px-3 py-2 text-xs" />
+          <input id="vOwner" required placeholder="Vendor Name" class="border rounded-lg px-3 py-2 text-xs" />
+          <input id="vPhone" required placeholder="Phone / WhatsApp (e.g. 080...)" class="border rounded-lg px-3 py-2 text-xs" />
+          <input id="vState" placeholder="State (e.g. Akwa Ibom)" class="border rounded-lg px-3 py-2 text-xs" />
+          <input id="vEmail" placeholder="Email (optional)" class="border rounded-lg px-3 py-2 text-xs" />
+          <button type="submit" class="bg-stone-900 text-white px-4 py-2 rounded-lg text-xs font-semibold hover:bg-stone-800">Add Vendor</button>
+        </form>
+        <div id="vendorsList" class="space-y-2"></div>
+      </div>
+
+      <!-- ADD NEW PRODUCT -->
+      <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+        <h2 class="font-bold text-lg">➕ Add New Product</h2>
+        <form id="prodForm" class="grid sm:grid-cols-2 gap-4">
+          <input id="pName" required placeholder="Product Name" class="border rounded-lg px-3 py-2 text-sm" />
+          <input id="pPrice" type="number" required placeholder="Selling Price in NGN" class="border rounded-lg px-3 py-2 text-sm" />
+          <input id="pComparePrice" type="number" placeholder="Original Price Before Discount (optional)" class="border rounded-lg px-3 py-2 text-sm" />
+          <input id="pStock" type="number" required value="10" placeholder="Stock Quantity" class="border rounded-lg px-3 py-2 text-sm" />
+
+          <div class="sm:col-span-2 border rounded-xl p-4 bg-stone-50 space-y-2">
+            <label class="block text-xs font-bold text-stone-700">Product Picture (Upload from Gallery)</label>
+            <input id="pImgFile" type="file" accept="image/*" class="text-xs block w-full" />
+            <input id="pImgUrl" placeholder="Or paste image URL (auto-filled after upload)" class="w-full border rounded-lg px-3 py-2 text-xs bg-white" />
+            <p id="pUploadStatus" class="text-xs text-stone-500 hidden"></p>
+          </div>
+
+          <textarea id="pDesc" rows="2" placeholder="Product Description..." class="sm:col-span-2 border rounded-lg px-3 py-2 text-sm"></textarea>
+
+          <div class="sm:col-span-2 flex flex-wrap gap-4 text-xs font-medium">
+            <label class="flex items-center gap-1.5"><input id="pFeatured" type="checkbox" /> Featured</label>
+            <label class="flex items-center gap-1.5"><input id="pNew" type="checkbox" checked /> New Arrival</label>
+            <label class="flex items-center gap-1.5"><input id="pBest" type="checkbox" /> Best Seller</label>
+          </div>
+
+          <button id="addProdBtn" type="submit" class="sm:col-span-2 bg-stone-900 text-white py-2.5 rounded-lg text-sm font-semibold hover:bg-stone-800">
+            Publish Product to Store
+          </button>
+          <p id="prodMsg" class="sm:col-span-2 text-xs font-medium hidden"></p>
+        </form>
+      </div>
+
+      <!-- LIVE STORE PRODUCTS -->
+      <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold text-lg">🛍️ Live Store Products <span id="prodCountBadge" class="text-xs font-normal text-stone-500">(0)</span></h2>
+          <input id="searchInput" type="search" placeholder="Search products..." class="border rounded-lg px-3 py-1.5 text-xs w-full sm:w-64" />
+        </div>
+        <div id="adminProducts" class="space-y-3"></div>
+      </div>
     </div>
   </div>
 
@@ -246,6 +266,9 @@
   </div>
 
   <script>
+    const ADMIN_PASS = '1465884925Ab!';
+    const AUTH_SESSION_KEY = 'sekiflex_admin_pass_auth_v1';
+
     const GH_OWNER = 'sekiflexlimited';
     const GH_REPO = 'sekiflex-collections';
     const GH_BRANCH = 'main';
@@ -264,6 +287,41 @@
     let vendorsSha = '';
     let ordersCache = [];
     let ordersSha = '';
+
+    function syncTokenUi() {
+      const quickInput = document.getElementById('quickGhTokenInput');
+      const statusEl = document.getElementById('tokenStatusText');
+      if (quickInput) quickInput.value = ghToken;
+      if (statusEl) {
+        statusEl.textContent = ghToken ? 'GitHub token saved (ready to write)' : 'No GitHub token saved yet';
+        statusEl.className = ghToken ? 'text-[11px] text-emerald-700 font-semibold' : 'text-[11px] text-stone-500';
+      }
+    }
+
+    function requireGhToken() {
+      if (!ghToken) {
+        throw new Error('Please paste your GitHub Store Token in the GitHub Token bar above before saving.');
+      }
+    }
+
+    window.switchWorkspaceTab = function (tab) {
+      const storeEl = document.getElementById('storeAdminSections');
+      const dispatchEl = document.getElementById('dispatchSection');
+      const storeBtn = document.getElementById('tabStoreBtn');
+      const dispatchBtn = document.getElementById('tabDispatchBtn');
+
+      if (tab === 'dispatch') {
+        storeEl?.classList.add('hidden');
+        dispatchEl?.classList.remove('hidden');
+        if (storeBtn) storeBtn.className = 'text-xs px-3.5 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold';
+        if (dispatchBtn) dispatchBtn.className = 'text-xs px-3.5 py-2 rounded-lg bg-stone-900 text-white font-semibold';
+      } else {
+        storeEl?.classList.remove('hidden');
+        dispatchEl?.classList.remove('hidden');
+        if (storeBtn) storeBtn.className = 'text-xs px-3.5 py-2 rounded-lg bg-stone-900 text-white font-semibold';
+        if (dispatchBtn) dispatchBtn.className = 'text-xs px-3.5 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold';
+      }
+    };
 
     function utf8ToBase64(str) {
       const bytes = new TextEncoder().encode(str);
@@ -299,17 +357,23 @@
     }
 
     async function readJsonFile(path, fallback) {
-      const data = await ghFetch(`contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`);
-      let parsed = fallback;
-      try {
-        parsed = JSON.parse(base64ToUtf8(data.content));
-      } catch {
-        parsed = fallback;
+      if (ghToken) {
+        const data = await ghFetch(`contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`);
+        let parsed = fallback;
+        try {
+          parsed = JSON.parse(base64ToUtf8(data.content));
+        } catch {
+          parsed = fallback;
+        }
+        return { data: parsed, sha: data.sha };
       }
-      return { data: parsed, sha: data.sha };
+      const res = await fetch(`${path}?t=${Date.now()}`);
+      if (!res.ok) return { data: fallback, sha: '' };
+      return { data: await res.json(), sha: '' };
     }
 
     async function writeJsonFile(path, sha, payload, message) {
+      requireGhToken();
       const res = await ghFetch(`contents/${path}`, {
         method: 'PUT',
         body: JSON.stringify({
@@ -323,6 +387,7 @@
     }
 
     async function uploadImageToGitHub(file, statusEl) {
+      requireGhToken();
       statusEl.textContent = 'Uploading image to GitHub...';
       statusEl.className = 'text-xs text-amber-700 block';
 
@@ -353,7 +418,8 @@
     }
 
     async function loadAllData() {
-      document.getElementById('adminProducts').innerHTML = '<p class="text-xs text-stone-500 py-2">Loading store data from GitHub...</p>';
+      syncTokenUi();
+      document.getElementById('adminProducts').innerHTML = '<p class="text-xs text-stone-500 py-2">Loading store &amp; dispatch data...</p>';
 
       const prodRes = await readJsonFile(PRODUCTS_PATH, []);
       productsCache = Array.isArray(prodRes.data) ? prodRes.data : [];
@@ -383,7 +449,7 @@
       renderProducts();
     }
 
-    // ORDERS MANAGER
+    // ORDERS & DISPATCH MANAGER
     function renderOrders() {
       const listEl = document.getElementById('ordersList');
       const badgeEl = document.getElementById('orderCountBadge');
@@ -411,7 +477,7 @@
             <div class="min-w-0">
               <p class="font-mono font-bold text-sm text-stone-900">${o.tracking_number || 'Order'} • <span class="font-sans text-amber-800">${o.customer_name || 'Customer'}</span></p>
               <p class="text-stone-600">${o.package_description || ''} • <strong>₦${total.toLocaleString()}</strong></p>
-              <p class="text-[11px] text-stone-500">${o.destination || ''} • Phone: ${o.customer_phone || ''}</p>
+              <p class="text-[11px] text-stone-500">${o.destination || ''} • Phone: ${o.customer_phone || ''} • Dispatch: ${o.courier_name || 'Sekiflex Dispatch'}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <select onchange="updateOrderStatus(${idx}, this.value)" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white font-semibold">
@@ -428,10 +494,11 @@
       const btn = document.getElementById('addOrderBtn');
       const msg = document.getElementById('orderMsg');
       btn.disabled = true;
-      btn.textContent = 'Saving Order...';
+      btn.textContent = 'Saving Order & Dispatch...';
       msg.classList.add('hidden');
 
       try {
+        requireGhToken();
         const tracking = document.getElementById('oTracking').value.trim().toUpperCase();
         const custName = document.getElementById('oCustomerName').value.trim();
         const custPhone = document.getElementById('oCustomerPhone').value.trim();
@@ -439,6 +506,8 @@
         const totalAmt = Number(document.getElementById('oTotal').value || 0);
         const dest = document.getElementById('oDestination').value.trim();
         const st = document.getElementById('oStatus').value;
+        const courier = (document.getElementById('oCourier').value || '').trim() || 'Sekiflex Dispatch';
+        const eta = (document.getElementById('oEta').value || '').trim() || '1-3 business days';
 
         const newOrder = {
           id: 'ord_' + Date.now(),
@@ -451,8 +520,8 @@
           delivery_amount: 0,
           status: st,
           payment_status: st === 'Payment confirmed' || st === 'Delivered' ? 'Payment confirmed' : 'Awaiting payment',
-          courier_name: 'Sekiflex Dispatch',
-          estimate_delivery: '1-3 business days',
+          courier_name: courier,
+          estimate_delivery: eta,
           created_at: new Date().toISOString()
         };
 
@@ -467,25 +536,36 @@
         msg.className = 'sm:col-span-3 text-xs font-semibold text-red-600 block';
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Save Order to GitHub (`data/orders.json`)';
+        btn.textContent = 'Save Order & Dispatch to GitHub (`data/orders.json`)';
       }
     });
 
     window.updateOrderStatus = async function (idx, newStatus) {
-      ordersCache[idx].status = newStatus;
-      if (newStatus === 'Payment confirmed' || newStatus === 'Delivered') {
-        ordersCache[idx].payment_status = 'Payment confirmed';
+      try {
+        requireGhToken();
+        ordersCache[idx].status = newStatus;
+        if (newStatus === 'Payment confirmed' || newStatus === 'Delivered') {
+          ordersCache[idx].payment_status = 'Payment confirmed';
+        }
+        renderOrders();
+        ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Update order ${ordersCache[idx].tracking_number}: ${newStatus}`);
+      } catch (err) {
+        alert(err.message);
+        await loadAllData();
       }
-      renderOrders();
-      ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Update order ${ordersCache[idx].tracking_number}: ${newStatus}`);
     };
 
     window.deleteOrderItem = async function (idx) {
-      const code = ordersCache[idx].tracking_number || 'this order';
-      if (!confirm(`Delete order ${code}?`)) return;
-      ordersCache.splice(idx, 1);
-      renderOrders();
-      ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Delete order ${code}`);
+      try {
+        requireGhToken();
+        const code = ordersCache[idx].tracking_number || 'this order';
+        if (!confirm(`Delete order ${code}?`)) return;
+        ordersCache.splice(idx, 1);
+        renderOrders();
+        ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Delete order ${code}`);
+      } catch (err) {
+        alert(err.message);
+      }
     };
 
     // CONFIG & BANNERS
@@ -511,6 +591,7 @@
       const msg = document.getElementById('configMsg');
       msg.classList.add('hidden');
       try {
+        requireGhToken();
         const freeOn = document.getElementById('freeShippingToggle').checked;
         configCache.store_settings = [
           {
@@ -563,25 +644,35 @@
     }
 
     document.getElementById('addCatBtn').addEventListener('click', async () => {
-      const input = document.getElementById('newCatName');
-      const name = input.value.trim();
-      if (!name) return;
-      configCache.categories = configCache.categories || [];
-      configCache.categories.push({
-        id: crypto.randomUUID(),
-        name,
-        slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-        is_active: true
-      });
-      input.value = '';
-      renderCategories();
-      configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Add category: ${name}`);
+      try {
+        requireGhToken();
+        const input = document.getElementById('newCatName');
+        const name = input.value.trim();
+        if (!name) return;
+        configCache.categories = configCache.categories || [];
+        configCache.categories.push({
+          id: crypto.randomUUID(),
+          name,
+          slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          is_active: true
+        });
+        input.value = '';
+        renderCategories();
+        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Add category: ${name}`);
+      } catch (err) {
+        alert(err.message);
+      }
     });
 
     window.removeCategory = async function (idx) {
-      configCache.categories.splice(idx, 1);
-      renderCategories();
-      configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Remove category');
+      try {
+        requireGhToken();
+        configCache.categories.splice(idx, 1);
+        renderCategories();
+        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Remove category');
+      } catch (err) {
+        alert(err.message);
+      }
     };
 
     // SHIPPING ZONES
@@ -603,10 +694,15 @@
     }
 
     window.saveZoneFee = async function (idx) {
-      const fee = Number(document.getElementById(`zoneFee_${idx}`).value || 0);
-      configCache.shipping_zones[idx].delivery_fee_ngn = fee;
-      configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Update shipping zone fee: ${configCache.shipping_zones[idx].state_name || configCache.shipping_zones[idx].country_name}`);
-      alert('Shipping fee saved!');
+      try {
+        requireGhToken();
+        const fee = Number(document.getElementById(`zoneFee_${idx}`).value || 0);
+        configCache.shipping_zones[idx].delivery_fee_ngn = fee;
+        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Update shipping zone fee: ${configCache.shipping_zones[idx].state_name || configCache.shipping_zones[idx].country_name}`);
+        alert('Shipping fee saved!');
+      } catch (err) {
+        alert(err.message);
+      }
     };
 
     // SELLERS HUB VENDORS
@@ -630,34 +726,49 @@
 
     document.getElementById('vendorForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const newVendor = {
-        id: crypto.randomUUID(),
-        shop_name: document.getElementById('vShopName').value.trim(),
-        owner_name: document.getElementById('vOwner').value.trim(),
-        phone: document.getElementById('vPhone').value.trim(),
-        state: document.getElementById('vState').value.trim(),
-        email: document.getElementById('vEmail').value.trim(),
-        status: 'approved',
-        created_at: new Date().toISOString()
-      };
-      vendorsCache.unshift(newVendor);
-      e.target.reset();
-      renderVendors();
-      vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, `Add vendor: ${newVendor.shop_name}`);
+      try {
+        requireGhToken();
+        const newVendor = {
+          id: crypto.randomUUID(),
+          shop_name: document.getElementById('vShopName').value.trim(),
+          owner_name: document.getElementById('vOwner').value.trim(),
+          phone: document.getElementById('vPhone').value.trim(),
+          state: document.getElementById('vState').value.trim(),
+          email: document.getElementById('vEmail').value.trim(),
+          status: 'approved',
+          created_at: new Date().toISOString()
+        };
+        vendorsCache.unshift(newVendor);
+        e.target.reset();
+        renderVendors();
+        vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, `Add vendor: ${newVendor.shop_name}`);
+      } catch (err) {
+        alert(err.message);
+      }
     });
 
     window.toggleVendorStatus = async function (idx) {
-      vendorsCache[idx].status = vendorsCache[idx].status === 'approved' ? 'pending' : 'approved';
-      renderVendors();
-      vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, `Update vendor status: ${vendorsCache[idx].shop_name}`);
+      try {
+        requireGhToken();
+        vendorsCache[idx].status = vendorsCache[idx].status === 'approved' ? 'pending' : 'approved';
+        renderVendors();
+        vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, `Update vendor status: ${vendorsCache[idx].shop_name}`);
+      } catch (err) {
+        alert(err.message);
+      }
     };
 
     window.deleteVendor = async function (idx) {
-      const name = vendorsCache[idx].shop_name;
-      if (!confirm(`Remove vendor "${name}"?`)) return;
-      vendorsCache.splice(idx, 1);
-      renderVendors();
-      vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, `Delete vendor: ${name}`);
+      try {
+        requireGhToken();
+        const name = vendorsCache[idx].shop_name;
+        if (!confirm(`Remove vendor "${name}"?`)) return;
+        vendorsCache.splice(idx, 1);
+        renderVendors();
+        vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, `Delete vendor: ${name}`);
+      } catch (err) {
+        alert(err.message);
+      }
     };
 
     // PRODUCTS
@@ -744,6 +855,7 @@
       msg.classList.add('hidden');
 
       try {
+        requireGhToken();
         const name = document.getElementById('pName').value.trim();
         const imgUrl = document.getElementById('pImgUrl').value.trim();
         const cmpVal = document.getElementById('pComparePrice').value;
@@ -822,6 +934,7 @@
       msg.classList.add('hidden');
 
       try {
+        requireGhToken();
         const imgUrl = document.getElementById('editProdImgUrl').value.trim();
         const cmpVal = document.getElementById('editProdComparePrice').value;
         const oldImages = Array.isArray(productsCache[idx].images) ? productsCache[idx].images : [];
@@ -853,52 +966,90 @@
     });
 
     window.toggleActive = async function (id) {
-      const idx = productsCache.findIndex(item => String(item.id) === String(id));
-      if (idx === -1) return;
-      productsCache[idx].is_active = !(productsCache[idx].is_active !== false);
-      renderProducts();
-      productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Toggle visibility: ${productsCache[idx].name}`);
+      try {
+        requireGhToken();
+        const idx = productsCache.findIndex(item => String(item.id) === String(id));
+        if (idx === -1) return;
+        productsCache[idx].is_active = !(productsCache[idx].is_active !== false);
+        renderProducts();
+        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Toggle visibility: ${productsCache[idx].name}`);
+      } catch (err) {
+        alert(err.message);
+      }
     };
 
     window.deleteProduct = async function (id) {
-      const idx = productsCache.findIndex(item => String(item.id) === String(id));
-      if (idx === -1) return;
-      const name = productsCache[idx].name || 'this product';
-      if (!confirm(`Delete "${name}" permanently?`)) return;
-      productsCache.splice(idx, 1);
-      renderProducts();
-      productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Delete product: ${name}`);
+      try {
+        requireGhToken();
+        const idx = productsCache.findIndex(item => String(item.id) === String(id));
+        if (idx === -1) return;
+        const name = productsCache[idx].name || 'this product';
+        if (!confirm(`Delete "${name}" permanently?`)) return;
+        productsCache.splice(idx, 1);
+        renderProducts();
+        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Delete product: ${name}`);
+      } catch (err) {
+        alert(err.message);
+      }
     };
 
-    // LOGIN & SESSION
+    // PASSWORD LOGIN & SESSION
+    async function unlockDashboard() {
+      sessionStorage.setItem(AUTH_SESSION_KEY, '1');
+      document.getElementById('loginBox').classList.add('hidden');
+      document.getElementById('dashBox').classList.remove('hidden');
+      await loadAllData();
+    }
+
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('loginErr');
       const btn = document.getElementById('loginBtn');
       errEl.classList.add('hidden');
-      btn.disabled = true;
-      btn.textContent = 'Connecting...';
 
-      try {
-        ghToken = document.getElementById('ghTokenInput').value.trim();
-        await loadAllData();
+      const enteredPass = document.getElementById('adminPassInput').value;
+      if (enteredPass !== ADMIN_PASS) {
+        errEl.textContent = 'Incorrect admin password.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const typedToken = document.getElementById('ghTokenInput').value.trim();
+      if (typedToken) {
+        ghToken = typedToken;
         localStorage.setItem(TOKEN_STORAGE_KEY, ghToken);
-        document.getElementById('loginBox').classList.add('hidden');
-        document.getElementById('dashBox').classList.remove('hidden');
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+      try {
+        await unlockDashboard();
       } catch (err) {
-        ghToken = '';
-        localStorage.removeItem(TOKEN_STORAGE_KEY);
-        errEl.textContent = 'Sign-in failed: ' + err.message;
+        errEl.textContent = 'Sign-in error: ' + err.message;
         errEl.classList.remove('hidden');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Sign In to Store Manager';
+        btn.textContent = 'Sign In to Store & Dispatch';
       }
     });
 
+    document.getElementById('saveQuickTokenBtn').addEventListener('click', async () => {
+      const val = document.getElementById('quickGhTokenInput').value.trim();
+      if (!val) {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        ghToken = '';
+        syncTokenUi();
+        return;
+      }
+      ghToken = val;
+      localStorage.setItem(TOKEN_STORAGE_KEY, ghToken);
+      syncTokenUi();
+      await loadAllData();
+      alert('GitHub token saved!');
+    });
+
     document.getElementById('logoutBtn').addEventListener('click', () => {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-      ghToken = '';
+      sessionStorage.removeItem(AUTH_SESSION_KEY);
       location.reload();
     });
 
@@ -907,14 +1058,13 @@
     document.getElementById('orderSearchInput').addEventListener('input', renderOrders);
 
     (async () => {
-      if (!ghToken) return;
-      try {
-        await loadAllData();
-        document.getElementById('loginBox').classList.add('hidden');
-        document.getElementById('dashBox').classList.remove('hidden');
-      } catch {
-        localStorage.removeItem(TOKEN_STORAGE_KEY);
-        ghToken = '';
+      syncTokenUi();
+      if (sessionStorage.getItem(AUTH_SESSION_KEY) === '1') {
+        try {
+          await unlockDashboard();
+        } catch {
+          sessionStorage.removeItem(AUTH_SESSION_KEY);
+        }
       }
     })();
   </script>
