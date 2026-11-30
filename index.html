@@ -2167,6 +2167,78 @@
     }
 
     init();
-  </script>
+</script>
+<script>
+(function() {
+  const followedIds = new Set(JSON.parse(localStorage.getItem('skf_followed_vendors_v1') || '[]'));
+  const isBrandFollowed = () => localStorage.getItem('skf_following_sekiflex') === '1';
+
+  function saveFollows() {
+    localStorage.setItem('skf_followed_vendors_v1', JSON.stringify(Array.from(followedIds)));
+  }
+
+  function updateFollowBtn(btn) {
+    const vid = btn.getAttribute('data-vid') || '';
+    const storeName = btn.getAttribute('data-store') || 'Sekiflex Collections';
+    const active = vid ? followedIds.has(vid) : isBrandFollowed();
+
+    btn.textContent = vid
+      ? (active ? `✓ Following ${storeName} (Tap to Unfollow)` : `+ Follow Seller (${storeName})`)
+      : (active ? '✓ Following Sekiflex Collections (Tap to Unfollow)' : '+ Follow Sekiflex Collections');
+
+    btn.className = active
+      ? 'skf-modal-follow-btn w-full py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition'
+      : 'skf-modal-follow-btn w-full py-2 px-3 rounded-xl bg-[#241b0e] border border-amber-500/45 text-amber-300 hover:bg-[#332614] text-xs font-bold transition';
+  }
+
+  function injectFollowButton() {
+    const modal = document.getElementById('productDetailModal');
+    const addBtn = document.getElementById('detailAddToCartBtn');
+    if (!modal || modal.classList.contains('hidden') || !addBtn) return;
+
+    const actionRow = addBtn.parentElement;
+    if (!actionRow) return;
+
+    const prod = (typeof allProducts !== 'undefined' && typeof activeProductDetailId !== 'undefined')
+      ? allProducts.find(p => String(p.id) === String(activeProductDetailId))
+      : null;
+
+    const vid = prod?.vendor_id ? String(prod.vendor_id) : '';
+    const storeName = prod?.vendor_store_name || 'Sekiflex Collections';
+
+    let holder = document.getElementById('skfModalFollowHolder');
+    if (!holder) {
+      holder = document.createElement('div');
+      holder.id = 'skfModalFollowHolder';
+      holder.className = 'pt-1';
+      actionRow.parentNode.insertBefore(holder, actionRow);
+    }
+
+    holder.innerHTML = `<button type="button" data-vid="${vid}" data-store="${storeName.replace(/"/g, '&quot;')}" class="skf-modal-follow-btn"></button>`;
+    updateFollowBtn(holder.querySelector('.skf-modal-follow-btn'));
+  }
+
+  document.addEventListener('click', function(e) {
+    const btn = e.target.closest('.skf-modal-follow-btn');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const vid = btn.getAttribute('data-vid');
+    if (vid) {
+      if (followedIds.has(vid)) followedIds.delete(vid);
+      else followedIds.add(vid);
+      saveFollows();
+    } else {
+      localStorage.setItem('skf_following_sekiflex', isBrandFollowed() ? '0' : '1');
+    }
+    updateFollowBtn(btn);
+  });
+
+  const modalEl = document.getElementById('productDetailModal');
+  if (modalEl) {
+    new MutationObserver(injectFollowButton).observe(modalEl, { attributes: true, attributeFilter: ['class'] });
+  }
+})();
+</script>
 </body>
 </html>
