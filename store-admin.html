@@ -533,6 +533,7 @@
   <script>
     const ADMIN_PASS = '1465884925Ab!';
     const AUTH_SESSION_KEY = 'sekiflex_admin_pass_auth_v1';
+    const API_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/github';
 
     const PRODUCTS_PATH = 'data/products.json';
     const CONFIG_PATH = 'data/store-config.json';
@@ -625,7 +626,7 @@
     }
 
     async function ghProxyCall(path, method = 'GET', body = null, timeoutMs = 20000) {
-      const res = await fetchWithTimeout('/api/github', {
+      const res = await fetchWithTimeout(API_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
