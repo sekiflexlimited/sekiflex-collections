@@ -940,7 +940,7 @@
         </div>
       </div>
 
-      <!-- SOCIAL LINKS PLACED AT BOTTOM OF ACCOUNT SCREEN -->
+      <!-- SOCIAL LINKS BOX ON ACCOUNT SCREEN -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-4 text-center space-y-2.5">
         <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Follow Sekiflex Collections</p>
         <div class="grid grid-cols-2 gap-2.5 text-xs font-extrabold">
@@ -958,6 +958,16 @@
         <p class="text-[10px] text-stone-400 pt-1">
           Sekiflex Collections • Proudly operating under <span class="text-amber-300 font-semibold">Sekiflex Limited</span>
         </p>
+      </div>
+
+      <!-- SEPARATE MARKETPLACE HUB BOX RIGHT BELOW TIKTOK / FACEBOOK BOX -->
+      <div class="luxury-glass-card border border-amber-400/35 rounded-2xl p-4 text-center space-y-2.5">
+        <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Marketplace Hub</p>
+        <p class="text-xs text-stone-300">Explore seller tools and register as a vendor on Sekiflex Collections.</p>
+        <a href="vendor.html"
+          class="inline-flex items-center justify-center w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold shadow transition">
+          🏪 Open Marketplace Hub
+        </a>
       </div>
     </div>
   </div>
@@ -1125,6 +1135,14 @@
               Please keep your phone reachable and have the full total ready when our dispatch rider arrives in Akwa Ibom.
             </p>
           </div>
+
+          <label class="flex items-start gap-2 text-[11px] text-stone-300 cursor-pointer">
+            <input required id="checkoutTermsCheck" type="checkbox" class="mt-0.5 accent-amber-500 shrink-0" />
+            <span>
+              I accept the <button type="button" onclick="event.preventDefault(); openInfoModal('terms');" class="underline font-bold text-amber-400">Terms &amp; Conditions</button> and
+              <button type="button" onclick="event.preventDefault(); openInfoModal('refund');" class="underline font-bold text-amber-400">Refund &amp; Return Policy</button> before placing this order.
+            </span>
+          </label>
 
           <label class="flex items-start gap-2 text-[11px] text-stone-300 cursor-pointer">
             <input required id="paymentConfirmCheck" type="checkbox" class="mt-0.5 accent-amber-500" />
@@ -1350,15 +1368,11 @@
     </div>
   </div>
 
-  <!-- MARKETPLACE HUB & AI ASSISTANT -->
-  <div id="skfMarketplaceHubBar" class="fixed bottom-20 left-3 z-40 flex items-center gap-2">
-    <a href="vendor.html" class="px-3.5 py-2 rounded-full bg-[#1b1409] border border-amber-400/60 text-amber-300 text-xs font-extrabold shadow-lg">
-      🏪 Marketplace Hub
-    </a>
-    <button type="button" onclick="toggleSkfAiDrawer()" class="px-3.5 py-2 rounded-full bg-amber-500 text-stone-950 text-xs font-extrabold shadow-lg">
-      ✨ AI Assistant
-    </button>
-  </div>
+  <!-- SMALL FLOATING AI CIRCLE ON RIGHT SIDE OF STOREFRONT -->
+  <button type="button" id="skfAiFloatingBtn" onclick="toggleSkfAiDrawer()" aria-label="Open AI Assistant" title="AI Assistant"
+    class="fixed bottom-20 right-3 z-40 w-10 h-10 rounded-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-sm shadow-xl border border-amber-200/70 flex items-center justify-center transition">
+    ✨
+  </button>
 
   <div id="skfAiDrawer" class="hidden fixed inset-x-3 bottom-32 z-[85] max-w-md mx-auto bg-[#14110c] border border-amber-400/50 rounded-2xl p-4 shadow-2xl space-y-3">
     <div class="flex items-center justify-between border-b border-stone-800 pb-2">
@@ -1495,7 +1509,7 @@
       if (ql.includes('deliver') || ql.includes('ship') || ql.includes('uyo') || ql.includes('akwa ibom')) {
         reply = 'We dispatch from Urua Ekpa, Uyo: Akwa Ibom courier delivery is ₦2,000, other states vary by zone, and Uyo Store Pickup is free.';
       } else if (ql.includes('vendor') || ql.includes('marketplace') || ql.includes('sell')) {
-        reply = 'Tap "Marketplace Hub" to open vendor registration (vendor.html).';
+        reply = 'Open Account → Marketplace Hub to access vendor registration (vendor.html).';
       } else if (Array.isArray(window.allProducts) && window.allProducts.length) {
         const matches = window.allProducts
           .filter(p => `${p.name || ''} ${p.description || ''}`.toLowerCase().includes(ql))
@@ -1834,7 +1848,7 @@
     }
 
     function hasAnyOverlayOpen() {
-      return ['leaveConfirmModal', 'customerAuthGate', 'productDetailModal', 'storeSettingsModal', 'infoModal', 'successModal', 'reviewsModal']
+      return ['leaveConfirmModal', 'customerAuthGate', 'productDetailModal', 'storeSettingsModal', 'infoModal', 'successModal', 'reviewsModal', 'skfAiDrawer']
         .some(id => {
           const el = document.getElementById(id);
           return el && !el.classList.contains('hidden');
@@ -2344,6 +2358,11 @@
         if (id === viewId) el.classList.remove('hidden');
         else el.classList.add('hidden');
       });
+      const aiBtn = document.getElementById('skfAiFloatingBtn');
+      if (aiBtn) {
+        const showAiCircle = (viewId === 'storeMainWrapper' || viewId === 'splitCategoryStoreView');
+        aiBtn.classList.toggle('hidden', !showAiCircle);
+      }
     }
 
     function setActiveBottomTab(tab) {
