@@ -63,7 +63,7 @@
     </div>
   </div>
 
-  <!-- 2. PORTAL LAUNCHER HUB (BIG LOGO + STORE PORTAL + DISPATCH PORTAL + VISIT STOREFRONT) -->
+  <!-- 2. PORTAL LAUNCHER HUB -->
   <div id="portalHubBox" class="hidden min-h-screen flex items-center justify-center p-4">
     <div class="w-full max-w-2xl luxury-glass-card border border-amber-400/35 rounded-3xl p-6 sm:p-8 space-y-6">
       <div class="text-center space-y-2.5">
@@ -84,7 +84,6 @@
       </div>
 
       <div class="grid sm:grid-cols-2 gap-3.5">
-        <!-- STORE PORTAL CARD -->
         <button type="button" onclick="openWorkspace('store')"
           class="group text-left rounded-2xl bg-gradient-to-br from-[#2a1f0e] via-[#1a140c] to-[#110e09] border-2 border-amber-400/55 hover:border-amber-300 p-5 space-y-2.5 shadow-xl transition transform hover:-translate-y-0.5">
           <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/45 flex items-center justify-center text-2xl">
@@ -101,7 +100,6 @@
           </span>
         </button>
 
-        <!-- DISPATCH PORTAL CARD -->
         <button type="button" onclick="openWorkspace('dispatch')"
           class="group text-left rounded-2xl bg-gradient-to-br from-[#2a1f0e] via-[#1a140c] to-[#110e09] border-2 border-amber-400/55 hover:border-amber-300 p-5 space-y-2.5 shadow-xl transition transform hover:-translate-y-0.5">
           <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/45 flex items-center justify-center text-2xl">
@@ -119,7 +117,6 @@
         </button>
       </div>
 
-      <!-- VISIT MAIN STOREFRONT CARD -->
       <a href="index.html"
         class="flex items-center justify-between gap-3 rounded-2xl bg-[#16120c] hover:bg-[#211b12] border border-amber-400/40 px-5 py-4 transition">
         <div class="flex items-center gap-3">
@@ -139,10 +136,9 @@
     </div>
   </div>
 
-  <!-- 3. ACTIVE WORKSPACE (STORE PORTAL OR DISPATCH PORTAL) -->
+  <!-- 3. ACTIVE WORKSPACE -->
   <div id="workspaceBox" class="hidden max-w-5xl mx-auto p-3 sm:p-6 space-y-5">
 
-    <!-- LUXURY STICKY TOP BAR -->
     <header class="sticky top-0 z-30 bg-[#0d0c0a]/95 backdrop-blur-md border border-amber-400/30 rounded-2xl px-4 py-3 shadow-xl flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex items-center gap-2.5">
         <button type="button" onclick="backToPortalHub()"
@@ -210,6 +206,62 @@
 
     <!-- STORE PORTAL SECTION -->
     <div id="storePortalView" class="hidden space-y-5">
+      <!-- REPO KEY BAR FOR SAVING EDITS -->
+      <div class="luxury-glass-card border border-amber-400/25 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+          <span class="font-bold text-amber-300 shrink-0">Store Key:</span>
+          <input id="storeKeyInput" type="password" placeholder="Paste github_pat_... to save edits" class="flex-1 skf-input rounded-xl px-3 py-1.5 text-xs" />
+          <button id="saveStoreKeyBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold shrink-0">Save Key</button>
+        </div>
+        <span id="storeKeyStatus" class="text-[11px] text-stone-400">Checking key...</span>
+      </div>
+
+      <!-- LIVE STORE PRODUCTS (PLACED AT TOP OF STORE PORTAL FOR EASY EDITING) -->
+      <div class="luxury-glass-card border border-amber-400/35 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-editorial font-bold text-lg text-amber-300">🛍️ Store Products <span id="prodCountBadge" class="font-sans text-xs font-normal text-stone-400">(0)</span></h2>
+            <p class="text-xs text-stone-400">Tap <strong>Edit</strong> on any item to update its name, price, stock, photo, or description</p>
+          </div>
+          <div class="flex items-center gap-1.5 w-full sm:w-auto">
+            <input id="searchInput" type="search" oninput="renderProducts()" placeholder="Filter products by name..." class="skf-input rounded-xl px-3 py-2 text-xs flex-1 sm:w-56" />
+            <button type="button" onclick="document.getElementById('searchInput').value=''; renderProducts();" class="px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs font-bold text-stone-300 hover:text-white">Reset</button>
+          </div>
+        </div>
+        <div id="adminProducts" class="space-y-3"></div>
+      </div>
+
+      <!-- ADD NEW PRODUCT -->
+      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
+        <h2 class="font-editorial font-bold text-lg text-amber-300">➕ Add New Product</h2>
+        <form id="prodForm" class="grid sm:grid-cols-2 gap-3.5">
+          <input id="pName" required placeholder="Product Name" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
+          <input id="pPrice" type="number" required placeholder="Selling Price in NGN" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
+          <input id="pComparePrice" type="number" placeholder="Original Price Before Discount (optional)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
+          <input id="pStock" type="number" required value="10" placeholder="Stock Quantity" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
+
+          <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2">
+            <label class="block text-xs font-bold text-amber-300">Product Picture (Upload from Gallery)</label>
+            <input id="pImgFile" type="file" accept="image/*" class="text-xs block w-full text-stone-300" />
+            <input id="pImgUrl" placeholder="Or paste image URL (auto-filled after upload)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <p id="pUploadStatus" class="text-xs text-stone-400 hidden"></p>
+          </div>
+
+          <textarea id="pDesc" rows="2" placeholder="Product Description..." class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-sm"></textarea>
+
+          <div class="sm:col-span-2 flex flex-wrap gap-4 text-xs font-medium text-stone-200">
+            <label class="flex items-center gap-1.5"><input id="pFeatured" type="checkbox" class="accent-amber-500" /> Featured</label>
+            <label class="flex items-center gap-1.5"><input id="pNew" type="checkbox" checked class="accent-amber-500" /> New Arrival</label>
+            <label class="flex items-center gap-1.5"><input id="pBest" type="checkbox" class="accent-amber-500" /> Best Seller</label>
+          </div>
+
+          <button id="addProdBtn" type="submit" class="sm:col-span-2 bg-amber-500 hover:bg-amber-400 text-stone-950 py-3 rounded-xl text-sm font-extrabold transition">
+            Publish Product to Store
+          </button>
+          <p id="prodMsg" class="sm:col-span-2 text-xs font-medium hidden"></p>
+        </form>
+      </div>
+
       <!-- FREE SHIPPING & BANNERS -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/15 pb-3">
@@ -277,46 +329,6 @@
           <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-stone-950 px-4 py-2 rounded-xl text-xs font-extrabold">Add Vendor</button>
         </form>
         <div id="vendorsList" class="space-y-2"></div>
-      </div>
-
-      <!-- ADD NEW PRODUCT -->
-      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
-        <h2 class="font-editorial font-bold text-lg text-amber-300">➕ Add New Product</h2>
-        <form id="prodForm" class="grid sm:grid-cols-2 gap-3.5">
-          <input id="pName" required placeholder="Product Name" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <input id="pPrice" type="number" required placeholder="Selling Price in NGN" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <input id="pComparePrice" type="number" placeholder="Original Price Before Discount (optional)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <input id="pStock" type="number" required value="10" placeholder="Stock Quantity" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
-
-          <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2">
-            <label class="block text-xs font-bold text-amber-300">Product Picture (Upload from Gallery)</label>
-            <input id="pImgFile" type="file" accept="image/*" class="text-xs block w-full text-stone-300" />
-            <input id="pImgUrl" placeholder="Or paste image URL (auto-filled after upload)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
-            <p id="pUploadStatus" class="text-xs text-stone-400 hidden"></p>
-          </div>
-
-          <textarea id="pDesc" rows="2" placeholder="Product Description..." class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-sm"></textarea>
-
-          <div class="sm:col-span-2 flex flex-wrap gap-4 text-xs font-medium text-stone-200">
-            <label class="flex items-center gap-1.5"><input id="pFeatured" type="checkbox" class="accent-amber-500" /> Featured</label>
-            <label class="flex items-center gap-1.5"><input id="pNew" type="checkbox" checked class="accent-amber-500" /> New Arrival</label>
-            <label class="flex items-center gap-1.5"><input id="pBest" type="checkbox" class="accent-amber-500" /> Best Seller</label>
-          </div>
-
-          <button id="addProdBtn" type="submit" class="sm:col-span-2 bg-amber-500 hover:bg-amber-400 text-stone-950 py-3 rounded-xl text-sm font-extrabold transition">
-            Publish Product to Store
-          </button>
-          <p id="prodMsg" class="sm:col-span-2 text-xs font-medium hidden"></p>
-        </form>
-      </div>
-
-      <!-- LIVE STORE PRODUCTS -->
-      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="font-editorial font-bold text-lg text-amber-300">🛍️ Live Store Products <span id="prodCountBadge" class="font-sans text-xs font-normal text-stone-400">(0)</span></h2>
-          <input id="searchInput" type="search" placeholder="Search products..." class="skf-input rounded-xl px-3 py-2 text-xs w-full sm:w-64" />
-        </div>
-        <div id="adminProducts" class="space-y-3"></div>
       </div>
     </div>
   </div>
@@ -396,7 +408,6 @@
     const TOKEN_STORAGE_KEY = 'sekiflex_gh_pat_v1';
 
     let ghToken = localStorage.getItem(TOKEN_STORAGE_KEY) || '';
-    let dataLoaded = false;
     let productsCache = [];
     let productsSha = '';
     let configCache = { shipping_zones: [], store_settings: [], categories: [] };
@@ -406,15 +417,34 @@
     let ordersCache = [];
     let ordersSha = '';
 
+    function syncStoreKeyUi() {
+      const inp = document.getElementById('storeKeyInput');
+      const st = document.getElementById('storeKeyStatus');
+      if (inp) inp.value = ghToken;
+      if (st) {
+        st.textContent = ghToken ? 'Key saved ✓' : 'No key saved yet';
+        st.className = ghToken ? 'text-[11px] text-emerald-400 font-semibold' : 'text-[11px] text-stone-400';
+      }
+    }
+
     function getRepoToken() {
       if (!ghToken) {
-        const entered = prompt('Enter your GitHub Store Token once to authorize saving to your store repository:');
+        const inpVal = document.getElementById('storeKeyInput')?.value?.trim() || '';
+        if (inpVal) {
+          ghToken = inpVal;
+          localStorage.setItem(TOKEN_STORAGE_KEY, ghToken);
+          syncStoreKeyUi();
+        }
+      }
+      if (!ghToken) {
+        const entered = prompt('Paste your GitHub Store Token (github_pat_...) to save changes:');
         if (entered && entered.trim()) {
           ghToken = entered.trim();
           localStorage.setItem(TOKEN_STORAGE_KEY, ghToken);
+          syncStoreKeyUi();
         }
       }
-      if (!ghToken) throw new Error('GitHub Store Token is required to save changes.');
+      if (!ghToken) throw new Error('Store key is required to save edits.');
       return ghToken;
     }
 
@@ -448,9 +478,8 @@
           : 'text-xs px-3 py-1.5 rounded-xl bg-stone-900 border border-amber-400/30 text-amber-200 font-bold';
       }
 
-      if (!dataLoaded) {
-        await loadAllData();
-      }
+      syncStoreKeyUi();
+      await loadAllData();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -495,23 +524,24 @@
 
     async function readJsonFile(path, fallback) {
       if (ghToken) {
-        const data = await ghFetch(`contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`, {}, false);
-        let parsed = fallback;
-        try { parsed = JSON.parse(base64ToUtf8(data.content)); } catch { parsed = fallback; }
-        return { data: parsed, sha: data.sha };
+        try {
+          const data = await ghFetch(`contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`, {}, false);
+          let parsed = fallback;
+          try { parsed = JSON.parse(base64ToUtf8(data.content)); } catch { parsed = fallback; }
+          return { data: parsed, sha: data.sha };
+        } catch {
+          // fall through to public fetch
+        }
       }
-      const res = await fetch(`${path}?t=${Date.now()}`);
+      const res = await fetch(`./${path}?t=${Date.now()}`, { cache: 'no-store' });
       if (!res.ok) return { data: fallback, sha: '' };
       return { data: await res.json(), sha: '' };
     }
 
     async function writeJsonFile(path, sha, payload, message) {
       getRepoToken();
-      let currentSha = sha;
-      if (!currentSha) {
-        const fresh = await ghFetch(`contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`, {}, true);
-        currentSha = fresh.sha;
-      }
+      const fresh = await ghFetch(`contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`, {}, true);
+      const currentSha = fresh.sha || sha;
       const res = await ghFetch(`contents/${path}`, {
         method: 'PUT',
         body: JSON.stringify({
@@ -556,7 +586,8 @@
     }
 
     async function loadAllData() {
-      document.getElementById('adminProducts').innerHTML = '<p class="text-xs text-stone-400 py-2">Loading store data...</p>';
+      syncStoreKeyUi();
+      document.getElementById('adminProducts').innerHTML = '<p class="text-xs text-stone-400 py-3">Loading products from store...</p>';
 
       const prodRes = await readJsonFile(PRODUCTS_PATH, []);
       productsCache = Array.isArray(prodRes.data) ? prodRes.data : [];
@@ -578,7 +609,6 @@
         ordersCache = [];
       }
 
-      dataLoaded = true;
       renderOrders();
       renderConfig();
       renderCategories();
@@ -902,22 +932,26 @@
     // PRODUCTS
     function getProductPicture(p) {
       if (Array.isArray(p.images) && p.images.length && p.images[0]) return p.images[0];
+      if (p.image_url) return p.image_url;
       return 'https://sekiflexcollections.com/icon-512.png';
     }
 
-    function renderProducts() {
+    window.renderProducts = function () {
       const container = document.getElementById('adminProducts');
       const countBadge = document.getElementById('prodCountBadge');
-      const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
 
       const filtered = productsCache.filter(p =>
-        !query || String(p.name || '').toLowerCase().includes(query)
+        !query ||
+        String(p.name || '').toLowerCase().includes(query) ||
+        String(p.description || '').toLowerCase().includes(query)
       );
 
-      countBadge.textContent = `(${filtered.length} of ${productsCache.length})`;
+      if (countBadge) countBadge.textContent = `(${filtered.length} of ${productsCache.length})`;
+      if (!container) return;
 
       if (!filtered.length) {
-        container.innerHTML = '<p class="text-xs text-stone-400 py-2">No matching products found.</p>';
+        container.innerHTML = `<p class="text-xs text-stone-400 py-3">${productsCache.length ? 'No product matches your filter — tap Reset.' : 'No products found in data/products.json yet.'}</p>`;
         return;
       }
 
@@ -929,24 +963,25 @@
           : `₦${priceNum.toLocaleString()}`;
         const picUrl = getProductPicture(p);
         const isLive = p.is_active !== false;
+        const safeId = String(p.id).replace(/'/g, "\\'");
 
         return `
           <div class="flex items-center justify-between gap-3 border border-amber-400/20 p-3 rounded-xl bg-stone-950/60">
             <div class="flex items-center gap-3 min-w-0">
-              <img src="${picUrl}" alt="${(p.name || '').replace(/"/g, '&quot;')}" class="w-16 h-16 rounded-lg object-cover border border-amber-400/30 shrink-0 bg-stone-900" />
+              <img src="${picUrl}" alt="${(p.name || '').replace(/"/g, '&quot;')}" onerror="this.src='https://sekiflexcollections.com/icon-512.png'" class="w-16 h-16 rounded-lg object-cover border border-amber-400/30 shrink-0 bg-stone-900" />
               <div class="min-w-0">
                 <p class="font-semibold text-sm text-white truncate">${p.name || 'Product'} <span class="text-xs text-stone-400">(${isLive ? 'Live' : 'Hidden'})</span></p>
                 <p class="text-xs text-amber-400 font-bold">${priceLabel} • Stock: ${p.stock_quantity ?? 0}</p>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
-              <button type="button" onclick="openEditProdModal('${p.id}')" class="text-xs px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold hover:bg-amber-500/30">Edit</button>
-              <button type="button" onclick="toggleActive('${p.id}')" class="text-xs px-3 py-1.5 rounded-lg border border-stone-700 text-stone-200 hover:bg-stone-800">${isLive ? 'Hide' : 'Show'}</button>
-              <button type="button" onclick="deleteProduct('${p.id}')" class="text-xs px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold hover:bg-rose-500">Delete</button>
+              <button type="button" onclick="openEditProdModal('${safeId}')" class="text-xs px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold transition">Edit</button>
+              <button type="button" onclick="toggleActive('${safeId}')" class="text-xs px-3 py-1.5 rounded-lg border border-stone-700 text-stone-200 hover:bg-stone-800">${isLive ? 'Hide' : 'Show'}</button>
+              <button type="button" onclick="deleteProduct('${safeId}')" class="text-xs px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold hover:bg-rose-500">Delete</button>
             </div>
           </div>`;
       }).join('');
-    }
+    };
 
     document.getElementById('pImgFile').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
@@ -1032,7 +1067,7 @@
       document.getElementById('editProdPrice').value = p.base_price ?? '';
       document.getElementById('editProdComparePrice').value = p.compare_at_price ?? '';
       document.getElementById('editProdStock').value = p.stock_quantity ?? 10;
-      document.getElementById('editProdImgUrl').value = (Array.isArray(p.images) && p.images[0]) ? p.images[0] : '';
+      document.getElementById('editProdImgUrl').value = (Array.isArray(p.images) && p.images[0]) ? p.images[0] : (p.image_url || '');
       document.getElementById('editProdImgFile').value = '';
       document.getElementById('editProdUploadStatus').classList.add('hidden');
       document.getElementById('editProdDesc').value = p.description || '';
@@ -1118,14 +1153,16 @@
     };
 
     // PASSWORD-ONLY LOGIN & PORTAL HUB LAUNCH
-    function showPortalHub() {
+    async function showPortalHub() {
       sessionStorage.setItem(AUTH_SESSION_KEY, '1');
       document.getElementById('loginBox')?.classList.add('hidden');
       document.getElementById('workspaceBox')?.classList.add('hidden');
       document.getElementById('portalHubBox')?.classList.remove('hidden');
+      syncStoreKeyUi();
+      await loadAllData().catch(() => {});
     }
 
-    document.getElementById('loginForm').addEventListener('submit', (e) => {
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('loginErr');
       errEl.classList.add('hidden');
@@ -1137,11 +1174,25 @@
         return;
       }
 
-      showPortalHub();
+      await showPortalHub();
+    });
+
+    document.getElementById('saveStoreKeyBtn').addEventListener('click', async () => {
+      const val = document.getElementById('storeKeyInput').value.trim();
+      if (!val) {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        ghToken = '';
+        syncStoreKeyUi();
+        return;
+      }
+      ghToken = val;
+      localStorage.setItem(TOKEN_STORAGE_KEY, ghToken);
+      syncStoreKeyUi();
+      await loadAllData();
+      alert('Store key saved!');
     });
 
     document.getElementById('reloadAllBtn').addEventListener('click', loadAllData);
-    document.getElementById('searchInput').addEventListener('input', renderProducts);
     document.getElementById('orderSearchInput').addEventListener('input', renderOrders);
 
     if (sessionStorage.getItem(AUTH_SESSION_KEY) === '1') {
