@@ -24,15 +24,23 @@ export default async function handler(req, res) {
         inlineData: { mimeType: mimeType || 'image/jpeg', data: imageBase64 }
       });
     } else if (imageUrl) {
-      const imgRes = await fetch(imageUrl);
+      // Convert sekiflexcollections.com paths to direct GitHub raw URL so Vercel always gets the real image bytes
+      const directUrl = String(imageUrl).replace(
+        /^https?:\/\/(www\.)?sekiflexcollections\.com\//i,
+        'https://raw.githubusercontent.com/sekiflexlimited/sekiflex-collections/main/'
+      );
+      const imgRes = await fetch(directUrl);
       if (!imgRes.ok) {
-        return res.status(400).json({ message: `Could not load product image (${imgRes.status})` });
+        return res.status(400).json({ message: `Could not fetch image (${imgRes.status}) from ${directUrl}` });
       }
-      const fetchedMime = imgRes.headers.get('content-type') || 'image/jpeg';
+      const fetchedMime = (imgRes.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
+      if (!fetchedMime.startsWith('image/')) {
+        return res.status(400).json({ message: `URL did not return an image (got ${fetchedMime})` });
+      }
       const arrayBuf = await imgRes.arrayBuffer();
       parts.push({
         inlineData: {
-          mimeType: fetchedMime.split(';')[0],
+          mimeType: fetchedMime,
           data: Buffer.from(arrayBuf).toString('base64')
         }
       });
@@ -42,7 +50,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ message: 'No product picture found to analyze.' });
     }
 
-    // Strip any timestamp/numeric IDs from hintName so AI never outputs numbers
     const cleanHint = String(hintName || '')
       .replace(/sekiflex/gi, '')
       .replace(/\d+/g, '')
@@ -50,8 +57,8 @@ export default async function handler(req, res) {
       .trim();
 
     parts.push({
-      text: `You are a fashion & beauty catalog copywriter for Sekiflex Collections. Look closely at the actual product shown in this image${cleanHint ? ` (optional user note: ${cleanHint})` : ''}.
-Identify the exact clothing, bag, shoe, skincare, makeup, or jewelry item visible in the photo (color, cut/style, pattern, fabric/finish).
+      text: `You are a fashion & beauty catalog copywriter for Sekiflex Collections. Look closely at the actual product shown in this image${cleanHint ? ` (user note: ${cleanHint})` : ''}.
+Identify the exact item visible in the photo (type of garment/bag/shoe/beauty/jewelry item, exact colors, pattern, cut/style, fabric or finish).
 Return ONLY valid JSON with exact keys: "name", "description", "category".
 Rules:
 - "name": Real, descriptive storefront product name starting with "Sekiflex " (for example: "Sekiflex Wide-Leg Blue Denim Jeans", "Sekiflex Yellow & White Striped Knit Top", "Sekiflex Purple & White Striped Maxi Dress"). NEVER include numbers, timestamps, SKUs, or codes.
@@ -81,13 +88,25 @@ Rules:
       });
     }
 
-    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-    const parsed = JSON.parse(rawText);
+    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    let parsed = {};
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      const match = rawText.match(/\{[\s\S]*\}/);
+      if (match) parsed = JSON.parse(match[0]);
+    }
+
     const cleanName = String(parsed.name || '').replace(/\b\d{4,}\b/g, '').replace(/\s+/g, ' ').trim();
+    const cleanDesc = String(parsed.description || '').trim();
+
+    if (!cleanName || /^sekiflex$/i.test(cleanName)) {
+      return res.status(502).json({ message: 'AI returned an empty product name. Please try again or check GEMINI_API_KEY.' });
+    }
 
     return res.status(200).json({
       name: cleanName,
-      description: String(parsed.description || '').trim(),
+      description: cleanDesc,
       category: String(parsed.category || 'Fashion & Apparel').trim()
     });
   } catch (err) {
