@@ -16,7 +16,7 @@ export default async function handler(req, res) {
     return res.status(401).json({ message: 'Invalid admin password' });
   }
 
-  const token = process.env.GITHUB_TOKEN;
+  const token = String(process.env.GITHUB_TOKEN || '').trim();
   if (!token) {
     return res.status(500).json({ message: 'GITHUB_TOKEN is not set in Vercel Environment Variables' });
   }
