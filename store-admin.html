@@ -255,7 +255,7 @@
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
         <div>
           <h2 class="font-editorial font-bold text-lg text-amber-300">➕ Add New Product (Auto-Categorized)</h2>
-          <p class="text-xs text-stone-400">Automatically detects or creates its own category without duplicates and groups matching products together</p>
+          <p class="text-xs text-stone-400">Automatically detects clothes (Fashion &amp; Apparel), bags, shoes, skincare, makeup, or jewelry without duplicates</p>
         </div>
         <form id="prodForm" class="grid sm:grid-cols-2 gap-3.5">
           <input id="pName" required placeholder="Product Name (e.g. Luxury Leather Handbag)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
@@ -298,7 +298,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="font-editorial font-bold text-lg text-amber-300">🗂️ Fresh Auto-Categories (Zero Duplicates)</h2>
-            <p class="text-xs text-stone-400">Clear old categories and let every product automatically create or join its matching category</p>
+            <p class="text-xs text-stone-400">Tap "Auto-Group All Products Fresh" to merge duplicate categories and group all clothes, bags, shoes &amp; beauty items cleanly</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button id="clearAllCatsBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-900/80 hover:bg-rose-800 border border-rose-500/40 text-rose-100 text-xs font-extrabold">
@@ -712,32 +712,97 @@
       return publicUrl;
     }
 
-    // AUTO-CATEGORY DETECTION & DEDUPLICATION ENGINE
-    function detectCategoryLabelFromProduct(name, desc, explicitCat) {
-      const custom = String(explicitCat || '').trim();
-      if (custom) {
-        return custom.replace(/\s+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    // SMART AUTO-CATEGORY DETECTION & DEDUPLICATION ENGINE
+    function canonicalizeCategoryLabel(label) {
+      const clean = String(label || '').trim().replace(/\s+/g, ' ');
+      const low = clean.toLowerCase();
+      if (!low) return '';
+      if (/(fashion|apparel|cloth|wear|outfit|dress|gown|shirt|polo|trouser|jean|top|skirt|suit|set|kaftan)/i.test(low)) {
+        return 'Fashion & Apparel';
       }
-      const text = `${name || ''} ${desc || ''}`.toLowerCase();
+      if (/(bag|handbag|purse|tote|clutch|backpack|wallet)/i.test(low)) {
+        return 'Bags & Handbags';
+      }
+      if (/(shoe|footwear|heel|sneaker|sandal|slipper|boot|loafer|slide)/i.test(low)) {
+        return 'Footwear & Shoes';
+      }
+      if (/(skincare|skin|mask|serum|cream|lotion|cleanser|toner|retinol|ampoule|collagen|facial)/i.test(low)) {
+        return 'Skincare & Masks';
+      }
+      if (/(makeup|cosmetic|lip|gloss|lipstick|liner|mascara|powder|blush|foundation|beauty)/i.test(low)) {
+        return 'Makeup & Beauty';
+      }
+      if (/(jewelry|jewellery|watch|necklace|bracelet|earring|ring|bangle|chain)/i.test(low)) {
+        return 'Jewelry & Watches';
+      }
+      if (/(hair|wig|frontal|closure|bundle|extension)/i.test(low)) {
+        return 'Hair & Wigs';
+      }
+      if (/(perfume|fragrance|scent|mist|spray|oud|cologne)/i.test(low)) {
+        return 'Perfumes & Scents';
+      }
+      if (/(glass|sunglass|belt|hat|cap|scarf|accessor)/i.test(low)) {
+        return 'Fashion Accessories';
+      }
+      return clean.replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function detectCategoryLabelFromProduct(name, desc, explicitCat) {
+      const custom = canonicalizeCategoryLabel(explicitCat);
+      if (custom) return custom;
+
+      const text = ` ${name || ''} ${desc || ''} `.toLowerCase();
       const rules = [
-        { label: 'Skincare & Masks', keys: ['mask', 'serum', 'cream', 'lotion', 'cleanser', 'toner', 'retinol', 'ampoule', 'collagen', 'facial', 'skin', 'peel', 'scrub', 'body wash', 'soap'] },
-        { label: 'Lip & Eye Beauty', keys: ['lip', 'gloss', 'lipstick', 'liner', 'eyeliner', 'mascara', 'eyeshadow', 'blush', 'foundation', 'powder', 'makeup', 'cosmetic', 'compact', 'concealer'] },
-        { label: 'Jewelry & Watches', keys: ['necklace', 'bracelet', 'earring', 'ring', 'watch', 'bangle', 'anklet', 'chain', 'jewelry', 'jewellery', 'pendant'] },
-        { label: 'Bags & Purses', keys: ['bag', 'handbag', 'purse', 'clutch', 'tote', 'backpack', 'wallet', 'crossbody', 'satchel'] },
-        { label: 'Footwear & Shoes', keys: ['shoe', 'heel', 'sneaker', 'sandal', 'slipper', 'boot', 'loafer', 'slide', 'footwear', 'flat'] },
-        { label: 'Dresses & Gowns', keys: ['dress', 'gown', 'maxi', 'midi', 'sundress', 'bodycon'] },
-        { label: 'Two-Piece & Sets', keys: ['set', '2-piece', 'two piece', 'co-ord', 'coord', 'suit', 'polo shirt and trouser', 'combo'] },
-        { label: 'Tops & Shirts', keys: ['shirt', 'top', 'blouse', 'tee', 't-shirt', 'polo', 'knit', 'sweater', 'cardigan', 'hoodie', 'jacket', 'crop'] },
-        { label: 'Trousers & Jeans', keys: ['jean', 'trouser', 'pant', 'short', 'skirt', 'legging', 'denim', 'jogger'] },
-        { label: 'Hair & Wigs', keys: ['wig', 'hair', 'frontal', 'closure', 'bundle', 'extension', 'braid'] },
-        { label: 'Perfumes & Scents', keys: ['perfume', 'fragrance', 'body mist', 'spray', 'oud', 'cologne', 'scent'] },
-        { label: 'Glasses & Accessories', keys: ['sunglass', 'glass', 'belt', 'hat', 'cap', 'scarf', 'shawl', 'accessory', 'accessories'] }
+        {
+          label: 'Fashion & Apparel',
+          keys: [
+            'dress', 'gown', 'maxi', 'midi', 'sundress', 'bodycon', 'kaftan', 'abayas', 'abaya',
+            'shirt', 'top', 'blouse', 'tee', 't-shirt', 'polo', 'knit', 'sweater', 'cardigan',
+            'hoodie', 'jacket', 'blazer', 'coat', 'crop', 'camisole', 'corset', 'bodysuit',
+            'jean', 'trouser', 'pant', 'short', 'skirt', 'legging', 'denim', 'jogger', 'cargo',
+            'palazzo', 'chinos', '2-piece', 'two piece', 'two-piece', 'co-ord', 'coord', 'suit',
+            'outfit', 'apparel', 'clothing', 'clothes', 'wear', 'jumpsuit', 'romper', 'kimono',
+            'boubou', 'ankara', 'lace', 'silk', 'cotton', 'linen', 'sleeveless', 'long sleeve'
+          ]
+        },
+        {
+          label: 'Bags & Handbags',
+          keys: ['bag', 'handbag', 'purse', 'clutch', 'tote', 'backpack', 'wallet', 'crossbody', 'satchel', 'shoulder bag', 'mini bag']
+        },
+        {
+          label: 'Footwear & Shoes',
+          keys: ['shoe', 'heel', 'sneaker', 'sandal', 'slipper', 'boot', 'loafer', 'slide', 'footwear', 'flat', 'mule', 'wedge', 'pump']
+        },
+        {
+          label: 'Skincare & Masks',
+          keys: ['mask', 'serum', 'cream', 'lotion', 'cleanser', 'toner', 'retinol', 'ampoule', 'collagen', 'facial', 'skin', 'peel', 'scrub', 'body wash', 'soap', 'sunscreen', 'moisturizer', 'sadoer', 'bioaqua', 'kormesic']
+        },
+        {
+          label: 'Makeup & Beauty',
+          keys: ['lip', 'gloss', 'lipstick', 'liner', 'eyeliner', 'mascara', 'eyeshadow', 'blush', 'foundation', 'powder', 'makeup', 'cosmetic', 'compact', 'concealer', 'brow', 'primer', 'setting spray']
+        },
+        {
+          label: 'Jewelry & Watches',
+          keys: ['necklace', 'bracelet', 'earring', 'ring', 'watch', 'bangle', 'anklet', 'chain', 'jewelry', 'jewellery', 'pendant', 'choker', 'brooch', 'cufflink']
+        },
+        {
+          label: 'Hair & Wigs',
+          keys: ['wig', 'hair', 'frontal', 'closure', 'bundle', 'extension', 'braid', 'ponytail']
+        },
+        {
+          label: 'Perfumes & Scents',
+          keys: ['perfume', 'fragrance', 'body mist', 'spray', 'oud', 'cologne', 'scent', 'roll-on']
+        },
+        {
+          label: 'Fashion Accessories',
+          keys: ['sunglass', 'glass', 'belt', 'hat', 'cap', 'scarf', 'shawl', 'accessory', 'accessories', 'headband', 'sock']
+        }
       ];
+
       for (const rule of rules) {
         if (rule.keys.some(k => text.includes(k))) return rule.label;
       }
-      const cleanFirstWords = String(name || 'General Collection').trim().split(/\s+/).slice(0, 2).join(' ');
-      return cleanFirstWords ? cleanFirstWords.replace(/\b\w/g, c => c.toUpperCase()) : 'General Collection';
+      return 'Fashion & Apparel';
     }
 
     function normalizeCatKey(label) {
@@ -746,13 +811,15 @@
 
     function ensureUniqueCategory(label) {
       configCache.categories = Array.isArray(configCache.categories) ? configCache.categories : [];
-      const cleanLabel = String(label || 'General Collection').trim().replace(/\s+/g, ' ');
+      const cleanLabel = canonicalizeCategoryLabel(label) || 'Fashion & Apparel';
       const targetKey = normalizeCatKey(cleanLabel);
 
       const seenKeys = new Set();
       configCache.categories = configCache.categories.filter(c => {
-        const k = normalizeCatKey(c.name);
+        const canonical = canonicalizeCategoryLabel(c.name);
+        const k = normalizeCatKey(canonical);
         if (!k || seenKeys.has(k)) return false;
+        c.name = canonical;
         seenKeys.add(k);
         return true;
       });
@@ -1175,7 +1242,7 @@
       try {
         configCache.categories = [];
         productsCache = productsCache.map(p => {
-          const detectedLabel = detectCategoryLabelFromProduct(p.name, p.description, p.category_name);
+          const detectedLabel = detectCategoryLabelFromProduct(p.name, p.description, '');
           const catObj = ensureUniqueCategory(detectedLabel);
           return { ...p, category_id: catObj.id, category_name: catObj.name };
         });
