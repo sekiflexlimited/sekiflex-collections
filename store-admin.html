@@ -222,7 +222,7 @@
     <!-- STORE PORTAL SECTION -->
     <div id="storePortalView" class="hidden space-y-5">
 
-      <!-- 3. STANDALONE FREE SHIPPING ON/OFF CONTROL CARD -->
+      <!-- STANDALONE FREE SHIPPING ON/OFF CONTROL CARD -->
       <div class="luxury-glass-card border-2 border-amber-400/45 rounded-2xl p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -246,7 +246,7 @@
         <p id="freeShippingMsg" class="text-xs font-semibold hidden"></p>
       </div>
 
-      <!-- 4. COLLAPSIBLE LIVE STORE PRODUCTS (ONLY SHOWS MANY WHEN YOU TOGGLE IT) -->
+      <!-- COLLAPSIBLE LIVE STORE PRODUCTS -->
       <div class="luxury-glass-card border border-amber-400/35 rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -303,7 +303,7 @@
         </form>
       </div>
 
-      <!-- 1. FRESH AUTO-CATEGORIES (CLEAR ALL & REBUILD WITHOUT DUPLICATES) -->
+      <!-- FRESH AUTO-CATEGORIES -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -319,6 +319,7 @@
             </button>
           </div>
         </div>
+        <p id="catActionMsg" class="text-xs font-semibold hidden"></p>
         <div id="categoriesList" class="space-y-2 max-h-60 overflow-y-auto"></div>
       </div>
 
@@ -372,6 +373,7 @@
           </div>
           <input id="zoneSearchInput" type="search" oninput="renderZones()" placeholder="Filter state (e.g. Akwa Ibom, Lagos)..." class="skf-input rounded-xl px-3 py-2 text-xs w-full sm:w-60" />
         </div>
+        <p id="zoneStatusMsg" class="text-xs font-semibold hidden"></p>
         <div id="zonesList" class="grid sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto"></div>
       </div>
 
@@ -478,7 +480,7 @@
     </div>
   </div>
 
-  <!-- EDIT DISPATCH ORDER MODAL (CHANGE STATUS + CUSTOM CUSTOMER NOTE) -->
+  <!-- EDIT DISPATCH ORDER MODAL -->
   <div id="editOrderModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs p-4 overflow-y-auto">
     <div class="bg-[#16130f] text-stone-100 max-w-lg mx-auto my-8 rounded-3xl shadow-2xl border border-amber-400/35 p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-stone-800 pb-3">
@@ -563,6 +565,13 @@
       return String(raw || '').trim().replace(/^Bearer\s+/i, '').trim();
     }
 
+    function showInlineNotice(elId, text, isError = false) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.textContent = text;
+      el.className = `text-xs font-semibold block ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
+    }
+
     let ghToken = cleanTokenValue(localStorage.getItem(TOKEN_STORAGE_KEY) || '');
     let productsCache = [];
     let productsSha = '';
@@ -585,7 +594,9 @@
       const st = document.getElementById('storeKeyStatus');
       if (inp) inp.value = ghToken;
       if (st) {
-        st.textContent = ghToken ? 'Store key saved ✓ (ready to save changes)' : 'No key saved yet — paste a valid GitHub token to save edits';
+        st.textContent = ghToken
+          ? 'Store key saved in browser ✓ (paste a new token & tap Save Key only if you see Bad credentials)'
+          : 'No key saved yet — paste your GitHub token (github_pat_... or ghp_...) and tap Save Key';
         st.className = ghToken ? 'text-[11px] text-emerald-400 font-semibold' : 'text-[11px] text-stone-400';
       }
     }
@@ -600,15 +611,8 @@
         }
       }
       if (!ghToken) {
-        const entered = prompt('Paste your GitHub token (github_pat_... or ghp_...) to save changes:');
-        const cleaned = cleanTokenValue(entered);
-        if (cleaned) {
-          ghToken = cleaned;
-          localStorage.setItem(TOKEN_STORAGE_KEY, ghToken);
-          syncStoreKeyUi();
-        }
+        throw new Error('Paste your GitHub token in the Store Key box at the top and tap Save Key first.');
       }
-      if (!ghToken) throw new Error('Store key is required to save edits.');
       return ghToken;
     }
 
@@ -681,7 +685,9 @@
       const res = await fetchWithTimeout(url, { ...options, headers }, timeoutMs);
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        if (res.status === 401) throw new Error('Bad credentials — check or paste a valid GitHub token in Store Key.');
+        if (res.status === 401) {
+          throw new Error('Bad credentials — generate a fresh GitHub token with Contents Read & Write access, paste it in Store Key, and tap Save Key.');
+        }
         throw new Error(errData.message || `GitHub API error (${res.status})`);
       }
       return res.json();
@@ -762,7 +768,7 @@
       return publicUrl;
     }
 
-    // 1. AUTO-CATEGORY DETECTION & DEDUPLICATION ENGINE
+    // AUTO-CATEGORY DETECTION & DEDUPLICATION ENGINE
     function detectCategoryLabelFromProduct(name, desc, explicitCat) {
       const custom = String(explicitCat || '').trim();
       if (custom) {
@@ -799,7 +805,6 @@
       const cleanLabel = String(label || 'General Collection').trim().replace(/\s+/g, ' ');
       const targetKey = normalizeCatKey(cleanLabel);
 
-      // Deduplicate existing categories with the same normalized name
       const seenKeys = new Set();
       configCache.categories = configCache.categories.filter(c => {
         const k = normalizeCatKey(c.name);
@@ -966,11 +971,9 @@
         ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Add order: ${tracking}`);
         e.target.reset();
         renderOrders();
-        msg.textContent = `Order ${tracking} saved!`;
-        msg.className = 'sm:col-span-3 text-xs font-semibold text-emerald-400 block';
+        showInlineNotice('orderMsg', `Order ${tracking} saved!`, false);
       } catch (err) {
-        msg.textContent = 'Error: ' + err.message;
-        msg.className = 'sm:col-span-3 text-xs font-semibold text-rose-400 block';
+        showInlineNotice('orderMsg', 'Error: ' + err.message, true);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Save Dispatch Order';
@@ -1010,7 +1013,8 @@
         renderOrders();
         closeEditOrderModal();
       } catch (err) {
-        alert(err.message);
+        showInlineNotice('orderMsg', 'Error: ' + err.message, true);
+        closeEditOrderModal();
       } finally {
         btn.disabled = false;
         btn.textContent = 'Save Order Update';
@@ -1025,8 +1029,9 @@
         }
         renderOrders();
         ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Update order ${ordersCache[idx].tracking_number}: ${newStatus}`);
+        showInlineNotice('orderMsg', `Status updated to "${newStatus}".`, false);
       } catch (err) {
-        alert(err.message);
+        showInlineNotice('orderMsg', 'Error: ' + err.message, true);
         await loadAllData();
       }
     };
@@ -1034,12 +1039,12 @@
     window.deleteOrderItem = async function (idx) {
       try {
         const code = ordersCache[idx].tracking_number || 'this order';
-        if (!confirm(`Delete order ${code}?`)) return;
         ordersCache.splice(idx, 1);
         renderOrders();
         ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Delete order ${code}`);
+        showInlineNotice('orderMsg', `Removed order ${code}.`, false);
       } catch (err) {
-        alert(err.message);
+        showInlineNotice('orderMsg', 'Error: ' + err.message, true);
       }
     };
 
@@ -1134,11 +1139,9 @@
         configCache.store_settings = buildFullStoreSettingsArray(freeOn);
         configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Set free shipping: ${freeOn ? 'ON' : 'OFF'}`);
         syncFreeShippingPill(freeOn);
-        msg.textContent = `Free Shipping is now ${freeOn ? 'ON (₦0 delivery)' : 'OFF (normal state rates apply)'}! Website updates in ~20 seconds.`;
-        msg.className = 'text-xs font-semibold text-emerald-400 block';
+        showInlineNotice('freeShippingMsg', `Free Shipping is now ${freeOn ? 'ON (₦0 delivery)' : 'OFF (normal state rates apply)'}!`, false);
       } catch (err) {
-        msg.textContent = 'Error: ' + err.message;
-        msg.className = 'text-xs font-semibold text-rose-400 block';
+        showInlineNotice('freeShippingMsg', 'Error: ' + err.message, true);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Save Free Shipping Setting';
@@ -1191,11 +1194,9 @@
       try {
         configCache.store_settings = buildFullStoreSettingsArray();
         configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Update store banners and video');
-        msg.textContent = 'Saved! Banners & video update on your site in ~20 seconds.';
-        msg.className = 'text-xs font-semibold text-emerald-400 block';
+        showInlineNotice('configMsg', 'Saved! Banners & video update on your site in ~20 seconds.', false);
       } catch (err) {
-        msg.textContent = 'Error: ' + err.message;
-        msg.className = 'text-xs font-semibold text-rose-400 block';
+        showInlineNotice('configMsg', 'Error: ' + err.message, true);
       }
     });
 
@@ -1214,7 +1215,6 @@
     }
 
     document.getElementById('clearAllCatsBtn').addEventListener('click', async () => {
-      if (!confirm('Remove all existing categories and unlink products so you start completely fresh?')) return;
       try {
         configCache.categories = [];
         productsCache = productsCache.map(p => ({ ...p, category_id: null, category_name: '' }));
@@ -1222,9 +1222,9 @@
         productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, 'Reset product category links');
         renderCategories();
         renderProducts();
-        alert('All old categories removed! New uploads will now auto-create clean categories without duplicates.');
+        showInlineNotice('catActionMsg', 'All old categories cleared! New uploads will auto-create clean categories without duplicates.', false);
       } catch (err) {
-        alert(err.message);
+        showInlineNotice('catActionMsg', 'Error: ' + err.message, true);
       }
     });
 
@@ -1240,9 +1240,9 @@
         productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, 'Auto-assign products to matching categories');
         renderCategories();
         renderProducts();
-        alert(`Done! Grouped ${productsCache.length} products into ${configCache.categories.length} unique categories.`);
+        showInlineNotice('catActionMsg', `Grouped ${productsCache.length} products into ${configCache.categories.length} unique categories.`, false);
       } catch (err) {
-        alert(err.message);
+        showInlineNotice('catActionMsg', 'Error: ' + err.message, true);
       }
     });
 
@@ -1251,8 +1251,9 @@
         configCache.categories.splice(idx, 1);
         renderCategories();
         configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Remove category');
+        showInlineNotice('catActionMsg', 'Category removed.', false);
       } catch (err) {
-        alert(err.message);
+        showInlineNotice('catActionMsg', 'Error: ' + err.message, true);
       }
     };
 
@@ -1286,9 +1287,9 @@
         configCache.shipping_zones[idx].delivery_fee_ngn = fee;
         const zoneTitle = configCache.shipping_zones[idx].state_name || configCache.shipping_zones[idx].country_name;
         configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Update shipping fee for ${zoneTitle}: ₦${fee}`);
-        alert(`Shipping fee for ${zoneTitle} saved as ₦${fee.toLocaleString()}!`);
+        showInlineNotice('zoneStatusMsg', `Saved ${zoneTitle} delivery fee: ₦${fee.toLocaleString()}.`, false);
       } catch (err) {
-        alert(err.message);
+        showInlineNotice('zoneStatusMsg', 'Error: ' + err.message, true);
       }
     };
 
@@ -1329,7 +1330,7 @@
         renderVendors();
         vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, `Add vendor: ${newVendor.shop_name}`);
       } catch (err) {
-        alert(err.message);
+        showInlineNotice('configMsg', 'Vendor error: ' + err.message, true);
       }
     });
 
@@ -1339,19 +1340,18 @@
         renderVendors();
         vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, `Update vendor status: ${vendorsCache[idx].shop_name}`);
       } catch (err) {
-        alert(err.message);
+        showInlineNotice('configMsg', 'Vendor error: ' + err.message, true);
       }
     };
 
     window.deleteVendor = async function (idx) {
       try {
         const name = vendorsCache[idx].shop_name;
-        if (!confirm(`Remove vendor "${name}"?`)) return;
         vendorsCache.splice(idx, 1);
         renderVendors();
         vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, `Delete vendor: ${name}`);
       } catch (err) {
-        alert(err.message);
+        showInlineNotice('configMsg', 'Vendor error: ' + err.message, true);
       }
     };
 
@@ -1514,7 +1514,6 @@
         const cmpVal = document.getElementById('pComparePrice').value;
         const slugBase = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'product';
 
-        // Auto-detect or create unique category without duplicates
         const detectedLabel = detectCategoryLabelFromProduct(name, desc, customCat);
         const catObj = ensureUniqueCategory(detectedLabel);
 
@@ -1546,11 +1545,9 @@
         document.getElementById('pVidUploadStatus').classList.add('hidden');
         renderCategories();
         renderProducts();
-        msg.textContent = `Published under "${catObj.name}" (no duplicate categories created)!`;
-        msg.className = 'sm:col-span-2 text-xs font-semibold text-emerald-400 block';
+        showInlineNotice('prodMsg', `Published under "${catObj.name}" (no duplicate categories created)!`, false);
       } catch (err) {
-        msg.textContent = 'Error: ' + err.message;
-        msg.className = 'sm:col-span-2 text-xs font-semibold text-rose-400 block';
+        showInlineNotice('prodMsg', 'Error: ' + err.message, true);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Publish Product & Auto-Assign Category';
@@ -1636,8 +1633,7 @@
         renderProducts();
         closeEditProdModal();
       } catch (err) {
-        msg.textContent = 'Save failed: ' + err.message;
-        msg.className = 'text-xs font-semibold text-rose-400 block';
+        showInlineNotice('editProdMsg', 'Save failed: ' + err.message, true);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Save Changes';
@@ -1652,7 +1648,7 @@
         renderProducts();
         productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Toggle visibility: ${productsCache[idx].name}`);
       } catch (err) {
-        alert(err.message);
+        showInlineNotice('prodMsg', 'Error: ' + err.message, true);
       }
     };
 
@@ -1661,12 +1657,12 @@
         const idx = productsCache.findIndex(item => String(item.id) === String(id));
         if (idx === -1) return;
         const name = productsCache[idx].name || 'this product';
-        if (!confirm(`Delete "${name}" permanently?`)) return;
         productsCache.splice(idx, 1);
         renderProducts();
         productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Delete product: ${name}`);
+        showInlineNotice('prodMsg', `Deleted "${name}".`, false);
       } catch (err) {
-        alert(err.message);
+        showInlineNotice('prodMsg', 'Error: ' + err.message, true);
       }
     };
 
@@ -1704,7 +1700,11 @@
       localStorage.setItem(TOKEN_STORAGE_KEY, ghToken);
       syncStoreKeyUi();
       await loadAllData();
-      alert('Store key saved!');
+      const st = document.getElementById('storeKeyStatus');
+      if (st) {
+        st.textContent = 'Store key saved in browser ✓';
+        st.className = 'text-[11px] text-emerald-400 font-semibold';
+      }
     });
 
     document.getElementById('reloadAllBtn').addEventListener('click', loadAllData);
