@@ -987,16 +987,17 @@
         const safeId = String(p.id).replace(/'/g, "\\'");
 
         return `
-          <div class="flex items-center justify-between gap-3 border border-amber-400/20 p-3 rounded-xl bg-stone-950/60">
-            <div class="flex items-center gap-3 min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-amber-400/20 p-3.5 rounded-xl bg-stone-950/60">
+            <div class="flex items-start sm:items-center gap-3 min-w-0">
               <img src="${picUrl}" alt="${(p.name || '').replace(/"/g, '&quot;')}" onerror="this.src='https://sekiflexcollections.com/icon-512.png'" class="w-16 h-16 rounded-lg object-cover border border-amber-400/30 shrink-0 bg-stone-900" />
-              <div class="min-w-0">
-                <p class="font-semibold text-sm text-white truncate">${p.name || 'Product'} <span class="text-xs text-stone-400">(${isLive ? 'Live' : 'Hidden'})</span></p>
-                <p class="text-xs text-amber-400 font-bold">${priceLabel} • Stock: ${p.stock_quantity ?? 0}</p>
+              <div class="min-w-0 space-y-0.5">
+                <p class="font-semibold text-sm text-white break-words">${p.name || 'Product'}</p>
+                <p class="text-[11px] text-stone-400">${isLive ? 'Live' : 'Hidden'} • Stock: ${p.stock_quantity ?? 0}</p>
+                <p class="text-xs text-amber-400 font-bold">${priceLabel}</p>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
-              <button type="button" onclick="openEditProdModal('${safeId}')" class="text-xs px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold transition">Edit</button>
+            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+              <button type="button" onclick="openEditProdModal('${safeId}')" class="text-xs px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold transition">Edit</button>
               <button type="button" onclick="toggleActive('${safeId}')" class="text-xs px-3 py-1.5 rounded-lg border border-stone-700 text-stone-200 hover:bg-stone-800">${isLive ? 'Hide' : 'Show'}</button>
               <button type="button" onclick="deleteProduct('${safeId}')" class="text-xs px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold hover:bg-rose-500">Delete</button>
             </div>
