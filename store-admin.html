@@ -92,7 +92,7 @@
           <div>
             <h2 class="font-editorial text-lg font-bold text-amber-300 group-hover:text-amber-200">Store Portal</h2>
             <p class="text-xs text-stone-300 leading-relaxed mt-0.5">
-              Upload photos &amp; videos, edit products, manage banners, free shipping, categories &amp; vendors.
+              Free shipping switch, auto-categorized products, videos, banners, state shipping rates &amp; vendors.
             </p>
           </div>
           <span class="inline-flex items-center gap-1 text-xs font-extrabold text-amber-400 pt-1">
@@ -108,7 +108,7 @@
           <div>
             <h2 class="font-editorial text-lg font-bold text-amber-300 group-hover:text-amber-200">Dispatch Portal</h2>
             <p class="text-xs text-stone-300 leading-relaxed mt-0.5">
-              Log customer orders, assign dispatch riders &amp; ETAs, and update live SC tracking statuses.
+              View &amp; edit orders, update statuses, write custom customer tracking notes &amp; dispatch ETAs.
             </p>
           </div>
           <span class="inline-flex items-center gap-1 text-xs font-extrabold text-amber-400 pt-1">
@@ -166,21 +166,32 @@
       </div>
     </header>
 
+    <!-- REPO KEY BAR (SHARED ACROSS STORE & DISPATCH) -->
+    <div class="luxury-glass-card border border-amber-400/25 rounded-2xl p-4 space-y-2 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-bold text-amber-300 shrink-0">Store Key:</span>
+        <input id="storeKeyInput" type="password" placeholder="Paste github_pat_... or ghp_... to save changes" class="w-full sm:flex-1 min-w-0 skf-input rounded-xl px-3 py-2 text-xs" />
+        <button id="saveStoreKeyBtn" type="button" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold shrink-0">Save Key</button>
+      </div>
+      <p id="storeKeyStatus" class="text-[11px] text-stone-400">No key saved yet</p>
+    </div>
+
     <!-- DISPATCH PORTAL SECTION -->
     <div id="dispatchPortalView" class="hidden space-y-5">
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/15 pb-3">
           <div>
             <h2 class="font-editorial font-bold text-lg text-amber-300">🚚 Dispatch &amp; Order Tracking <span id="orderCountBadge" class="font-sans text-xs font-normal text-stone-400">(0)</span></h2>
-            <p class="text-xs text-stone-400">Log customer orders, assign dispatch riders/ETA, and update live tracking statuses</p>
+            <p class="text-xs text-stone-400">Edit any order, change status, or write a custom message that shows when the customer tracks their order</p>
           </div>
-          <input id="orderSearchInput" type="search" placeholder="Search SC tracking code or name..." class="skf-input rounded-xl px-3 py-2 text-xs w-full sm:w-64" />
+          <input id="orderSearchInput" type="search" placeholder="Search SC tracking code, phone, or name..." class="skf-input rounded-xl px-3 py-2 text-xs w-full sm:w-64" />
         </div>
 
         <form id="orderForm" class="grid sm:grid-cols-3 gap-3 bg-stone-950/60 p-4 rounded-2xl border border-amber-400/20">
-          <input id="oTracking" required placeholder="Tracking Code (e.g. SC-2026-8K9M2P)" class="skf-input rounded-xl px-3 py-2.5 text-xs uppercase" />
+          <input id="oTracking" required placeholder="Tracking Code (e.g. SC-2026-8K9M2P) *" class="skf-input rounded-xl px-3 py-2.5 text-xs uppercase" />
           <input id="oCustomerName" required placeholder="Customer Full Name *" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
           <input id="oCustomerPhone" required placeholder="Customer Phone (e.g. 08012345678) *" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
+          <input id="oCustomerEmail" type="email" placeholder="Customer Email (for order updates)" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
           <input id="oItems" required placeholder="Items Ordered (e.g. 1x Royal Silk Kaftan) *" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
           <input id="oTotal" type="number" required placeholder="Total Amount in NGN *" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
           <input id="oDestination" required placeholder="Destination / Delivery Address (e.g. Uyo, Akwa Ibom) *" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
@@ -189,11 +200,15 @@
             <option value="Payment confirmed">Payment confirmed</option>
             <option value="Dispatched">Dispatched</option>
             <option value="In transit">In transit</option>
+            <option value="Arrived at destination hub">Arrived at destination hub</option>
+            <option value="Out for delivery">Out for delivery</option>
             <option value="Delivered">Delivered</option>
+            <option value="Delayed">Delayed</option>
             <option value="Cancelled">Cancelled</option>
           </select>
           <input id="oCourier" placeholder="Dispatch Rider / Courier (default: Sekiflex Dispatch)" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
-          <input id="oEta" placeholder="Estimated Delivery (default: 1-3 business days)" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
+          <input id="oEta" placeholder="Estimated Delivery (default: 1-3 business days)" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
+          <textarea id="oCustomNote" rows="2" placeholder="Custom Tracking Note for Customer (optional — e.g. Customs clearance in progress / Rider calling shortly)..." class="sm:col-span-3 skf-input rounded-xl px-3 py-2 text-xs"></textarea>
           <button type="submit" id="addOrderBtn" class="sm:col-span-3 bg-amber-500 hover:bg-amber-400 text-stone-950 py-2.5 rounded-xl text-xs font-extrabold transition">
             Save Dispatch Order
           </button>
@@ -206,39 +221,58 @@
 
     <!-- STORE PORTAL SECTION -->
     <div id="storePortalView" class="hidden space-y-5">
-      <!-- REPO KEY BAR FOR SAVING EDITS -->
-      <div class="luxury-glass-card border border-amber-400/25 rounded-2xl p-4 space-y-2 text-xs">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="font-bold text-amber-300 shrink-0">Store Key:</span>
-          <input id="storeKeyInput" type="password" placeholder="Paste github_pat_... or ghp_... (no spaces)" class="w-full sm:flex-1 min-w-0 skf-input rounded-xl px-3 py-2 text-xs" />
-          <button id="saveStoreKeyBtn" type="button" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold shrink-0">Save Key</button>
+
+      <!-- 3. STANDALONE FREE SHIPPING ON/OFF CONTROL CARD -->
+      <div class="luxury-glass-card border-2 border-amber-400/45 rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-editorial font-bold text-lg text-amber-300">🚚 Store-Wide Free Shipping Switch</h2>
+            <p class="text-xs text-stone-300">Turn Free Shipping ON or OFF independently and save immediately to your live store.</p>
+          </div>
+          <span id="freeShippingLivePill" class="px-3 py-1 rounded-full text-xs font-extrabold bg-stone-800 text-stone-300 border border-stone-700">
+            Checking...
+          </span>
         </div>
-        <p id="storeKeyStatus" class="text-[11px] text-stone-400">No key saved yet</p>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-stone-950/80 border border-amber-400/25 rounded-xl p-3.5">
+          <label class="flex items-center gap-2.5 text-sm font-extrabold text-white cursor-pointer">
+            <input id="freeShippingToggle" type="checkbox" class="w-5 h-5 accent-amber-500 rounded" />
+            <span>Enable Free Shipping Store-Wide (₦0 Delivery)</span>
+          </label>
+          <button id="saveFreeShippingOnlyBtn" type="button" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold transition">
+            Save Free Shipping Setting
+          </button>
+        </div>
+        <p id="freeShippingMsg" class="text-xs font-semibold hidden"></p>
       </div>
 
-      <!-- LIVE STORE PRODUCTS -->
+      <!-- 4. COLLAPSIBLE LIVE STORE PRODUCTS (ONLY SHOWS MANY WHEN YOU TOGGLE IT) -->
       <div class="luxury-glass-card border border-amber-400/35 rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="font-editorial font-bold text-lg text-amber-300">🛍️ Store Products <span id="prodCountBadge" class="font-sans text-xs font-normal text-stone-400">(0)</span></h2>
-            <p class="text-xs text-stone-400">Tap <strong>Edit</strong> on any item to update its name, price, stock, photo, video, or description</p>
+            <p class="text-xs text-stone-400">Hidden by default to keep your screen neat — toggle open or search to edit any product</p>
           </div>
           <div class="flex items-center gap-1.5 w-full sm:w-auto">
-            <input id="searchInput" type="search" oninput="renderProducts()" placeholder="Filter products by name..." class="skf-input rounded-xl px-3 py-2 text-xs flex-1 min-w-0 sm:w-56" />
+            <input id="searchInput" type="search" oninput="renderProducts()" placeholder="Search product name..." class="skf-input rounded-xl px-3 py-2 text-xs flex-1 min-w-0 sm:w-52" />
             <button type="button" onclick="document.getElementById('searchInput').value=''; renderProducts();" class="px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs font-bold text-stone-300 hover:text-white shrink-0">Reset</button>
           </div>
         </div>
         <div id="adminProducts" class="space-y-3"></div>
       </div>
 
-      <!-- ADD NEW PRODUCT (PHOTO + VIDEO + FILE OR URL) -->
+      <!-- ADD NEW PRODUCT (WITH AUTOMATIC DUPLICATE-FREE CATEGORY MATCHING) -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
-        <h2 class="font-editorial font-bold text-lg text-amber-300">➕ Add New Product</h2>
+        <div>
+          <h2 class="font-editorial font-bold text-lg text-amber-300">➕ Add New Product (Auto-Categorized)</h2>
+          <p class="text-xs text-stone-400">Automatically detects or creates its own category without duplicates and groups matching products together</p>
+        </div>
         <form id="prodForm" class="grid sm:grid-cols-2 gap-3.5">
-          <input id="pName" required placeholder="Product Name" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
+          <input id="pName" required placeholder="Product Name (e.g. Luxury Leather Handbag)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
           <input id="pPrice" type="number" required placeholder="Selling Price in NGN" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
           <input id="pComparePrice" type="number" placeholder="Original Price Before Discount (optional)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
           <input id="pStock" type="number" required value="10" placeholder="Stock Quantity" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
+          <input id="pCustomCategory" placeholder="Category Name (leave blank to auto-detect from product name)" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
 
           <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
             <label class="block text-xs font-bold text-amber-300">Product Picture (Upload any image file OR paste URL)</label>
@@ -248,7 +282,7 @@
           </div>
 
           <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
-            <label class="block text-xs font-bold text-amber-300">Product Video (Upload MP4/MOV/WebM from device OR paste video URL)</label>
+            <label class="block text-xs font-bold text-amber-300">Product Video (Upload MP4/MOV/WebM OR paste URL)</label>
             <input id="pVidFile" type="file" accept="video/*" class="text-xs block w-full text-stone-300" />
             <input id="pVidUrl" placeholder="Or paste video URL (auto-filled after video upload)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
             <p id="pVidUploadStatus" class="text-xs text-stone-400 hidden"></p>
@@ -263,30 +297,42 @@
           </div>
 
           <button id="addProdBtn" type="submit" class="sm:col-span-2 bg-amber-500 hover:bg-amber-400 text-stone-950 py-3 rounded-xl text-sm font-extrabold transition">
-            Publish Product to Store
+            Publish Product &amp; Auto-Assign Category
           </button>
           <p id="prodMsg" class="sm:col-span-2 text-xs font-medium hidden"></p>
         </form>
       </div>
 
-      <!-- FREE SHIPPING & BANNERS (WITH FILE UPLOAD OR URL + STOREFRONT VIDEO) -->
-      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/15 pb-3">
+      <!-- 1. FRESH AUTO-CATEGORIES (CLEAR ALL & REBUILD WITHOUT DUPLICATES) -->
+      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="font-editorial font-bold text-lg text-amber-300">📣 Free Shipping, Videos &amp; Promo Banners</h2>
-            <p class="text-xs text-stone-400">Toggle store-wide free shipping ON/OFF, upload images/videos or paste URLs, and save</p>
+            <h2 class="font-editorial font-bold text-lg text-amber-300">🗂️ Fresh Auto-Categories (Zero Duplicates)</h2>
+            <p class="text-xs text-stone-400">Clear old categories and let every product automatically create or join its matching category</p>
           </div>
-          <label class="flex items-center gap-2 text-xs font-bold bg-amber-500/15 border border-amber-400/35 text-amber-200 px-3.5 py-2 rounded-xl cursor-pointer">
-            <input id="freeShippingToggle" type="checkbox" class="accent-amber-500" />
-            <span>Free Shipping Active Store-Wide</span>
-          </label>
+          <div class="flex flex-wrap gap-2">
+            <button id="clearAllCatsBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-900/80 hover:bg-rose-800 border border-rose-500/40 text-rose-100 text-xs font-extrabold">
+              Clear All Old Categories
+            </button>
+            <button id="rebuildAutoCatsBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold">
+              Auto-Group All Products Fresh
+            </button>
+          </div>
+        </div>
+        <div id="categoriesList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      </div>
+
+      <!-- PROMO BANNERS & STOREFRONT VIDEO -->
+      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 class="font-editorial font-bold text-lg text-amber-300">📣 Promo Banners &amp; Storefront Video</h2>
+          <p class="text-xs text-stone-400">Upload images/videos or paste URLs for your storefront banners and showcase video</p>
         </div>
 
         <div class="grid sm:grid-cols-2 gap-4">
           <div class="border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
             <p class="font-bold text-xs uppercase tracking-wide text-amber-300">Main Top Banner</p>
             <input id="mainBannerText" placeholder="Banner announcement text" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
-            <label class="block text-[11px] font-semibold text-stone-300">Upload Banner Media (Image or Video)</label>
             <input id="mainBannerFile" type="file" accept="image/*,video/*" class="text-xs block w-full text-stone-300" />
             <input id="mainBannerImg" placeholder="Banner image or video URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
             <p id="mainBannerUploadStatus" class="text-[11px] text-stone-400 hidden"></p>
@@ -296,7 +342,6 @@
           <div class="border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
             <p class="font-bold text-xs uppercase tracking-wide text-amber-300">Secondary Banner</p>
             <input id="secondBannerText" placeholder="Secondary banner text" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
-            <label class="block text-[11px] font-semibold text-stone-300">Upload Secondary Media (Image or Video)</label>
             <input id="secondBannerFile" type="file" accept="image/*,video/*" class="text-xs block w-full text-stone-300" />
             <input id="secondBannerImg" placeholder="Secondary banner image or video URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
             <p id="secondBannerUploadStatus" class="text-[11px] text-stone-400 hidden"></p>
@@ -305,7 +350,6 @@
 
           <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
             <p class="font-bold text-xs uppercase tracking-wide text-amber-300">Storefront Showcase Video</p>
-            <label class="block text-[11px] font-semibold text-stone-300">Upload Video File from Device OR Paste Video URL</label>
             <input id="heroVideoFile" type="file" accept="video/*" class="text-xs block w-full text-stone-300" />
             <input id="heroVideoUrl" placeholder="Storefront video URL (auto-filled after video upload)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
             <p id="heroVideoUploadStatus" class="text-[11px] text-stone-400 hidden"></p>
@@ -314,26 +358,21 @@
         </div>
 
         <button id="saveConfigBtn" type="button" class="bg-amber-500 hover:bg-amber-400 text-stone-950 px-5 py-2.5 rounded-xl text-xs font-extrabold transition">
-          Save Shipping &amp; Banners
+          Save Banners &amp; Video
         </button>
         <p id="configMsg" class="text-xs font-semibold hidden"></p>
       </div>
 
-      <!-- CATEGORIES & SHIPPING ZONES -->
-      <div class="grid md:grid-cols-2 gap-5">
-        <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-3">
-          <h2 class="font-editorial font-bold text-lg text-amber-300">🗂️ Store Categories</h2>
-          <div class="flex gap-2">
-            <input id="newCatName" placeholder="New category name" class="flex-1 min-w-0 skf-input rounded-xl px-3 py-2 text-xs" />
-            <button id="addCatBtn" type="button" class="bg-amber-500 hover:bg-amber-400 text-stone-950 px-4 py-2 rounded-xl text-xs font-extrabold shrink-0">Add</button>
+      <!-- STATE & COUNTRY SHIPPING ZONES -->
+      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-editorial font-bold text-lg text-amber-300">📦 State &amp; Country Shipping Prices (NGN)</h2>
+            <p class="text-xs text-stone-400">Set exact delivery fees for each Nigerian state or country — checkout uses these rates whenever Free Shipping is OFF</p>
           </div>
-          <div id="categoriesList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+          <input id="zoneSearchInput" type="search" oninput="renderZones()" placeholder="Filter state (e.g. Akwa Ibom, Lagos)..." class="skf-input rounded-xl px-3 py-2 text-xs w-full sm:w-60" />
         </div>
-
-        <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-3">
-          <h2 class="font-editorial font-bold text-lg text-amber-300">📦 Shipping Zones (NGN)</h2>
-          <div id="zonesList" class="space-y-2 max-h-72 overflow-y-auto"></div>
-        </div>
+        <div id="zonesList" class="grid sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto"></div>
       </div>
 
       <!-- SELLERS HUB VENDORS -->
@@ -363,7 +402,6 @@
         <button type="button" onclick="closeEditProdModal()" class="text-stone-400 hover:text-white text-xl font-bold leading-none">&times;</button>
       </div>
 
-      <!-- PINNED PRODUCT PICTURE PREVIEW ON TOP -->
       <div class="flex items-center gap-3.5 bg-stone-950/90 border border-amber-400/30 rounded-2xl p-3">
         <img id="editProdPreviewImg" src="https://sekiflexcollections.com/icon-512.png" alt="Product Preview"
           onerror="this.src='https://sekiflexcollections.com/icon-512.png'"
@@ -371,7 +409,7 @@
         <div class="min-w-0">
           <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Current Product Picture</p>
           <p id="editProdPreviewTitle" class="text-sm font-bold text-white truncate">Product Preview</p>
-          <p class="text-[11px] text-stone-400">Stays visible while you edit details below</p>
+          <p id="editProdPreviewCategory" class="text-[11px] text-amber-300 truncate">Category: Auto</p>
         </div>
       </div>
 
@@ -381,6 +419,11 @@
         <div>
           <label class="block text-xs font-semibold text-stone-300 mb-1">Product Name</label>
           <input id="editProdName" required oninput="syncEditModalPreview()" class="w-full skf-input rounded-xl px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-stone-300 mb-1">Category (auto-matched without duplicates)</label>
+          <input id="editProdCategoryName" placeholder="Leave blank to auto-detect from product name" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
         </div>
 
         <div class="grid sm:grid-cols-2 gap-3">
@@ -400,14 +443,14 @@
         </div>
 
         <div class="border border-amber-400/20 rounded-xl p-3 bg-stone-950/60 space-y-2">
-          <label class="block text-xs font-bold text-amber-300">Replace Product Picture (Upload file or edit URL)</label>
+          <label class="block text-xs font-bold text-amber-300">Replace Product Picture</label>
           <input id="editProdImgFile" type="file" accept="image/*" class="text-xs block w-full text-stone-300" />
           <input id="editProdImgUrl" oninput="syncEditModalPreview()" placeholder="Image URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
           <p id="editProdUploadStatus" class="text-xs text-stone-400 hidden"></p>
         </div>
 
         <div class="border border-amber-400/20 rounded-xl p-3 bg-stone-950/60 space-y-2">
-          <label class="block text-xs font-bold text-amber-300">Product Video (Upload video file or edit URL)</label>
+          <label class="block text-xs font-bold text-amber-300">Product Video</label>
           <input id="editProdVidFile" type="file" accept="video/*" class="text-xs block w-full text-stone-300" />
           <input id="editProdVidUrl" placeholder="Video URL (optional)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
           <p id="editProdVidUploadStatus" class="text-xs text-stone-400 hidden"></p>
@@ -435,6 +478,66 @@
     </div>
   </div>
 
+  <!-- EDIT DISPATCH ORDER MODAL (CHANGE STATUS + CUSTOM CUSTOMER NOTE) -->
+  <div id="editOrderModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-[#16130f] text-stone-100 max-w-lg mx-auto my-8 rounded-3xl shadow-2xl border border-amber-400/35 p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-stone-800 pb-3">
+        <h3 class="font-editorial font-bold text-lg text-amber-300">🚚 Edit Dispatch Order &amp; Note</h3>
+        <button type="button" onclick="closeEditOrderModal()" class="text-stone-400 hover:text-white text-xl font-bold leading-none">&times;</button>
+      </div>
+
+      <form id="editOrderForm" class="space-y-3">
+        <input type="hidden" id="editOrderIdx" />
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-300 mb-1">Order Status</label>
+            <select id="editOrderStatus" class="w-full skf-input rounded-xl px-3 py-2 text-xs">
+              <option value="Order processing">Order processing</option>
+              <option value="Payment confirmed">Payment confirmed</option>
+              <option value="Dispatched">Dispatched</option>
+              <option value="In transit">In transit</option>
+              <option value="Arrived at destination hub">Arrived at destination hub</option>
+              <option value="Out for delivery">Out for delivery</option>
+              <option value="Delivered">Delivered</option>
+              <option value="Delayed">Delayed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-300 mb-1">Payment Status</label>
+            <select id="editOrderPayStatus" class="w-full skf-input rounded-xl px-3 py-2 text-xs">
+              <option value="Awaiting payment">Awaiting payment</option>
+              <option value="Payment confirmed">Payment confirmed</option>
+              <option value="Pay on delivery (pending)">Pay on delivery (pending)</option>
+              <option value="Refunded">Refunded</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-300 mb-1">Courier / Rider</label>
+            <input id="editOrderCourier" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-300 mb-1">Estimated Delivery</label>
+            <input id="editOrderEta" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-amber-300 mb-1">Custom Message / Customs Note Shown on Tracking Page</label>
+          <textarea id="editOrderCustomNote" rows="3" placeholder="Write any custom update, customs note, or rider instruction that will appear on track.html when the customer tracks this order..." class="w-full skf-input rounded-xl px-3 py-2 text-xs"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-stone-800">
+          <button type="button" onclick="closeEditOrderModal()" class="px-4 py-2 rounded-xl border border-stone-700 text-xs font-semibold text-stone-300">Cancel</button>
+          <button type="submit" id="saveEditOrderBtn" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold">Save Order Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     const ADMIN_PASS = '1465884925Ab!';
     const AUTH_SESSION_KEY = 'sekiflex_admin_pass_auth_v1';
@@ -447,6 +550,14 @@
     const VENDORS_PATH = 'data/vendors.json';
     const ORDERS_PATH = 'data/orders.json';
     const TOKEN_STORAGE_KEY = 'sekiflex_gh_pat_v1';
+
+    const NIGERIA_STATES_LIST = [
+      'Abia', 'Abuja (FCT)', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa',
+      'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu',
+      'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi',
+      'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo',
+      'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'
+    ];
 
     function cleanTokenValue(raw) {
       return String(raw || '').trim().replace(/^Bearer\s+/i, '').trim();
@@ -461,6 +572,7 @@
     let vendorsSha = '';
     let ordersCache = [];
     let ordersSha = '';
+    let showAllAdminProducts = false;
 
     function fetchWithTimeout(url, options = {}, ms = 15000) {
       const controller = new AbortController();
@@ -569,9 +681,7 @@
       const res = await fetchWithTimeout(url, { ...options, headers }, timeoutMs);
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        if (res.status === 401) {
-          throw new Error('Bad credentials — check or paste a valid GitHub token in Store Key.');
-        }
+        if (res.status === 401) throw new Error('Bad credentials — check or paste a valid GitHub token in Store Key.');
         throw new Error(errData.message || `GitHub API error (${res.status})`);
       }
       return res.json();
@@ -584,9 +694,7 @@
           let parsed = fallback;
           try { parsed = JSON.parse(base64ToUtf8(data.content)); } catch { parsed = fallback; }
           return { data: parsed, sha: data.sha };
-        } catch {
-          // Fall back to public site file if token is missing/expired/rate-limited
-        }
+        } catch {}
       }
       try {
         const res = await fetchWithTimeout(`./${path}?t=${Date.now()}`, { cache: 'no-store' }, 9000);
@@ -620,9 +728,7 @@
     async function uploadMediaFileToGitHub(file, statusEl) {
       getRepoToken();
       if (!file) throw new Error('No file selected.');
-      if (file.size > 35 * 1024 * 1024) {
-        throw new Error('File is larger than 35 MB. Please choose a smaller file or paste a video/image URL.');
-      }
+      if (file.size > 35 * 1024 * 1024) throw new Error('File is larger than 35 MB.');
 
       statusEl.textContent = `Uploading ${file.name}...`;
       statusEl.className = 'text-xs text-amber-300 block';
@@ -636,10 +742,7 @@
 
       const base64Data = await new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = () => {
-          const parts = String(reader.result).split(',');
-          resolve(parts[1] || '');
-        };
+        reader.onload = () => resolve((String(reader.result).split(',')[1]) || '');
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
@@ -659,6 +762,79 @@
       return publicUrl;
     }
 
+    // 1. AUTO-CATEGORY DETECTION & DEDUPLICATION ENGINE
+    function detectCategoryLabelFromProduct(name, desc, explicitCat) {
+      const custom = String(explicitCat || '').trim();
+      if (custom) {
+        return custom.replace(/\s+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+      }
+      const text = `${name || ''} ${desc || ''}`.toLowerCase();
+      const rules = [
+        { label: 'Skincare & Masks', keys: ['mask', 'serum', 'cream', 'lotion', 'cleanser', 'toner', 'retinol', 'ampoule', 'collagen', 'facial', 'skin', 'peel', 'scrub', 'body wash', 'soap'] },
+        { label: 'Lip & Eye Beauty', keys: ['lip', 'gloss', 'lipstick', 'liner', 'eyeliner', 'mascara', 'eyeshadow', 'blush', 'foundation', 'powder', 'makeup', 'cosmetic', 'compact', 'concealer'] },
+        { label: 'Jewelry & Watches', keys: ['necklace', 'bracelet', 'earring', 'ring', 'watch', 'bangle', 'anklet', 'chain', 'jewelry', 'jewellery', 'pendant'] },
+        { label: 'Bags & Purses', keys: ['bag', 'handbag', 'purse', 'clutch', 'tote', 'backpack', 'wallet', 'crossbody', 'satchel'] },
+        { label: 'Footwear & Shoes', keys: ['shoe', 'heel', 'sneaker', 'sandal', 'slipper', 'boot', 'loafer', 'slide', 'footwear', 'flat'] },
+        { label: 'Dresses & Gowns', keys: ['dress', 'gown', 'maxi', 'midi', 'sundress', 'bodycon'] },
+        { label: 'Two-Piece & Sets', keys: ['set', '2-piece', 'two piece', 'co-ord', 'coord', 'suit', 'polo shirt and trouser', 'combo'] },
+        { label: 'Tops & Shirts', keys: ['shirt', 'top', 'blouse', 'tee', 't-shirt', 'polo', 'knit', 'sweater', 'cardigan', 'hoodie', 'jacket', 'crop'] },
+        { label: 'Trousers & Jeans', keys: ['jean', 'trouser', 'pant', 'short', 'skirt', 'legging', 'denim', 'jogger'] },
+        { label: 'Hair & Wigs', keys: ['wig', 'hair', 'frontal', 'closure', 'bundle', 'extension', 'braid'] },
+        { label: 'Perfumes & Scents', keys: ['perfume', 'fragrance', 'body mist', 'spray', 'oud', 'cologne', 'scent'] },
+        { label: 'Glasses & Accessories', keys: ['sunglass', 'glass', 'belt', 'hat', 'cap', 'scarf', 'shawl', 'accessory', 'accessories'] }
+      ];
+      for (const rule of rules) {
+        if (rule.keys.some(k => text.includes(k))) return rule.label;
+      }
+      const cleanFirstWords = String(name || 'General Collection').trim().split(/\s+/).slice(0, 2).join(' ');
+      return cleanFirstWords ? cleanFirstWords.replace(/\b\w/g, c => c.toUpperCase()) : 'General Collection';
+    }
+
+    function normalizeCatKey(label) {
+      return String(label || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+
+    function ensureUniqueCategory(label) {
+      configCache.categories = Array.isArray(configCache.categories) ? configCache.categories : [];
+      const cleanLabel = String(label || 'General Collection').trim().replace(/\s+/g, ' ');
+      const targetKey = normalizeCatKey(cleanLabel);
+
+      // Deduplicate existing categories with the same normalized name
+      const seenKeys = new Set();
+      configCache.categories = configCache.categories.filter(c => {
+        const k = normalizeCatKey(c.name);
+        if (!k || seenKeys.has(k)) return false;
+        seenKeys.add(k);
+        return true;
+      });
+
+      let existing = configCache.categories.find(c => normalizeCatKey(c.name) === targetKey);
+      if (!existing) {
+        existing = {
+          id: 'cat_' + targetKey.replace(/\s+/g, '_'),
+          name: cleanLabel,
+          slug: targetKey.replace(/\s+/g, '-'),
+          is_active: true
+        };
+        configCache.categories.push(existing);
+      }
+      return existing;
+    }
+
+    function ensureDefaultShippingZones() {
+      configCache.shipping_zones = Array.isArray(configCache.shipping_zones) ? configCache.shipping_zones : [];
+      if (!configCache.shipping_zones.length) {
+        configCache.shipping_zones = NIGERIA_STATES_LIST.map(st => ({
+          id: 'zone_' + st.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+          country_name: 'Nigeria',
+          country_code: 'NG',
+          state_name: st,
+          delivery_fee_ngn: st === 'Akwa Ibom' ? 2000 : 4500,
+          estimated_days: st === 'Akwa Ibom' ? '1-2 business days' : '2-4 business days'
+        }));
+      }
+    }
+
     async function loadAllData() {
       syncStoreKeyUi();
       const prodContainer = document.getElementById('adminProducts');
@@ -673,13 +849,15 @@
       } catch {
         productsCache = [];
       }
-      renderProducts();
 
       try {
         const cfgRes = await readJsonFile(CONFIG_PATH, { shipping_zones: [], store_settings: [], categories: [] });
         configCache = cfgRes.data || { shipping_zones: [], store_settings: [], categories: [] };
         configSha = cfgRes.sha || configSha;
       } catch {}
+      ensureDefaultShippingZones();
+
+      renderProducts();
       renderConfig();
       renderCategories();
       renderZones();
@@ -705,10 +883,11 @@
       const badgeEl = document.getElementById('orderCountBadge');
       const q = (document.getElementById('orderSearchInput')?.value || '').trim().toLowerCase();
 
-      const filtered = ordersCache.filter(o =>
+      const filtered = ordersCache.map((o, originalIdx) => ({ ...o, _idx: originalIdx })).filter(o =>
         !q ||
         String(o.tracking_number || '').toLowerCase().includes(q) ||
-        String(o.customer_name || '').toLowerCase().includes(q)
+        String(o.customer_name || '').toLowerCase().includes(q) ||
+        String(o.customer_phone || '').toLowerCase().includes(q)
       );
 
       if (badgeEl) badgeEl.textContent = `(${filtered.length} of ${ordersCache.length})`;
@@ -719,21 +898,26 @@
         return;
       }
 
-      const statuses = ['Order processing', 'Payment confirmed', 'Dispatched', 'In transit', 'Delivered', 'Cancelled'];
-      listEl.innerHTML = filtered.map((o, idx) => {
+      const statuses = ['Order processing', 'Payment confirmed', 'Dispatched', 'In transit', 'Arrived at destination hub', 'Out for delivery', 'Delivered', 'Delayed', 'Cancelled'];
+      listEl.innerHTML = filtered.map(o => {
         const total = Number(o.order_amount || 0) + Number(o.delivery_amount || 0);
+        const noteHtml = o.custom_note
+          ? `<p class="text-[11px] text-amber-200 bg-amber-500/15 border border-amber-400/30 rounded-lg px-2 py-1 mt-1">📝 Note: ${o.custom_note}</p>`
+          : '';
         return `
-          <div class="flex flex-wrap items-center justify-between gap-3 border border-amber-400/20 rounded-xl p-3 bg-stone-950/70 text-xs">
-            <div class="min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-amber-400/20 rounded-xl p-3.5 bg-stone-950/70 text-xs">
+            <div class="min-w-0 space-y-0.5">
               <p class="font-mono font-bold text-sm text-amber-300">${o.tracking_number || 'Order'} • <span class="font-sans text-white">${o.customer_name || 'Customer'}</span></p>
               <p class="text-stone-300">${o.package_description || ''} • <strong class="text-amber-400">₦${total.toLocaleString()}</strong></p>
               <p class="text-[11px] text-stone-400">${o.destination || ''} • Phone: ${o.customer_phone || ''} • Dispatch: ${o.courier_name || 'Sekiflex Dispatch'}</p>
+              ${noteHtml}
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <select onchange="updateOrderStatus(${idx}, this.value)" class="skf-input rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+              <select onchange="updateOrderStatus(${o._idx}, this.value)" class="skf-input rounded-lg px-2.5 py-1.5 text-xs font-semibold">
                 ${statuses.map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
               </select>
-              <button type="button" onclick="deleteOrderItem(${idx})" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold hover:bg-rose-500">Delete</button>
+              <button type="button" onclick="openEditOrderModal(${o._idx})" class="px-3 py-1.5 rounded-lg bg-amber-500 text-stone-950 font-extrabold hover:bg-amber-400">Edit / Note</button>
+              <button type="button" onclick="deleteOrderItem(${o._idx})" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold hover:bg-rose-500">Delete</button>
             </div>
           </div>`;
       }).join('');
@@ -751,18 +935,21 @@
         const tracking = document.getElementById('oTracking').value.trim().toUpperCase();
         const custName = document.getElementById('oCustomerName').value.trim();
         const custPhone = document.getElementById('oCustomerPhone').value.trim();
+        const custEmail = document.getElementById('oCustomerEmail').value.trim();
         const items = document.getElementById('oItems').value.trim();
         const totalAmt = Number(document.getElementById('oTotal').value || 0);
         const dest = document.getElementById('oDestination').value.trim();
         const st = document.getElementById('oStatus').value;
         const courier = (document.getElementById('oCourier').value || '').trim() || 'Sekiflex Dispatch';
         const eta = (document.getElementById('oEta').value || '').trim() || '1-3 business days';
+        const customNote = (document.getElementById('oCustomNote').value || '').trim();
 
         const newOrder = {
           id: 'ord_' + Date.now(),
           tracking_number: tracking,
           customer_name: custName,
           customer_phone: custPhone,
+          customer_email: custEmail,
           package_description: items,
           destination: dest,
           order_amount: totalAmt,
@@ -771,6 +958,7 @@
           payment_status: st === 'Payment confirmed' || st === 'Delivered' ? 'Payment confirmed' : 'Awaiting payment',
           courier_name: courier,
           estimate_delivery: eta,
+          custom_note: customNote,
           created_at: new Date().toISOString()
         };
 
@@ -786,6 +974,46 @@
       } finally {
         btn.disabled = false;
         btn.textContent = 'Save Dispatch Order';
+      }
+    });
+
+    window.openEditOrderModal = function (idx) {
+      const o = ordersCache[idx];
+      if (!o) return;
+      document.getElementById('editOrderIdx').value = idx;
+      document.getElementById('editOrderStatus').value = o.status || 'Order processing';
+      document.getElementById('editOrderPayStatus').value = o.payment_status || 'Awaiting payment';
+      document.getElementById('editOrderCourier').value = o.courier_name || 'Sekiflex Dispatch';
+      document.getElementById('editOrderEta').value = o.estimate_delivery || '1-3 business days';
+      document.getElementById('editOrderCustomNote').value = o.custom_note || '';
+      document.getElementById('editOrderModal').classList.remove('hidden');
+    };
+
+    window.closeEditOrderModal = function () {
+      document.getElementById('editOrderModal').classList.add('hidden');
+    };
+
+    document.getElementById('editOrderForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const idx = Number(document.getElementById('editOrderIdx').value);
+      if (!ordersCache[idx]) return;
+      const btn = document.getElementById('saveEditOrderBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      try {
+        ordersCache[idx].status = document.getElementById('editOrderStatus').value;
+        ordersCache[idx].payment_status = document.getElementById('editOrderPayStatus').value;
+        ordersCache[idx].courier_name = document.getElementById('editOrderCourier').value.trim() || 'Sekiflex Dispatch';
+        ordersCache[idx].estimate_delivery = document.getElementById('editOrderEta').value.trim() || '1-3 business days';
+        ordersCache[idx].custom_note = document.getElementById('editOrderCustomNote').value.trim();
+        ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Update order ${ordersCache[idx].tracking_number}`);
+        renderOrders();
+        closeEditOrderModal();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Order Update';
       }
     });
 
@@ -815,7 +1043,16 @@
       }
     };
 
-    // STORE PORTAL — FREE SHIPPING, VIDEOS & BANNERS
+    // STORE PORTAL — STANDALONE FREE SHIPPING + BANNERS & VIDEO
+    function syncFreeShippingPill(isOn) {
+      const pill = document.getElementById('freeShippingLivePill');
+      if (!pill) return;
+      pill.textContent = isOn ? 'CURRENTLY ON (₦0)' : 'CURRENTLY OFF';
+      pill.className = isOn
+        ? 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+        : 'px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500/20 text-rose-300 border border-rose-400/40';
+    }
+
     function renderConfig() {
       const settings = Array.isArray(configCache.store_settings) ? configCache.store_settings : [];
       const mainB = settings.find(s => s.id === 'main') || {};
@@ -823,8 +1060,9 @@
       const freeS = settings.find(s => s.id === 'free_shipping') || {};
       const vidS = settings.find(s => s.id === 'hero_video') || mainB || {};
 
-      document.getElementById('freeShippingToggle').checked =
-        Boolean(freeS.banner_active) && String(freeS.banner_text || '').includes('FREE_SHIPPING_ON');
+      const isFreeOn = Boolean(freeS.banner_active) && String(freeS.banner_text || '').includes('FREE_SHIPPING_ON');
+      document.getElementById('freeShippingToggle').checked = isFreeOn;
+      syncFreeShippingPill(isFreeOn);
 
       document.getElementById('mainBannerText').value = mainB.banner_text || '';
       document.getElementById('mainBannerImg').value = mainB.banner_image_url || '';
@@ -837,6 +1075,75 @@
       document.getElementById('heroVideoUrl').value = vidS.hero_video_url || '';
       document.getElementById('heroVideoActive').checked = Boolean(vidS.hero_video_active);
     }
+
+    function buildFullStoreSettingsArray(freeOnOverride) {
+      const freeOn = typeof freeOnOverride === 'boolean'
+        ? freeOnOverride
+        : document.getElementById('freeShippingToggle').checked;
+      const vidUrl = document.getElementById('heroVideoUrl').value.trim();
+      const vidOn = document.getElementById('heroVideoActive').checked;
+
+      return [
+        {
+          id: 'main',
+          banner_active: document.getElementById('mainBannerActive').checked,
+          banner_text: document.getElementById('mainBannerText').value.trim(),
+          banner_color: 'gold',
+          banner_image_url: document.getElementById('mainBannerImg').value.trim(),
+          hero_video_url: vidUrl,
+          hero_video_active: vidOn
+        },
+        {
+          id: 'second',
+          banner_active: document.getElementById('secondBannerActive').checked,
+          banner_text: document.getElementById('secondBannerText').value.trim(),
+          banner_color: 'dark',
+          banner_image_url: document.getElementById('secondBannerImg').value.trim(),
+          hero_video_url: '',
+          hero_video_active: false
+        },
+        {
+          id: 'free_shipping',
+          banner_active: freeOn,
+          banner_text: freeOn ? 'FREE_SHIPPING_ON' : 'FREE_SHIPPING_OFF',
+          banner_color: 'gold',
+          banner_image_url: '',
+          hero_video_url: '',
+          hero_video_active: false
+        },
+        {
+          id: 'hero_video',
+          banner_active: vidOn,
+          banner_text: '',
+          banner_color: 'dark',
+          banner_image_url: '',
+          hero_video_url: vidUrl,
+          hero_video_active: vidOn
+        }
+      ];
+    }
+
+    document.getElementById('saveFreeShippingOnlyBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('saveFreeShippingOnlyBtn');
+      const msg = document.getElementById('freeShippingMsg');
+      msg.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      try {
+        const freeOn = document.getElementById('freeShippingToggle').checked;
+        configCache.store_settings = buildFullStoreSettingsArray(freeOn);
+        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Set free shipping: ${freeOn ? 'ON' : 'OFF'}`);
+        syncFreeShippingPill(freeOn);
+        msg.textContent = `Free Shipping is now ${freeOn ? 'ON (₦0 delivery)' : 'OFF (normal state rates apply)'}! Website updates in ~20 seconds.`;
+        msg.className = 'text-xs font-semibold text-emerald-400 block';
+      } catch (err) {
+        msg.textContent = 'Error: ' + err.message;
+        msg.className = 'text-xs font-semibold text-rose-400 block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Free Shipping Setting';
+      }
+    });
 
     document.getElementById('mainBannerFile').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
@@ -882,50 +1189,9 @@
       const msg = document.getElementById('configMsg');
       msg.classList.add('hidden');
       try {
-        const freeOn = document.getElementById('freeShippingToggle').checked;
-        const vidUrl = document.getElementById('heroVideoUrl').value.trim();
-        const vidOn = document.getElementById('heroVideoActive').checked;
-
-        configCache.store_settings = [
-          {
-            id: 'main',
-            banner_active: document.getElementById('mainBannerActive').checked,
-            banner_text: document.getElementById('mainBannerText').value.trim(),
-            banner_color: 'gold',
-            banner_image_url: document.getElementById('mainBannerImg').value.trim(),
-            hero_video_url: vidUrl,
-            hero_video_active: vidOn
-          },
-          {
-            id: 'second',
-            banner_active: document.getElementById('secondBannerActive').checked,
-            banner_text: document.getElementById('secondBannerText').value.trim(),
-            banner_color: 'dark',
-            banner_image_url: document.getElementById('secondBannerImg').value.trim(),
-            hero_video_url: '',
-            hero_video_active: false
-          },
-          {
-            id: 'free_shipping',
-            banner_active: freeOn,
-            banner_text: freeOn ? 'FREE_SHIPPING_ON' : 'FREE_SHIPPING_OFF',
-            banner_color: 'gold',
-            banner_image_url: '',
-            hero_video_url: '',
-            hero_video_active: false
-          },
-          {
-            id: 'hero_video',
-            banner_active: vidOn,
-            banner_text: '',
-            banner_color: 'dark',
-            banner_image_url: '',
-            hero_video_url: vidUrl,
-            hero_video_active: vidOn
-          }
-        ];
-        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Update store settings, videos, and banners');
-        msg.textContent = `Saved! Free shipping is ${freeOn ? 'ON' : 'OFF'}. Storefront updates in ~20 seconds.`;
+        configCache.store_settings = buildFullStoreSettingsArray();
+        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Update store banners and video');
+        msg.textContent = 'Saved! Banners & video update on your site in ~20 seconds.';
         msg.className = 'text-xs font-semibold text-emerald-400 block';
       } catch (err) {
         msg.textContent = 'Error: ' + err.message;
@@ -933,33 +1199,48 @@
       }
     });
 
-    // CATEGORIES
+    // FRESH AUTO-CATEGORIES
     function renderCategories() {
       const list = document.getElementById('categoriesList');
       const cats = Array.isArray(configCache.categories) ? configCache.categories : [];
-      list.innerHTML = cats.map((c, idx) => `
-        <div class="flex items-center justify-between border border-amber-400/20 bg-stone-950/60 rounded-xl px-3 py-2 text-xs">
-          <span class="font-medium text-stone-100">${c.name}</span>
-          <button type="button" onclick="removeCategory(${idx})" class="text-rose-400 font-semibold">Remove</button>
-        </div>
-      `).join('') || '<p class="text-xs text-stone-400">No categories yet.</p>';
+      list.innerHTML = cats.map((c, idx) => {
+        const count = productsCache.filter(p => String(p.category_id) === String(c.id)).length;
+        return `
+          <div class="flex items-center justify-between border border-amber-400/20 bg-stone-950/60 rounded-xl px-3 py-2 text-xs">
+            <span class="font-semibold text-stone-100">${c.name} <span class="text-amber-400 font-normal">(${count} items)</span></span>
+            <button type="button" onclick="removeCategory(${idx})" class="text-rose-400 font-semibold">Remove</button>
+          </div>`;
+      }).join('') || '<p class="text-xs text-stone-400">No categories yet — upload a product or tap "Auto-Group All Products Fresh".</p>';
     }
 
-    document.getElementById('addCatBtn').addEventListener('click', async () => {
+    document.getElementById('clearAllCatsBtn').addEventListener('click', async () => {
+      if (!confirm('Remove all existing categories and unlink products so you start completely fresh?')) return;
       try {
-        const input = document.getElementById('newCatName');
-        const name = input.value.trim();
-        if (!name) return;
-        configCache.categories = configCache.categories || [];
-        configCache.categories.push({
-          id: crypto.randomUUID(),
-          name,
-          slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-          is_active: true
-        });
-        input.value = '';
+        configCache.categories = [];
+        productsCache = productsCache.map(p => ({ ...p, category_id: null, category_name: '' }));
+        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Clear all old categories');
+        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, 'Reset product category links');
         renderCategories();
-        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Add category: ${name}`);
+        renderProducts();
+        alert('All old categories removed! New uploads will now auto-create clean categories without duplicates.');
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    document.getElementById('rebuildAutoCatsBtn').addEventListener('click', async () => {
+      try {
+        configCache.categories = [];
+        productsCache = productsCache.map(p => {
+          const detectedLabel = detectCategoryLabelFromProduct(p.name, p.description, p.category_name);
+          const catObj = ensureUniqueCategory(detectedLabel);
+          return { ...p, category_id: catObj.id, category_name: catObj.name };
+        });
+        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Auto-generate fresh duplicate-free categories');
+        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, 'Auto-assign products to matching categories');
+        renderCategories();
+        renderProducts();
+        alert(`Done! Grouped ${productsCache.length} products into ${configCache.categories.length} unique categories.`);
       } catch (err) {
         alert(err.message);
       }
@@ -975,30 +1256,37 @@
       }
     };
 
-    // SHIPPING ZONES
+    // STATE & COUNTRY SHIPPING ZONES
     function renderZones() {
       const list = document.getElementById('zonesList');
+      const q = (document.getElementById('zoneSearchInput')?.value || '').trim().toLowerCase();
       const zones = Array.isArray(configCache.shipping_zones) ? configCache.shipping_zones : [];
-      list.innerHTML = zones.map((z, idx) => {
-        const label = z.state_name ? `${z.state_name} (${z.country_code})` : z.country_name;
+      const filtered = zones.map((z, idx) => ({ ...z, _idx: idx })).filter(z => {
+        const label = `${z.state_name || ''} ${z.country_name || ''}`.toLowerCase();
+        return !q || label.includes(q);
+      });
+
+      list.innerHTML = filtered.map(z => {
+        const label = z.state_name ? `${z.state_name} (${z.country_code || 'NG'})` : z.country_name;
         return `
           <div class="flex items-center justify-between gap-2 border border-amber-400/20 bg-stone-950/60 rounded-xl px-3 py-2 text-xs">
             <span class="font-medium truncate text-stone-100">${label}</span>
             <div class="flex items-center gap-1.5 shrink-0">
-              <input id="zoneFee_${idx}" type="number" value="${z.delivery_fee_ngn ?? 0}" class="w-24 skf-input rounded-lg px-2 py-1 text-xs" />
-              <button type="button" onclick="saveZoneFee(${idx})" class="px-2.5 py-1 rounded-lg bg-amber-500 text-stone-950 font-extrabold">Save</button>
+              <input id="zoneFee_${z._idx}" type="number" value="${z.delivery_fee_ngn ?? 0}" class="w-24 skf-input rounded-lg px-2 py-1 text-xs" />
+              <button type="button" onclick="saveZoneFee(${z._idx})" class="px-2.5 py-1 rounded-lg bg-amber-500 text-stone-950 font-extrabold">Save</button>
             </div>
           </div>
         `;
-      }).join('') || '<p class="text-xs text-stone-400">No shipping zones found.</p>';
+      }).join('') || '<p class="text-xs text-stone-400">No matching state found.</p>';
     }
 
     window.saveZoneFee = async function (idx) {
       try {
         const fee = Number(document.getElementById(`zoneFee_${idx}`).value || 0);
         configCache.shipping_zones[idx].delivery_fee_ngn = fee;
-        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Update shipping zone fee: ${configCache.shipping_zones[idx].state_name || configCache.shipping_zones[idx].country_name}`);
-        alert('Shipping fee saved!');
+        const zoneTitle = configCache.shipping_zones[idx].state_name || configCache.shipping_zones[idx].country_name;
+        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Update shipping fee for ${zoneTitle}: ₦${fee}`);
+        alert(`Shipping fee for ${zoneTitle} saved as ₦${fee.toLocaleString()}!`);
       } catch (err) {
         alert(err.message);
       }
@@ -1067,7 +1355,12 @@
       }
     };
 
-    // PRODUCTS
+    // COLLAPSIBLE PRODUCT LIST
+    window.toggleAdminProductList = function () {
+      showAllAdminProducts = !showAllAdminProducts;
+      renderProducts();
+    };
+
     function getProductPicture(p) {
       if (Array.isArray(p.images) && p.images.length && p.images[0]) return p.images[0];
       if (p.image_url) return p.image_url;
@@ -1079,12 +1372,8 @@
       const titleEl = document.getElementById('editProdPreviewTitle');
       const urlVal = (document.getElementById('editProdImgUrl')?.value || '').trim();
       const nameVal = (document.getElementById('editProdName')?.value || '').trim();
-      if (imgEl) {
-        imgEl.src = urlVal || 'https://sekiflexcollections.com/icon-512.png';
-      }
-      if (titleEl) {
-        titleEl.textContent = nameVal || 'Product Preview';
-      }
+      if (imgEl) imgEl.src = urlVal || 'https://sekiflexcollections.com/icon-512.png';
+      if (titleEl) titleEl.textContent = nameVal || 'Product Preview';
     };
 
     window.renderProducts = function () {
@@ -1101,12 +1390,29 @@
       if (countBadge) countBadge.textContent = `(${filtered.length} of ${productsCache.length})`;
       if (!container) return;
 
-      if (!filtered.length) {
-        container.innerHTML = `<p class="text-xs text-stone-400 py-3">${productsCache.length ? 'No product matches your filter — tap Reset.' : 'No products found in data/products.json yet.'}</p>`;
+      if (!showAllAdminProducts && !query) {
+        container.innerHTML = `
+          <div class="border border-amber-400/25 rounded-xl p-4 bg-stone-950/70 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-xs text-stone-300"><strong>${productsCache.length} products</strong> collapsed so your admin screen stays clean.</p>
+            <button type="button" onclick="toggleAdminProductList()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold">
+              Show All Products (${productsCache.length})
+            </button>
+          </div>`;
         return;
       }
 
-      container.innerHTML = filtered.map(p => {
+      if (!filtered.length) {
+        container.innerHTML = `<p class="text-xs text-stone-400 py-3">No product matches your search — tap Reset.</p>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="flex justify-end mb-1">
+          <button type="button" onclick="toggleAdminProductList()" class="px-3.5 py-1.5 rounded-xl border border-amber-400/35 bg-stone-900 text-amber-300 text-xs font-extrabold">
+            Collapse Product List
+          </button>
+        </div>
+      ` + filtered.map(p => {
         const priceNum = Number(p.base_price ?? 0);
         const cmpNum = p.compare_at_price != null ? Number(p.compare_at_price) : null;
         const priceLabel = (cmpNum && cmpNum > priceNum)
@@ -1115,6 +1421,8 @@
         const picUrl = getProductPicture(p);
         const isLive = p.is_active !== false;
         const hasVid = Boolean(p.video_url);
+        const catObj = (configCache.categories || []).find(c => String(c.id) === String(p.category_id));
+        const catBadge = catObj ? ` • ${catObj.name}` : '';
         const safeId = String(p.id).replace(/'/g, "\\'");
 
         return `
@@ -1123,7 +1431,7 @@
               <img src="${picUrl}" alt="${(p.name || '').replace(/"/g, '&quot;')}" onerror="this.src='https://sekiflexcollections.com/icon-512.png'" class="w-16 h-16 rounded-lg object-cover border border-amber-400/30 shrink-0 bg-stone-900" />
               <div class="min-w-0 space-y-0.5">
                 <p class="font-semibold text-sm text-white break-words">${p.name || 'Product'}</p>
-                <p class="text-[11px] text-stone-400">${isLive ? 'Live' : 'Hidden'} • Stock: ${p.stock_quantity ?? 0}${hasVid ? ' • 🎬 Video' : ''}</p>
+                <p class="text-[11px] text-stone-400">${isLive ? 'Live' : 'Hidden'} • Stock: ${p.stock_quantity ?? 0}${catBadge}${hasVid ? ' • 🎬 Video' : ''}</p>
                 <p class="text-xs text-amber-400 font-bold">${priceLabel}</p>
               </div>
             </div>
@@ -1199,22 +1507,29 @@
 
       try {
         const name = document.getElementById('pName').value.trim();
+        const desc = document.getElementById('pDesc').value.trim();
+        const customCat = document.getElementById('pCustomCategory').value.trim();
         const imgUrl = document.getElementById('pImgUrl').value.trim();
         const vidUrl = document.getElementById('pVidUrl').value.trim();
         const cmpVal = document.getElementById('pComparePrice').value;
         const slugBase = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'product';
 
+        // Auto-detect or create unique category without duplicates
+        const detectedLabel = detectCategoryLabelFromProduct(name, desc, customCat);
+        const catObj = ensureUniqueCategory(detectedLabel);
+
         const newItem = {
           id: crypto.randomUUID(),
           name,
           slug: `${slugBase}-${Math.random().toString(16).slice(2, 8)}`,
-          description: document.getElementById('pDesc').value.trim(),
+          description: desc,
           base_price: Number(document.getElementById('pPrice').value),
           compare_at_price: cmpVal ? Number(cmpVal) : null,
           sku: null,
           stock_quantity: Number(document.getElementById('pStock').value || 10),
           images: imgUrl ? [imgUrl] : [],
-          category_id: null,
+          category_id: catObj.id,
+          category_name: catObj.name,
           is_featured: document.getElementById('pFeatured').checked,
           is_new_arrival: document.getElementById('pNew').checked,
           is_best_seller: document.getElementById('pBest').checked,
@@ -1224,28 +1539,33 @@
         };
 
         productsCache.unshift(newItem);
+        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Ensure category: ${catObj.name}`);
         productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Add product: ${name}`);
         e.target.reset();
         document.getElementById('pUploadStatus').classList.add('hidden');
         document.getElementById('pVidUploadStatus').classList.add('hidden');
+        renderCategories();
         renderProducts();
-        msg.textContent = 'Product published! Your website updates in ~20 seconds.';
+        msg.textContent = `Published under "${catObj.name}" (no duplicate categories created)!`;
         msg.className = 'sm:col-span-2 text-xs font-semibold text-emerald-400 block';
       } catch (err) {
         msg.textContent = 'Error: ' + err.message;
         msg.className = 'sm:col-span-2 text-xs font-semibold text-rose-400 block';
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Publish Product to Store';
+        btn.textContent = 'Publish Product & Auto-Assign Category';
       }
     });
 
     window.openEditProdModal = function (id) {
       const p = productsCache.find(item => String(item.id) === String(id));
       if (!p) return;
+      const catObj = (configCache.categories || []).find(c => String(c.id) === String(p.category_id));
 
       document.getElementById('editProdId').value = p.id;
       document.getElementById('editProdName').value = p.name || '';
+      document.getElementById('editProdCategoryName').value = catObj ? catObj.name : (p.category_name || '');
+      document.getElementById('editProdPreviewCategory').textContent = `Category: ${catObj ? catObj.name : (p.category_name || 'Auto')}`;
       document.getElementById('editProdPrice').value = p.base_price ?? '';
       document.getElementById('editProdComparePrice').value = p.compare_at_price ?? '';
       document.getElementById('editProdStock').value = p.stock_quantity ?? 10;
@@ -1282,6 +1602,12 @@
       msg.classList.add('hidden');
 
       try {
+        const name = document.getElementById('editProdName').value.trim();
+        const desc = document.getElementById('editProdDesc').value.trim();
+        const customCat = document.getElementById('editProdCategoryName').value.trim();
+        const detectedLabel = detectCategoryLabelFromProduct(name, desc, customCat);
+        const catObj = ensureUniqueCategory(detectedLabel);
+
         const imgUrl = document.getElementById('editProdImgUrl').value.trim();
         const vidUrl = document.getElementById('editProdVidUrl').value.trim();
         const cmpVal = document.getElementById('editProdComparePrice').value;
@@ -1289,20 +1615,24 @@
 
         productsCache[idx] = {
           ...productsCache[idx],
-          name: document.getElementById('editProdName').value.trim(),
+          name,
+          category_id: catObj.id,
+          category_name: catObj.name,
           base_price: Number(document.getElementById('editProdPrice').value),
           compare_at_price: cmpVal ? Number(cmpVal) : null,
           stock_quantity: Number(document.getElementById('editProdStock').value || 0),
           images: imgUrl ? [imgUrl, ...oldImages.slice(1)] : [],
           video_url: vidUrl || null,
-          description: document.getElementById('editProdDesc').value.trim(),
+          description: desc,
           is_featured: document.getElementById('editProdFeatured').checked,
           is_new_arrival: document.getElementById('editProdNew').checked,
           is_best_seller: document.getElementById('editProdBest').checked,
           is_active: document.getElementById('editProdActive').checked
         };
 
-        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Update product: ${productsCache[idx].name}`);
+        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Sync category: ${catObj.name}`);
+        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Update product: ${name}`);
+        renderCategories();
         renderProducts();
         closeEditProdModal();
       } catch (err) {
@@ -1354,14 +1684,11 @@
       e.preventDefault();
       const errEl = document.getElementById('loginErr');
       errEl.classList.add('hidden');
-
-      const enteredPass = document.getElementById('adminPassInput').value;
-      if (enteredPass !== ADMIN_PASS) {
+      if (document.getElementById('adminPassInput').value !== ADMIN_PASS) {
         errEl.textContent = 'Incorrect admin password. Please try again.';
         errEl.classList.remove('hidden');
         return;
       }
-
       await showPortalHub();
     });
 
