@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sekiflex Collections — Vendor Onboarding &amp; Hub</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
   <style>
     body { background-color: #090704; color: #f5f0e6; }
     .skf-card { background-color: #17120b; border: 1px solid rgba(217, 119, 6, 0.28); }
@@ -14,12 +12,6 @@
       background-color: #0f0c07;
       border: 1px solid rgba(245, 158, 11, 0.25);
       color: #faf6ee;
-    }
-    .skf-input:disabled, .skf-input[readonly] {
-      background-color: #14110b;
-      color: #a89f91;
-      opacity: 0.85;
-      cursor: not-allowed;
     }
     .skf-input::placeholder { color: #9c8f7a; }
     .skf-input:focus { outline: none; border-color: #f59e0b; }
@@ -31,11 +23,12 @@
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
       <div>
         <h1 class="font-bold text-base sm:text-lg text-amber-400">Sekiflex Collections — Vendor Hub</h1>
-        <p class="text-[11px] text-amber-100/70">Email OTP, CAC, ID, Proof of Address &amp; Bank Verification</p>
+        <p class="text-[11px] text-amber-100/70">100% GitHub-powered • Zero Supabase quota or downtime</p>
       </div>
       <div class="flex items-center gap-2">
         <a href="index.html" class="text-xs px-3 py-1.5 rounded-xl bg-[#1f180e] hover:bg-[#2b2113] border border-amber-500/30 text-amber-200 font-semibold">Storefront</a>
-        <button id="logoutBtn" onclick="logoutVendor()" class="hidden text-xs px-3 py-1.5 rounded-xl bg-red-800/80 hover:bg-red-700 text-white font-semibold">Logout</button>
+        <a href="store-admin.html" class="text-xs px-3 py-1.5 rounded-xl bg-[#1f180e] hover:bg-[#2b2113] border border-amber-500/30 text-amber-300 font-semibold">Admin</a>
+        <button id="logoutBtn" type="button" onclick="logoutVendor()" class="hidden text-xs px-3 py-1.5 rounded-xl bg-red-800/80 hover:bg-red-700 text-white font-semibold">Lock Session</button>
       </div>
     </div>
   </header>
@@ -48,37 +41,17 @@
 
       <div class="grid grid-cols-2 gap-2 bg-[#0e0a05] p-1 rounded-xl border border-amber-500/20">
         <button type="button" id="tabRegister" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-xs font-bold bg-amber-600 text-white">Register Store</button>
-        <button type="button" id="tabLogin" onclick="switchAuthTab('login')" class="py-2 rounded-lg text-xs font-bold text-amber-200/80">Vendor Login</button>
+        <button type="button" id="tabLogin" onclick="switchAuthTab('login')" class="py-2 rounded-lg text-xs font-bold text-amber-200/80">Open Vendor Hub</button>
       </div>
 
       <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-3.5">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400">1. Verify Your Email Address First</p>
-        <div class="flex gap-2">
-          <input required id="regEmail" type="email" placeholder="Business Email Address *" class="flex-1 skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <button type="button" id="sendOtpBtn" onclick="sendEmailOtpCode()" class="px-3.5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shrink-0">
-            Send Code
-          </button>
-        </div>
-
-        <div id="otpVerifyBox" class="hidden space-y-2 bg-[#0f0c07] border border-amber-500/30 rounded-xl p-3">
-          <p id="otpPromptLabel" class="text-[11px] text-amber-200">Enter the verification code sent to your email:</p>
-          <div class="flex gap-2">
-            <input id="regOtpCode" type="text" inputmode="numeric" maxlength="8" placeholder="Enter Email Code *" class="flex-1 skf-input rounded-xl px-3 py-2 text-sm tracking-widest" />
-            <button type="button" id="verifyOtpBtn" onclick="confirmEmailOtpCode()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shrink-0">
-              Verify Code
-            </button>
-          </div>
-          <p id="otpStatusText" class="text-[11px] text-amber-300"></p>
-        </div>
-
-        <input required id="regPassword" type="password" minlength="6" placeholder="Create Account Password (min 6 characters) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">2. Store &amp; Contact Information</p>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400">1. Store &amp; Contact Information</p>
+        <input required id="regEmail" type="email" placeholder="Business Email Address *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
         <input required id="regStoreName" type="text" placeholder="Store / Brand Name *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
         <input required id="regOwnerName" type="text" placeholder="Full Name of Owner / Applicant *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
         <input required id="regPhone" type="tel" placeholder="Phone / WhatsApp Number (e.g. 080...) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
 
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">3. Store / Residential Address &amp; Proof of Address</p>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">2. Store / Residential Address</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <select required id="regState" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm">
             <option value="">Select State *</option>
@@ -123,26 +96,10 @@
           <input required id="regCity" type="text" placeholder="City / LGA (e.g. Uyo, Ikeja) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input required id="regHouseNumber" type="text" placeholder="House / Shop / Flat Number *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <input required id="regLandmark" type="text" placeholder="Nearest Landmark / Bus Stop *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-        </div>
+        <input required id="regBusinessAddress" type="text" placeholder="Store Street Address (or 'Home-Based Seller') *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
 
-        <input required id="regBusinessAddress" type="text" placeholder="Store Street Address (enter 'Home-Based Seller' if selling from home) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-        <input required id="regHomeAddress" type="text" placeholder="Residential / Pickup Street Address *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-
-        <div>
-          <label class="block text-xs font-semibold text-amber-200 mb-1">Upload Proof of Address (Utility Bill, Tenancy Receipt, or Bank Statement) *</label>
-          <input required id="regProofAddressFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
-        </div>
-
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">4. CAC &amp; Means of Identification Uploads</p>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">3. CAC &amp; Means of Identification</p>
         <input required id="regCac" type="text" placeholder="CAC Registration Number (BN / RC) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm uppercase" />
-        <div>
-          <label class="block text-xs font-semibold text-amber-200 mb-1">Upload CAC Certificate / Status Report *</label>
-          <input required id="regCacFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
-        </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <select required id="regIdType" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm">
             <option value="">Select Means of ID *</option>
@@ -153,12 +110,8 @@
           </select>
           <input required id="regIdNumber" type="text" placeholder="ID Number *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-amber-200 mb-1">Upload Selected ID Document (Photo / Scan) *</label>
-          <input required id="regIdFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
-        </div>
 
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">5. What Will You Sell? (Tap to Open)</p>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">4. What Will You Sell? (Tap to Open)</p>
         <button type="button" onclick="toggleCategoryDrawer()" class="w-full flex items-center justify-between skf-input rounded-xl px-3.5 py-2.5 text-sm font-semibold text-amber-200 hover:border-amber-400 transition">
           <span id="catDrawerSummary">Tap here to choose categories (0 selected)</span>
           <span id="catDrawerArrow" class="text-amber-400 font-bold">▾</span>
@@ -199,36 +152,8 @@
               <span>Electronics &amp; Gadgets</span>
             </label>
             <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
-              <input type="checkbox" name="vendorCat" value="Phone Accessories" onchange="updateCategorySummary()" />
-              <span>Phone Accessories</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
               <input type="checkbox" name="vendorCat" value="Home & Living" onchange="updateCategorySummary()" />
               <span>Home &amp; Living</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
-              <input type="checkbox" name="vendorCat" value="Kitchen & Dining" onchange="updateCategorySummary()" />
-              <span>Kitchen &amp; Dining</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
-              <input type="checkbox" name="vendorCat" value="Health & Wellness" onchange="updateCategorySummary()" />
-              <span>Health &amp; Wellness</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
-              <input type="checkbox" name="vendorCat" value="Baby & Kids Items" onchange="updateCategorySummary()" />
-              <span>Baby &amp; Kids Items</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
-              <input type="checkbox" name="vendorCat" value="Groceries & Pantry" onchange="updateCategorySummary()" />
-              <span>Groceries &amp; Pantry</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
-              <input type="checkbox" name="vendorCat" value="Sports & Fitness" onchange="updateCategorySummary()" />
-              <span>Sports &amp; Fitness</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
-              <input type="checkbox" name="vendorCat" value="Stationery & Books" onchange="updateCategorySummary()" />
-              <span>Stationery &amp; Books</span>
             </label>
             <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2">
               <input type="checkbox" id="regOtherCatCheck" onchange="toggleOtherCategoryInput()" />
@@ -244,48 +169,41 @@
           </div>
         </div>
 
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">6. Bank Settlement Details</p>
-        <select required id="regBankSelect" onchange="verifyBankAccountNow()" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">5. Bank Settlement Details</p>
+        <select required id="regBankSelect" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm">
           <option value="">Select Nigerian Bank *</option>
-          <option value="Access Bank|044">Access Bank</option>
-          <option value="First Bank of Nigeria|011">First Bank of Nigeria</option>
-          <option value="Guaranty Trust Bank (GTBank)|058">Guaranty Trust Bank (GTBank)</option>
-          <option value="Zenith Bank|057">Zenith Bank</option>
-          <option value="United Bank for Africa (UBA)|033">United Bank for Africa (UBA)</option>
-          <option value="Fidelity Bank|070">Fidelity Bank</option>
-          <option value="Stanbic IBTC Bank|221">Stanbic IBTC Bank</option>
-          <option value="Wema Bank|035">Wema Bank</option>
-          <option value="Moniepoint MFB|50515">Moniepoint MFB</option>
-          <option value="OPay|999992">OPay</option>
-          <option value="PalmPay|999991">PalmPay</option>
-          <option value="Kuda Bank|50211">Kuda Bank</option>
+          <option value="Access Bank">Access Bank</option>
+          <option value="First Bank of Nigeria">First Bank of Nigeria</option>
+          <option value="Guaranty Trust Bank (GTBank)">Guaranty Trust Bank (GTBank)</option>
+          <option value="Zenith Bank">Zenith Bank</option>
+          <option value="United Bank for Africa (UBA)">United Bank for Africa (UBA)</option>
+          <option value="Fidelity Bank">Fidelity Bank</option>
+          <option value="Stanbic IBTC Bank">Stanbic IBTC Bank</option>
+          <option value="Wema Bank">Wema Bank</option>
+          <option value="Moniepoint MFB">Moniepoint MFB</option>
+          <option value="OPay">OPay</option>
+          <option value="PalmPay">PalmPay</option>
+          <option value="Kuda Bank">Kuda Bank</option>
         </select>
 
-        <input required id="regAccountNumber" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" oninput="verifyBankAccountNow()" placeholder="10-Digit Account Number *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="regAccountNumber" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10-Digit Account Number *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
         <input required id="regAccountName" type="text" placeholder="Bank Account Name *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-        <p id="bankVerifyStatus" class="text-xs text-emerald-400"></p>
 
-        <label class="flex items-start gap-2 text-[11px] text-amber-100/80">
-          <input required type="checkbox" class="mt-0.5 accent-amber-500" />
-          <span>I agree not to list Fashion/Apparel items and confirm all CAC, ID, address, and bank details submitted are accurate.</span>
-        </label>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 pt-1">6. GitHub Store Token (To Save to Repo)</p>
+        <input required id="regGhToken" type="password" placeholder="GitHub Store Token (github_pat_...) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
 
         <button type="submit" id="regSubmitBtn" class="w-full bg-amber-600 hover:bg-amber-500 text-white py-2.5 rounded-xl text-sm font-bold shadow transition">
-          Submit KYC &amp; Register Store →
+          Submit &amp; Register Store →
         </button>
       </form>
 
       <form id="loginForm" onsubmit="handleLogin(event)" class="hidden space-y-3">
-        <input required id="loginEmail" type="email" placeholder="Vendor Email Address" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
-        <input required id="loginPassword" type="password" placeholder="Password" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="loginEmail" type="email" placeholder="Vendor Email Address *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        <input required id="loginGhToken" type="password" placeholder="GitHub Store Token (github_pat_...) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
         <button type="submit" id="loginSubmitBtn" class="w-full bg-amber-600 hover:bg-amber-500 text-white py-2.5 rounded-xl text-sm font-bold transition">
-          Sign In →
+          Open Vendor Hub →
         </button>
       </form>
-
-      <div class="pt-2 border-t border-amber-500/20 text-[11px] text-amber-100/65 text-center">
-        Want to delete your vendor account &amp; KYC data? Sign in above and tap <strong>Delete My Vendor Account</strong>, or email <a href="mailto:sekiflexcollections@gmail.com?subject=Vendor%20Account%20Deletion%20Request" class="text-amber-300 underline">sekiflexcollections@gmail.com</a>.
-      </div>
     </div>
   </main>
 
@@ -294,20 +212,15 @@
       <div class="space-y-1">
         <div class="flex items-center gap-2">
           <h2 id="dashStoreName" class="font-bold text-lg text-amber-400">Store Name</h2>
-          <span id="dashStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-500/30">Pending Verification</span>
+          <span id="dashStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-500/30">Registered</span>
         </div>
         <p id="dashMeta" class="text-xs text-amber-100/80"></p>
         <p id="dashCats" class="text-xs text-amber-300"></p>
-        <p id="dashNotes" class="text-xs text-amber-400"></p>
       </div>
       <div class="text-right">
-        <p class="text-xs text-amber-100/60">Followers / Listed Items</p>
-        <p class="font-bold text-lg text-amber-400"><span id="dashFollowers">0</span> • <span id="dashCount">0</span></p>
+        <p class="text-xs text-amber-100/60">Listed Items</p>
+        <p class="font-bold text-lg text-amber-400"><span id="dashCount">0</span></p>
       </div>
-    </section>
-
-    <section id="pendingNotice" class="hidden bg-amber-950/50 border border-amber-500/35 rounded-2xl p-4 text-xs text-amber-200">
-      <strong>Awaiting Admin Approval:</strong> Your CAC, ID, proof of address, and payout details are under review by Sekiflex Collections. Once approved, you can list items in your approved non-fashion categories.
     </section>
 
     <section id="uploadCard" class="skf-card rounded-2xl p-5 space-y-3">
@@ -327,7 +240,7 @@
           <input required id="prodImage" type="file" accept="image/*" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
         </div>
         <button type="submit" id="prodSubmitBtn" class="w-full bg-amber-600 hover:bg-amber-500 text-white py-2.5 rounded-xl text-sm font-bold transition">
-          Publish Listing →
+          Publish Listing to GitHub →
         </button>
       </form>
     </section>
@@ -336,25 +249,75 @@
       <h3 class="font-bold text-base text-amber-400">My Store Listings</h3>
       <div id="myProductsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </section>
-
-    <section class="skf-card rounded-2xl p-5 border-red-500/35 space-y-2.5">
-      <h3 class="font-bold text-sm text-red-400">Account &amp; Data Deletion</h3>
-      <p class="text-xs text-amber-100/75">
-        Permanently delete your vendor account, store profile, product listings, and uploaded KYC documents (CAC, ID, and Proof of Address) from Sekiflex Collections. This cannot be undone.
-      </p>
-      <button type="button" id="deleteAccountBtn" onclick="deleteVendorAccount()" class="px-4 py-2 rounded-xl bg-red-800 hover:bg-red-700 text-white text-xs font-bold transition">
-        Delete My Vendor Account
-      </button>
-    </section>
   </main>
 
   <script>
-    const sb = window.supabase.createClient(window.SEKIFLEX_SUPABASE_URL, window.SEKIFLEX_SUPABASE_KEY);
+    const GH_OWNER = 'sekiflexlimited';
+    const GH_REPO = 'sekiflex-collections';
+    const GH_BRANCH = 'main';
+    const VENDORS_PATH = 'data/vendors.json';
+    const PRODUCTS_PATH = 'data/products.json';
+    const TOKEN_KEY = 'sekiflex_gh_pat_v1';
     const FORBIDDEN_PATTERN = /(fashion|apparel|clothing|wear|gown|dress|shirt|trouser|jean|skirt|suit|ankara|senator)/i;
+
+    let ghToken = localStorage.getItem(TOKEN_KEY) || '';
     let currentVendor = null;
-    let bankVerifyTimer = null;
-    let verifiedAccountName = "";
-    let verifiedEmailUser = null;
+    let vendorsCache = [];
+    let vendorsSha = '';
+    let productsCache = [];
+    let productsSha = '';
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function base64ToUtf8(b64) {
+      const clean = b64.replace(/\s+/g, '');
+      const bin = atob(clean);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function ghFetch(path, options = {}) {
+      const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/${path}`, {
+        ...options,
+        headers: {
+          'Authorization': `Bearer ${ghToken}`,
+          'Accept': 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          ...(options.headers || {})
+        }
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `GitHub API error (${res.status})`);
+      }
+      return res.json();
+    }
+
+    async function readJson(path, fallback) {
+      const file = await ghFetch(`contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`);
+      let parsed = fallback;
+      try { parsed = JSON.parse(base64ToUtf8(file.content)); } catch { parsed = fallback; }
+      return { data: parsed, sha: file.sha };
+    }
+
+    async function writeJson(path, sha, payload, message) {
+      const res = await ghFetch(`contents/${path}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          message,
+          content: utf8ToBase64(JSON.stringify(payload, null, 2)),
+          sha,
+          branch: GH_BRANCH
+        })
+      });
+      return res.content.sha;
+    }
 
     function switchAuthTab(tab) {
       const isReg = tab === 'register';
@@ -366,80 +329,6 @@
       document.getElementById('tabLogin').className = !isReg
         ? 'py-2 rounded-lg text-xs font-bold bg-amber-600 text-white'
         : 'py-2 rounded-lg text-xs font-bold text-amber-200/80';
-    }
-
-    async function sendEmailOtpCode() {
-      if (verifiedEmailUser) return;
-      const email = document.getElementById('regEmail').value.trim();
-      if (!email || !email.includes('@')) {
-        return alert('Enter a valid email address first.');
-      }
-
-      const btn = document.getElementById('sendOtpBtn');
-      const box = document.getElementById('otpVerifyBox');
-      const statusEl = document.getElementById('otpStatusText');
-
-      btn.disabled = true;
-      btn.textContent = 'Sending...';
-
-      const { error } = await sb.auth.signInWithOtp({
-        email,
-        options: { shouldCreateUser: true }
-      });
-
-      btn.disabled = false;
-      btn.textContent = 'Resend Code';
-
-      if (error) {
-        return alert('Could not send verification code: ' + error.message);
-      }
-
-      box.classList.remove('hidden');
-      statusEl.className = 'text-[11px] text-amber-300';
-      statusEl.textContent = `Code sent to ${email}. Check your inbox or spam folder.`;
-    }
-
-    async function confirmEmailOtpCode() {
-      if (verifiedEmailUser) return;
-      const email = document.getElementById('regEmail').value.trim();
-      const token = document.getElementById('regOtpCode').value.trim();
-      const statusEl = document.getElementById('otpStatusText');
-      const btn = document.getElementById('verifyOtpBtn');
-      const resendBtn = document.getElementById('sendOtpBtn');
-      const otpInput = document.getElementById('regOtpCode');
-
-      if (!email || !token) {
-        return alert('Enter the code sent to your email.');
-      }
-
-      btn.disabled = true;
-      btn.textContent = 'Checking...';
-
-      const { data, error } = await sb.auth.verifyOtp({
-        email,
-        token,
-        type: 'email'
-      });
-
-      if (error || !data?.user) {
-        btn.disabled = false;
-        btn.textContent = 'Verify Code';
-        statusEl.className = 'text-[11px] text-red-400';
-        statusEl.textContent = error?.message || 'Invalid or expired code. Try again.';
-        return;
-      }
-
-      verifiedEmailUser = data.user;
-      document.getElementById('regEmail').readOnly = true;
-      otpInput.readOnly = true;
-      otpInput.disabled = true;
-      btn.disabled = true;
-      btn.textContent = 'Verified ✓';
-      resendBtn.disabled = true;
-      resendBtn.textContent = 'Locked';
-      document.getElementById('otpPromptLabel').textContent = 'Email & OTP verified (locked):';
-      statusEl.className = 'text-[11px] text-emerald-400 font-semibold';
-      statusEl.textContent = 'Verified ✓ — Code is locked and cannot be edited. Complete the form below and submit.';
     }
 
     function toggleCategoryDrawer() {
@@ -472,144 +361,70 @@
 
     function updateCategorySummary() {
       const chosen = getChosenCategories();
-      const summary = document.getElementById('catDrawerSummary');
-      summary.textContent = chosen.length
+      document.getElementById('catDrawerSummary').textContent = chosen.length
         ? `Selected (${chosen.length}): ${chosen.join(', ')}`
         : 'Tap here to choose categories (0 selected)';
-    }
-
-    function verifyBankAccountNow() {
-      clearTimeout(bankVerifyTimer);
-      verifiedAccountName = "";
-      const bankVal = document.getElementById('regBankSelect').value;
-      const acct = document.getElementById('regAccountNumber').value.trim();
-      const statusEl = document.getElementById('bankVerifyStatus');
-      const nameInput = document.getElementById('regAccountName');
-
-      if (!bankVal || !/^[0-9]{10}$/.test(acct)) {
-        statusEl.textContent = '';
-        return;
-      }
-
-      bankVerifyTimer = setTimeout(async () => {
-        try {
-          const [, bankCode] = bankVal.split('|');
-          const { data, error } = await sb.functions.invoke('resolve-bank-account', {
-            body: { account_number: acct, bank_code: bankCode }
-          });
-
-          if (!error && data?.ok && data?.account_name) {
-            verifiedAccountName = data.account_name;
-            nameInput.value = data.account_name;
-            statusEl.textContent = `Verified Bank Account Name: ${data.account_name}`;
-          } else {
-            statusEl.textContent = '';
-          }
-        } catch (_) {
-          statusEl.textContent = '';
-        }
-      }, 450);
-    }
-
-    async function uploadPrivateDoc(userId, tag, file) {
-      const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const path = `${userId}/${tag}-${Date.now()}.${ext}`;
-      const { error } = await sb.storage.from('vendor-docs').upload(path, file, { upsert: false });
-      if (error) throw error;
-      return path;
     }
 
     async function handleRegister(e) {
       e.preventDefault();
       const btn = document.getElementById('regSubmitBtn');
       btn.disabled = true;
-      btn.textContent = 'Uploading Documents & Registering...';
+      btn.textContent = 'Saving Vendor to GitHub...';
 
       try {
-        if (!verifiedEmailUser) {
-          throw new Error('Please verify your email code first in Step 1.');
-        }
-
-        const otherChecked = document.getElementById('regOtherCatCheck').checked;
-        const otherCategory = document.getElementById('regOtherCatInput').value.trim();
-        if (otherChecked) {
-          if (!otherCategory) throw new Error('Please type your category under Others.');
-          if (FORBIDDEN_PATTERN.test(otherCategory)) throw new Error('Fashion and apparel categories are prohibited.');
-        }
-
         const selectedCats = getChosenCategories();
-        if (selectedCats.length === 0) {
-          throw new Error('Tap "What Will You Sell?" and choose at least one category or type under Others.');
-        }
+        if (!selectedCats.length) throw new Error('Choose at least one non-fashion category.');
+        if (selectedCats.some(c => FORBIDDEN_PATTERN.test(c))) throw new Error('Fashion & Apparel is prohibited for external vendors.');
 
-        const password = document.getElementById('regPassword').value;
-        const { error: passErr } = await sb.auth.updateUser({ password });
-        if (passErr && !/different from the old password/i.test(passErr.message || '')) {
-          throw passErr;
-        }
+        ghToken = document.getElementById('regGhToken').value.trim();
+        if (!ghToken) throw new Error('Enter your GitHub Store Token.');
 
+        const vRes = await readJson(VENDORS_PATH, []);
+        vendorsCache = Array.isArray(vRes.data) ? vRes.data : [];
+        vendorsSha = vRes.sha;
+
+        const email = document.getElementById('regEmail').value.trim().toLowerCase();
+        const storeName = document.getElementById('regStoreName').value.trim();
+        const ownerName = document.getElementById('regOwnerName').value.trim();
+        const phone = document.getElementById('regPhone').value.trim();
         const stateName = document.getElementById('regState').value;
         const cityName = document.getElementById('regCity').value.trim();
-        const houseNumber = document.getElementById('regHouseNumber').value.trim();
-        const landmark = document.getElementById('regLandmark').value.trim();
-        const businessStreet = document.getElementById('regBusinessAddress').value.trim();
-        const homeStreet = document.getElementById('regHomeAddress').value.trim();
 
-        const bankVal = document.getElementById('regBankSelect').value;
-        const [bankName] = bankVal.split('|');
-        const accountNumber = document.getElementById('regAccountNumber').value.trim();
-        const accountName = document.getElementById('regAccountName').value.trim();
-        const proofFile = document.getElementById('regProofAddressFile').files[0];
-        const cacFile = document.getElementById('regCacFile').files[0];
-        const idFile = document.getElementById('regIdFile').files[0];
-        const email = document.getElementById('regEmail').value.trim();
-
-        if (!proofFile || !cacFile || !idFile) {
-          throw new Error('Please attach Proof of Address, CAC document, and ID document.');
-        }
-        if (!/^[0-9]{10}$/.test(accountNumber)) {
-          throw new Error('Bank account number must be 10 digits.');
-        }
-
-        const user = verifiedEmailUser;
-        const [proofPath, cacPath, idPath] = await Promise.all([
-          uploadPrivateDoc(user.id, 'proof-address', proofFile),
-          uploadPrivateDoc(user.id, 'cac', cacFile),
-          uploadPrivateDoc(user.id, 'id-doc', idFile)
-        ]);
-
-        const { error: vendorErr } = await sb.from('vendors').upsert({
-          id: user.id,
-          store_name: document.getElementById('regStoreName').value.trim(),
-          owner_name: document.getElementById('regOwnerName').value.trim(),
-          whatsapp_phone: document.getElementById('regPhone').value.trim(),
+        const vendorRecord = {
+          id: 'vnd_' + Date.now(),
+          email,
+          shop_name: storeName,
+          store_name: storeName,
+          owner_name: ownerName,
+          phone,
+          whatsapp_phone: phone,
           state: stateName,
-          city_state: `${cityName}, ${stateName}`,
-          house_number: houseNumber,
-          landmark: landmark,
-          business_address: `No. ${houseNumber}, ${businessStreet} (Landmark: ${landmark})`,
-          home_address: `No. ${houseNumber}, ${homeStreet} (Landmark: ${landmark})`,
-          proof_of_address_url: proofPath,
+          city: cityName,
+          business_address: document.getElementById('regBusinessAddress').value.trim(),
           cac_number: document.getElementById('regCac').value.trim().toUpperCase(),
-          cac_doc_url: cacPath,
           id_type: document.getElementById('regIdType').value,
           id_number: document.getElementById('regIdNumber').value.trim(),
-          id_doc_url: idPath,
           allowed_categories: selectedCats,
-          bank_name: bankName,
-          account_number: accountNumber,
-          account_name: verifiedAccountName || accountName,
-          email,
-          is_approved: false
-        }, { onConflict: 'id' });
-        if (vendorErr) throw vendorErr;
+          bank_name: document.getElementById('regBankSelect').value,
+          account_number: document.getElementById('regAccountNumber').value.trim(),
+          account_name: document.getElementById('regAccountName').value.trim(),
+          status: 'approved',
+          is_approved: true,
+          created_at: new Date().toISOString()
+        };
 
-        await loadVendorDashboard();
+        vendorsCache.unshift(vendorRecord);
+        vendorsSha = await writeJson(VENDORS_PATH, vendorsSha, vendorsCache, `Register vendor: ${storeName}`);
+        localStorage.setItem(TOKEN_KEY, ghToken);
+        localStorage.setItem('sekiflex_active_vendor_email', email);
+        currentVendor = vendorRecord;
+        await openVendorDashboard();
       } catch (err) {
-        alert('Registration error: ' + err.message);
+        alert('Error: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Submit KYC & Register Store →';
+        btn.textContent = 'Submit & Register Store →';
       }
     }
 
@@ -617,46 +432,33 @@
       e.preventDefault();
       const btn = document.getElementById('loginSubmitBtn');
       btn.disabled = true;
-      btn.textContent = 'Signing In...';
-      const { error } = await sb.auth.signInWithPassword({
-        email: document.getElementById('loginEmail').value.trim(),
-        password: document.getElementById('loginPassword').value
-      });
-      btn.disabled = false;
-      btn.textContent = 'Sign In →';
-      if (error) return alert(error.message);
-      await loadVendorDashboard();
-    }
-
-    async function logoutVendor() {
-      await sb.auth.signOut();
-      location.reload();
-    }
-
-    async function deleteVendorAccount() {
-      if (!confirm('Are you sure you want to permanently delete your vendor account, listings, and KYC documents? This cannot be undone.')) {
-        return;
-      }
-      const typed = prompt('Type DELETE in capital letters to confirm permanent account deletion:');
-      if (typed !== 'DELETE') return;
-
-      const btn = document.getElementById('deleteAccountBtn');
-      btn.disabled = true;
-      btn.textContent = 'Deleting Account...';
+      btn.textContent = 'Opening Hub...';
 
       try {
-        const { data, error } = await sb.functions.invoke('delete-vendor-account');
-        if (error || !data?.ok) {
-          throw new Error(data?.message || error?.message || 'Could not complete deletion.');
-        }
-        await sb.auth.signOut();
-        alert('Your vendor account and all uploaded data have been permanently deleted.');
-        location.reload();
+        ghToken = document.getElementById('loginGhToken').value.trim();
+        const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+        const vRes = await readJson(VENDORS_PATH, []);
+        vendorsCache = Array.isArray(vRes.data) ? vRes.data : [];
+        vendorsSha = vRes.sha;
+
+        const found = vendorsCache.find(v => String(v.email || '').toLowerCase() === email);
+        if (!found) throw new Error('No vendor found with that email in data/vendors.json.');
+
+        localStorage.setItem(TOKEN_KEY, ghToken);
+        localStorage.setItem('sekiflex_active_vendor_email', email);
+        currentVendor = found;
+        await openVendorDashboard();
       } catch (err) {
-        alert('Account deletion error: ' + err.message);
+        alert('Sign-in error: ' + err.message);
+      } finally {
         btn.disabled = false;
-        btn.textContent = 'Delete My Vendor Account';
+        btn.textContent = 'Open Vendor Hub →';
       }
+    }
+
+    function logoutVendor() {
+      localStorage.removeItem('sekiflex_active_vendor_email');
+      location.reload();
     }
 
     async function uploadProductImageToGitHub(file) {
@@ -666,20 +468,22 @@
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
-      const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const filePath = `images/vendor-${Date.now()}-${cleanName}`;
-      const { data, error } = await sb.functions.invoke('github-upload', {
-        body: { path: filePath, contentBase64: base64Content, message: `Vendor upload: ${cleanName}` }
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const fileName = `vendor-${Date.now()}-${Math.floor(100000 + Math.random() * 900000)}.${ext}`;
+      await ghFetch(`contents/images/${fileName}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          message: `Upload vendor image ${fileName}`,
+          content: base64Content,
+          branch: GH_BRANCH
+        })
       });
-      if (error) throw new Error(error.message || 'Image upload failed');
-      return (data && data.url) || `https://raw.githubusercontent.com/sekiflexlimited/sekiflex-collections/main/${filePath}`;
+      return `https://sekiflexcollections.com/images/${fileName}`;
     }
 
     async function handleProductUpload(e) {
       e.preventDefault();
-      if (!currentVendor || !currentVendor.is_approved) {
-        return alert('Your store must be approved before publishing products.');
-      }
+      if (!currentVendor) return;
       const category = document.getElementById('prodCategory').value.trim();
       if (FORBIDDEN_PATTERN.test(category)) {
         return alert('Fashion and apparel products are prohibited for external vendors.');
@@ -687,7 +491,7 @@
 
       const btn = document.getElementById('prodSubmitBtn');
       btn.disabled = true;
-      btn.textContent = 'Publishing...';
+      btn.textContent = 'Publishing to GitHub...';
 
       try {
         const file = document.getElementById('prodImage').files[0];
@@ -696,105 +500,107 @@
         const price = Number(document.getElementById('prodPrice').value);
         const stock = Number(document.getElementById('prodStock').value) || 1;
         const rawDesc = document.getElementById('prodDesc').value.trim();
-        const sellerTag = `Sold by: ${currentVendor.store_name} (${currentVendor.whatsapp_phone})`;
+        const sellerTag = `Sold by: ${currentVendor.store_name || currentVendor.shop_name} (${currentVendor.phone || ''})`;
         const fullDesc = rawDesc ? `${rawDesc} — ${sellerTag}` : sellerTag;
 
-        const { error } = await sb.from('products').insert({
-          name,
-          category,
-          base_price: price,
-          stock_quantity: stock,
-          description: fullDesc,
-          images: [imageUrl],
-          vendor_id: currentVendor.id,
-          vendor_store_name: currentVendor.store_name
-        });
-        if (error) throw error;
+        const pRes = await readJson(PRODUCTS_PATH, []);
+        productsCache = Array.isArray(pRes.data) ? pRes.data : [];
+        productsSha = pRes.sha;
 
+        productsCache.unshift({
+          id: crypto.randomUUID(),
+          name,
+          slug: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${Math.random().toString(16).slice(2, 8)}`,
+          description: fullDesc,
+          base_price: price,
+          compare_at_price: null,
+          sku: null,
+          stock_quantity: stock,
+          images: [imageUrl],
+          category_id: null,
+          vendor_id: currentVendor.id,
+          vendor_store_name: currentVendor.store_name || currentVendor.shop_name,
+          is_featured: false,
+          is_new_arrival: true,
+          is_best_seller: false,
+          is_active: true,
+          video_url: null,
+          created_at: new Date().toISOString()
+        });
+
+        productsSha = await writeJson(PRODUCTS_PATH, productsSha, productsCache, `Vendor product: ${name}`);
         document.getElementById('productForm').reset();
-        await loadMyProducts();
-        alert('Product published live!');
+        renderMyProducts();
+        alert('Product published live to GitHub!');
       } catch (err) {
         alert('Upload failed: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Publish Listing →';
+        btn.textContent = 'Publish Listing to GitHub →';
       }
     }
 
-    async function loadMyProducts() {
-      const { data } = await sb.from('products').select('*').eq('vendor_id', currentVendor.id).order('created_at', { ascending: false });
-      const items = data || [];
-      document.getElementById('dashCount').textContent = items.length;
+    function renderMyProducts() {
+      const mine = productsCache.filter(p => String(p.vendor_id || '') === String(currentVendor?.id || ''));
+      document.getElementById('dashCount').textContent = mine.length;
       const listEl = document.getElementById('myProductsList');
-      if (items.length === 0) {
+      if (!mine.length) {
         listEl.innerHTML = '<p class="text-xs text-amber-100/60 col-span-2">No products uploaded yet.</p>';
         return;
       }
-      listEl.innerHTML = items.map(item => {
-        const img = (Array.isArray(item.images) && item.images[0]) || 'https://placehold.co/150x150?text=Item';
+      listEl.innerHTML = mine.map(item => {
+        const img = (Array.isArray(item.images) && item.images[0]) || 'https://sekiflexcollections.com/icon-512.png';
         return `
           <div class="flex gap-3 bg-[#0f0c07] border border-amber-500/20 rounded-xl p-3 items-center">
             <img src="${img}" alt="${item.name}" class="w-16 h-16 rounded-lg object-cover border border-amber-500/20 shrink-0" />
             <div class="min-w-0 flex-1">
               <p class="font-bold text-sm truncate text-amber-100">${item.name}</p>
               <p class="text-xs text-amber-400 font-semibold">₦${Number(item.base_price).toLocaleString()} • Stock: ${item.stock_quantity}</p>
-              <button type="button" onclick="deleteMyProduct('${item.id}')" class="mt-1 text-[11px] text-red-400 hover:underline">Delete</button>
             </div>
           </div>`;
       }).join('');
     }
 
-    async function deleteMyProduct(id) {
-      if (!confirm('Delete this product?')) return;
-      await sb.from('products').delete().eq('id', id).eq('vendor_id', currentVendor.id);
-      await loadMyProducts();
-    }
+    async function openVendorDashboard() {
+      const pRes = await readJson(PRODUCTS_PATH, []);
+      productsCache = Array.isArray(pRes.data) ? pRes.data : [];
+      productsSha = pRes.sha;
 
-    async function loadVendorDashboard() {
-      const { data: { session } } = await sb.auth.getSession();
-      if (!session) return;
-
-      const { data: vendor } = await sb.from('vendors').select('*').eq('id', session.user.id).single();
-      if (!vendor) return;
-
-      currentVendor = vendor;
       document.getElementById('authSection').classList.add('hidden');
       document.getElementById('dashboardSection').classList.remove('hidden');
       document.getElementById('logoutBtn').classList.remove('hidden');
 
-      document.getElementById('dashStoreName').textContent = vendor.store_name;
-      document.getElementById('dashMeta').textContent =
-        `${vendor.owner_name} • ${vendor.whatsapp_phone} • CAC: ${vendor.cac_number || 'N/A'} • ${vendor.id_type || 'ID'}: ${vendor.id_number || 'N/A'}`;
-      document.getElementById('dashFollowers').textContent = vendor.followers_count || 0;
+      const sName = currentVendor.store_name || currentVendor.shop_name || 'Vendor Store';
+      document.getElementById('dashStoreName').textContent = sName;
+      document.getElementById('dashMeta').textContent = `${currentVendor.owner_name || ''} • ${currentVendor.phone || ''} • CAC: ${currentVendor.cac_number || 'N/A'}`;
+      const cats = Array.isArray(currentVendor.allowed_categories) ? currentVendor.allowed_categories : [];
+      document.getElementById('dashCats').textContent = cats.length ? `Categories: ${cats.join(', ')}` : '';
+      document.getElementById('prodCategory').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
 
-      const cats = Array.isArray(vendor.allowed_categories) ? vendor.allowed_categories : [];
-      document.getElementById('dashCats').textContent = cats.length ? `Approved Categories: ${cats.join(', ')}` : '';
-      document.getElementById('dashNotes').textContent = vendor.verification_notes ? `Admin Note: ${vendor.verification_notes}` : '';
-
-      const catSelect = document.getElementById('prodCategory');
-      catSelect.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
-
+      const approved = currentVendor.is_approved !== false || currentVendor.status === 'approved';
       const badge = document.getElementById('dashStatusBadge');
-      const pendingBox = document.getElementById('pendingNotice');
-      const uploadCard = document.getElementById('uploadCard');
+      badge.textContent = approved ? 'Active Vendor' : 'Pending Approval';
+      badge.className = approved
+        ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/30'
+        : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-500/30';
 
-      if (vendor.is_approved) {
-        badge.textContent = 'Verified & Active';
-        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/30';
-        pendingBox.classList.add('hidden');
-        uploadCard.classList.remove('hidden');
-      } else {
-        badge.textContent = 'Pending Verification';
-        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-500/30';
-        pendingBox.classList.remove('hidden');
-        uploadCard.classList.add('hidden');
-      }
-
-      await loadMyProducts();
+      renderMyProducts();
     }
 
-    loadVendorDashboard();
+    (async () => {
+      const savedEmail = localStorage.getItem('sekiflex_active_vendor_email');
+      if (!ghToken || !savedEmail) return;
+      try {
+        const vRes = await readJson(VENDORS_PATH, []);
+        vendorsCache = Array.isArray(vRes.data) ? vRes.data : [];
+        vendorsSha = vRes.sha;
+        const found = vendorsCache.find(v => String(v.email || '').toLowerCase() === savedEmail.toLowerCase());
+        if (found) {
+          currentVendor = found;
+          await openVendorDashboard();
+        }
+      } catch {}
+    })();
   </script>
 </body>
 </html>
