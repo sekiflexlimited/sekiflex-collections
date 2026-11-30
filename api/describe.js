@@ -3,13 +3,8 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
-
-  if (req.method !== 'POST') {
-    return res.status(405).json({ message: 'Method not allowed' });
-  }
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method !== 'POST') return res.status(405).json({ message: 'Method not allowed' });
 
   const { adminPass, imageBase64, mimeType = 'image/jpeg', imageUrl = '', hintName = '' } = req.body || {};
   if (adminPass !== '1465884925Ab!') {
@@ -18,7 +13,7 @@ export default async function handler(req, res) {
 
   const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
-    return res.status(500).json({ message: 'GEMINI_API_KEY is not set in Vercel Environment Variables' });
+    return res.status(500).json({ message: 'GEMINI_API_KEY is missing in Vercel Environment Variables' });
   }
 
   try {
@@ -26,35 +21,42 @@ export default async function handler(req, res) {
 
     if (imageBase64) {
       parts.push({
-        inlineData: {
-          mimeType: mimeType || 'image/jpeg',
-          data: imageBase64
-        }
+        inlineData: { mimeType: mimeType || 'image/jpeg', data: imageBase64 }
       });
     } else if (imageUrl) {
       const imgRes = await fetch(imageUrl);
-      if (imgRes.ok) {
-        const fetchedMime = imgRes.headers.get('content-type') || 'image/jpeg';
-        const arrayBuf = await imgRes.arrayBuffer();
-        const b64 = Buffer.from(arrayBuf).toString('base64');
-        parts.push({
-          inlineData: {
-            mimeType: fetchedMime.split(';')[0],
-            data: b64
-          }
-        });
+      if (!imgRes.ok) {
+        return res.status(400).json({ message: `Could not load product image (${imgRes.status})` });
       }
+      const fetchedMime = imgRes.headers.get('content-type') || 'image/jpeg';
+      const arrayBuf = await imgRes.arrayBuffer();
+      parts.push({
+        inlineData: {
+          mimeType: fetchedMime.split(';')[0],
+          data: Buffer.from(arrayBuf).toString('base64')
+        }
+      });
     }
 
     if (!parts.length) {
-      return res.status(400).json({ message: 'Please upload or select a product image first.' });
+      return res.status(400).json({ message: 'No product picture found to analyze.' });
     }
 
+    // Strip any timestamp/numeric IDs from hintName so AI never outputs numbers
+    const cleanHint = String(hintName || '')
+      .replace(/sekiflex/gi, '')
+      .replace(/\d+/g, '')
+      .replace(/[-_]+/g, ' ')
+      .trim();
+
     parts.push({
-      text: `You are writing catalog copy for Sekiflex Collections. Look closely at this product photo${hintName ? ` (hint: ${hintName})` : ''}. Identify what the product actually is (style, cut/type, color, material/finish if visible) and return ONLY valid JSON with keys: "name", "description", and "category".
-- "name": Clear, realistic storefront product title starting with "Sekiflex " (e.g. "Sekiflex Navy Polo & Chino Set", "Sekiflex Quilted Shoulder Bag", "Sekiflex Hydrating Rose Sheet Mask"). Do not include prices or product numbers.
-- "description": 1-2 crisp, appealing sentences describing what the item looks like, how it fits/wears, and when to wear/use it.
-- "category": Choose the best single category from: "Fashion & Apparel", "Bags & Handbags", "Footwear & Shoes", "Skincare & Masks", "Makeup & Beauty", "Jewelry & Watches", "Hair & Wigs", "Perfumes & Scents", "Fashion Accessories".`
+      text: `You are a fashion & beauty catalog copywriter for Sekiflex Collections. Look closely at the actual product shown in this image${cleanHint ? ` (optional user note: ${cleanHint})` : ''}.
+Identify the exact clothing, bag, shoe, skincare, makeup, or jewelry item visible in the photo (color, cut/style, pattern, fabric/finish).
+Return ONLY valid JSON with exact keys: "name", "description", "category".
+Rules:
+- "name": Real, descriptive storefront product name starting with "Sekiflex " (for example: "Sekiflex Wide-Leg Blue Denim Jeans", "Sekiflex Yellow & White Striped Knit Top", "Sekiflex Purple & White Striped Maxi Dress"). NEVER include numbers, timestamps, SKUs, or codes.
+- "description": 2 crisp, appealing sentences describing the exact item in the photo, its color/pattern/fit, and how to style or use it.
+- "category": Pick ONE exact category from: "Fashion & Apparel", "Bags & Handbags", "Footwear & Shoes", "Skincare & Masks", "Makeup & Beauty", "Jewelry & Watches", "Hair & Wigs", "Perfumes & Scents", "Fashion Accessories".`
     });
 
     const response = await fetch(
@@ -66,7 +68,7 @@ export default async function handler(req, res) {
           contents: [{ role: 'user', parts }],
           generationConfig: {
             responseMimeType: 'application/json',
-            temperature: 0.4
+            temperature: 0.3
           }
         })
       }
@@ -81,9 +83,10 @@ export default async function handler(req, res) {
 
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
     const parsed = JSON.parse(rawText);
+    const cleanName = String(parsed.name || '').replace(/\b\d{4,}\b/g, '').replace(/\s+/g, ' ').trim();
 
     return res.status(200).json({
-      name: String(parsed.name || '').trim(),
+      name: cleanName,
       description: String(parsed.description || '').trim(),
       category: String(parsed.category || 'Fashion & Apparel').trim()
     });
