@@ -129,7 +129,7 @@
     <h1>Track your <em>order.</em></h1>
 
     <p class="sublead">
-      Enter your SC tracking reference and the last four digits of your registered phone number to check your order status or connect with Sekiflex Support.
+      Enter your SC tracking reference and the last four digits of your registered phone number to view your delivery and payment progress.
     </p>
 
     <form class="tracking-form" id="tracking-form">
@@ -233,12 +233,35 @@
     }
     syncTrackWhatsAppLink();
 
-    document.getElementById('tracking-form').addEventListener('submit', function (e) {
+    function getStatusClass(text) {
+      const val = String(text || '').toLowerCase();
+      if (val.includes('return') || val.includes('cancel') || val.includes('delay') || val.includes('attempt')) {
+        return 'pill-red';
+      }
+      if (val.includes('confirm') || val.includes('arrive') || val.includes('deliver') || val.includes('received') || val.includes('ready for collection')) {
+        return 'pill-green';
+      }
+      return 'pill-yellow';
+    }
+
+    async function fetchOrdersFromGitHub() {
+      try {
+        const res = await fetch(`./data/orders.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return [];
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
+      } catch {
+        return [];
+      }
+    }
+
+    document.getElementById('tracking-form').addEventListener('submit', async function (e) {
       e.preventDefault();
       const rawCode = trackNumInput.value.trim().toUpperCase();
       const last4 = document.getElementById('phone-last4').value.trim();
       const msgEl = document.getElementById('tracking-message');
       const resEl = document.getElementById('tracking-result');
+      const btn = document.getElementById('trackSubmitBtn');
 
       syncTrackWhatsAppLink(rawCode);
       msgEl.textContent = '';
@@ -256,7 +279,64 @@
         return;
       }
 
+      btn.disabled = true;
+      btn.textContent = 'Checking Order...';
+      const orders = await fetchOrdersFromGitHub();
+      btn.disabled = false;
+      btn.textContent = 'Track order →';
+
+      const matched = orders.find(o => String(o.tracking_number || '').trim().toUpperCase() === rawCode);
       const orderWaHref = `https://wa.me/2349069037617?text=${encodeURIComponent(`Hello Sekiflex Collections, please check order ${rawCode} (phone ending in ${last4}).`)}`;
+
+      if (matched) {
+        const digitsOnly = String(matched.customer_phone || '').replace(/\D/g, '');
+        if (digitsOnly && !digitsOnly.endsWith(last4)) {
+          msgEl.style.color = '#f87171';
+          msgEl.textContent = 'Phone digits do not match this tracking number.';
+          return;
+        }
+
+        const orderStatus = matched.status || 'Order processing';
+        const paymentStatus = matched.payment_status || 'Awaiting payment';
+        const totalPaid = Number(matched.order_amount || 0) + Number(matched.delivery_amount || 0);
+
+        resEl.innerHTML = `
+          <div class="order-card">
+            <div class="badge-group">
+              <span class="status-pill ${getStatusClass(orderStatus)}">Order: ${orderStatus}</span>
+              <span class="status-pill ${getStatusClass(paymentStatus)}">Payment: ${paymentStatus}</span>
+            </div>
+            <div style="font-weight:700; font-size:16px; color:#f5c451;">${matched.tracking_number}</div>
+            <div class="order-row">
+              <span class="order-label">Customer</span>
+              <strong>${matched.customer_name || 'Customer'}</strong>
+            </div>
+            <div class="order-row">
+              <span class="order-label">Items Ordered</span>
+              ${matched.package_description || 'Sekiflex Store Order'}
+            </div>
+            <div class="order-row">
+              <span class="order-label">Delivery / Pickup Method</span>
+              ${matched.destination || 'Uyo HQ Pickup'}
+            </div>
+            <div class="order-row">
+              <span class="order-label">Courier &amp; Estimate</span>
+              ${matched.courier_name || 'Sekiflex Dispatch'} (${matched.estimate_delivery || 'Confirmed'})
+            </div>
+            ${totalPaid > 0 ? `
+            <div class="order-row">
+              <span class="order-label">Total Amount</span>
+              <strong>₦${totalPaid.toLocaleString()}</strong>
+            </div>` : ''}
+            <div style="margin-top: 14px; text-align: center;">
+              <a href="${orderWaHref}" target="_blank" rel="noopener" class="wa-support-btn">
+                💬 Need Help With This Order? Chat on WhatsApp
+              </a>
+            </div>
+          </div>
+        `;
+        return;
+      }
 
       resEl.innerHTML = `
         <div class="order-card">
@@ -265,7 +345,7 @@
             <span class="status-pill pill-green">Phone Verified (••••${last4})</span>
           </div>
           <div class="note-box note-yellow">
-            Orders are verified directly by Sekiflex Collections dispatch team via WhatsApp &amp; phone. Tap below to get your live dispatch status for <strong>${rawCode}</strong>.
+            No published record yet in <code>data/orders.json</code> for <strong>${rawCode}</strong>. Tap below to get your live status directly from Sekiflex Support on WhatsApp.
           </div>
           <div style="margin-top: 12px; text-align: center;">
             <a href="${orderWaHref}" target="_blank" rel="noopener" class="wa-support-btn">
