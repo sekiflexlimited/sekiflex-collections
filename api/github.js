@@ -1,6 +1,6 @@
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') {
@@ -21,8 +21,14 @@ export default async function handler(req, res) {
     return res.status(500).json({ message: 'GITHUB_TOKEN is not set in Vercel Environment Variables' });
   }
 
+  const cleanPath = String(path || '').replace(/^\/+/, '');
+  if (!cleanPath) {
+    return res.status(400).json({ message: 'Missing GitHub path' });
+  }
+
   try {
-    const ghRes = await fetch(`https://api.github.com/repos/sekiflexlimited/sekiflex-collections/${path}`, {
+    const ghUrl = `https://api.github.com/repos/sekiflexlimited/sekiflex-collections/${cleanPath}`;
+    const ghRes = await fetch(ghUrl, {
       method,
       headers: {
         'Accept': 'application/vnd.github+json',
@@ -30,10 +36,18 @@ export default async function handler(req, res) {
         'X-GitHub-Api-Version': '2022-11-28',
         'Content-Type': 'application/json'
       },
-      body: body ? JSON.stringify(body) : undefined
+      body: body && method !== 'GET' ? JSON.stringify(body) : undefined
     });
 
     const data = await ghRes.json().catch(() => ({}));
+    if (!ghRes.ok) {
+      return res.status(ghRes.status).json({
+        message: data.message || `GitHub API error (${ghRes.status})`,
+        path: cleanPath,
+        ghStatus: ghRes.status
+      });
+    }
+
     return res.status(ghRes.status).json(data);
   } catch (err) {
     return res.status(500).json({ message: err.message || 'Server error' });
