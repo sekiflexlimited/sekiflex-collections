@@ -11,7 +11,7 @@
   <!-- LOGIN SCREEN -->
   <div id="loginBox" class="max-w-md mx-auto mt-14 bg-white p-8 rounded-2xl shadow-lg border border-stone-200">
     <h1 class="text-2xl font-bold mb-1">Sekiflex Store Manager</h1>
-    <p class="text-sm text-stone-500 mb-6">Sign in with your GitHub Store Token to manage products, settings, and vendors</p>
+    <p class="text-sm text-stone-500 mb-6">Sign in with your GitHub Store Token to manage products, orders, settings, and vendors</p>
 
     <form id="loginForm" class="space-y-4">
       <div>
@@ -33,16 +33,52 @@
         <p class="text-xs text-stone-500">100% GitHub-powered • Zero Supabase quota or downtime</p>
       </div>
       <div class="flex items-center gap-2">
+        <a href="index.html" class="text-xs px-3 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Storefront</a>
+        <a href="track.html" class="text-xs px-3 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Track Page</a>
         <button id="reloadAllBtn" type="button" class="text-xs px-3 py-2 rounded-lg border bg-stone-50 hover:bg-stone-100 font-semibold">Refresh Data</button>
         <button id="logoutBtn" type="button" class="text-xs px-3 py-2 rounded-lg border hover:bg-stone-50">Sign Out</button>
       </div>
+    </div>
+
+    <!-- ORDERS MANAGER -->
+    <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+        <div>
+          <h2 class="font-bold text-lg">📦 Orders &amp; Tracking Manager <span id="orderCountBadge" class="text-xs font-normal text-stone-500">(0)</span></h2>
+          <p class="text-xs text-stone-500">Log customer orders and update live tracking statuses in `data/orders.json`</p>
+        </div>
+        <input id="orderSearchInput" type="search" placeholder="Search SC tracking code or name..." class="border rounded-lg px-3 py-1.5 text-xs w-full sm:w-64" />
+      </div>
+
+      <form id="orderForm" class="grid sm:grid-cols-3 gap-3 bg-stone-50 p-4 rounded-xl border">
+        <input id="oTracking" required placeholder="Tracking Code (e.g. SC-2026-8K9M2P)" class="border rounded-lg px-3 py-2 text-xs bg-white uppercase" />
+        <input id="oCustomerName" required placeholder="Customer Full Name *" class="border rounded-lg px-3 py-2 text-xs bg-white" />
+        <input id="oCustomerPhone" required placeholder="Customer Phone (e.g. 08012345678) *" class="border rounded-lg px-3 py-2 text-xs bg-white" />
+        <input id="oItems" required placeholder="Items Ordered (e.g. 1x Royal Silk Kaftan) *" class="sm:col-span-2 border rounded-lg px-3 py-2 text-xs bg-white" />
+        <input id="oTotal" type="number" required placeholder="Total Amount in NGN *" class="border rounded-lg px-3 py-2 text-xs bg-white" />
+        <input id="oDestination" required placeholder="Destination / Delivery Address (e.g. Uyo, Akwa Ibom) *" class="sm:col-span-2 border rounded-lg px-3 py-2 text-xs bg-white" />
+        <select id="oStatus" class="border rounded-lg px-3 py-2 text-xs bg-white">
+          <option value="Order processing">Order processing</option>
+          <option value="Payment confirmed">Payment confirmed</option>
+          <option value="Dispatched">Dispatched</option>
+          <option value="In transit">In transit</option>
+          <option value="Delivered">Delivered</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+        <button type="submit" id="addOrderBtn" class="sm:col-span-3 bg-stone-900 text-white py-2.5 rounded-lg text-xs font-semibold hover:bg-stone-800">
+          Save Order to GitHub (`data/orders.json`)
+        </button>
+        <p id="orderMsg" class="sm:col-span-3 text-xs font-semibold hidden"></p>
+      </form>
+
+      <div id="ordersList" class="space-y-3"></div>
     </div>
 
     <!-- FREE SHIPPING & BANNERS -->
     <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
         <div>
-          <h2 class="font-bold text-lg">🚚 Free Shipping & Promo Banners</h2>
+          <h2 class="font-bold text-lg">🚚 Free Shipping &amp; Promo Banners</h2>
           <p class="text-xs text-stone-500">Control store-wide free shipping and top/secondary banners</p>
         </div>
         <label class="flex items-center gap-2 text-xs font-bold bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl cursor-pointer">
@@ -68,7 +104,7 @@
       </div>
 
       <button id="saveConfigBtn" type="button" class="bg-stone-900 text-white px-5 py-2.5 rounded-lg text-xs font-semibold hover:bg-stone-800">
-        Save Shipping & Banners
+        Save Shipping &amp; Banners
       </button>
       <p id="configMsg" class="text-xs font-semibold hidden"></p>
     </div>
@@ -92,11 +128,9 @@
 
     <!-- SELLERS HUB VENDORS -->
     <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="font-bold text-lg">🏪 Sellers Hub Vendors</h2>
-          <p class="text-xs text-stone-500">Add or approve marketplace vendors stored in `data/vendors.json`</p>
-        </div>
+      <div>
+        <h2 class="font-bold text-lg">🏪 Sellers Hub Vendors</h2>
+        <p class="text-xs text-stone-500">Add or approve marketplace vendors stored in `data/vendors.json`</p>
       </div>
       <form id="vendorForm" class="grid sm:grid-cols-3 gap-3">
         <input id="vShopName" required placeholder="Shop / Business Name" class="border rounded-lg px-3 py-2 text-xs" />
@@ -218,6 +252,7 @@
     const PRODUCTS_PATH = 'data/products.json';
     const CONFIG_PATH = 'data/store-config.json';
     const VENDORS_PATH = 'data/vendors.json';
+    const ORDERS_PATH = 'data/orders.json';
     const TOKEN_STORAGE_KEY = 'sekiflex_gh_pat_v1';
 
     let ghToken = localStorage.getItem(TOKEN_STORAGE_KEY) || '';
@@ -227,6 +262,8 @@
     let configSha = '';
     let vendorsCache = [];
     let vendorsSha = '';
+    let ordersCache = [];
+    let ordersSha = '';
 
     function utf8ToBase64(str) {
       const bytes = new TextEncoder().encode(str);
@@ -330,12 +367,126 @@
       vendorsCache = Array.isArray(venRes.data) ? venRes.data : [];
       vendorsSha = venRes.sha;
 
+      try {
+        const ordRes = await readJsonFile(ORDERS_PATH, []);
+        ordersCache = Array.isArray(ordRes.data) ? ordRes.data : [];
+        ordersSha = ordRes.sha;
+      } catch {
+        ordersCache = [];
+      }
+
+      renderOrders();
       renderConfig();
       renderCategories();
       renderZones();
       renderVendors();
       renderProducts();
     }
+
+    // ORDERS MANAGER
+    function renderOrders() {
+      const listEl = document.getElementById('ordersList');
+      const badgeEl = document.getElementById('orderCountBadge');
+      const q = (document.getElementById('orderSearchInput')?.value || '').trim().toLowerCase();
+
+      const filtered = ordersCache.filter(o =>
+        !q ||
+        String(o.tracking_number || '').toLowerCase().includes(q) ||
+        String(o.customer_name || '').toLowerCase().includes(q)
+      );
+
+      if (badgeEl) badgeEl.textContent = `(${filtered.length} of ${ordersCache.length})`;
+      if (!listEl) return;
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<p class="text-xs text-stone-400 py-2">No orders logged yet.</p>';
+        return;
+      }
+
+      const statuses = ['Order processing', 'Payment confirmed', 'Dispatched', 'In transit', 'Delivered', 'Cancelled'];
+      listEl.innerHTML = filtered.map((o, idx) => {
+        const total = Number(o.order_amount || 0) + Number(o.delivery_amount || 0);
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-3 border rounded-xl p-3 bg-stone-50 text-xs">
+            <div class="min-w-0">
+              <p class="font-mono font-bold text-sm text-stone-900">${o.tracking_number || 'Order'} • <span class="font-sans text-amber-800">${o.customer_name || 'Customer'}</span></p>
+              <p class="text-stone-600">${o.package_description || ''} • <strong>₦${total.toLocaleString()}</strong></p>
+              <p class="text-[11px] text-stone-500">${o.destination || ''} • Phone: ${o.customer_phone || ''}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <select onchange="updateOrderStatus(${idx}, this.value)" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white font-semibold">
+                ${statuses.map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+              <button type="button" onclick="deleteOrderItem(${idx})" class="px-3 py-1.5 rounded-lg bg-red-600 text-white font-bold hover:bg-red-700">Delete</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    document.getElementById('orderForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('addOrderBtn');
+      const msg = document.getElementById('orderMsg');
+      btn.disabled = true;
+      btn.textContent = 'Saving Order...';
+      msg.classList.add('hidden');
+
+      try {
+        const tracking = document.getElementById('oTracking').value.trim().toUpperCase();
+        const custName = document.getElementById('oCustomerName').value.trim();
+        const custPhone = document.getElementById('oCustomerPhone').value.trim();
+        const items = document.getElementById('oItems').value.trim();
+        const totalAmt = Number(document.getElementById('oTotal').value || 0);
+        const dest = document.getElementById('oDestination').value.trim();
+        const st = document.getElementById('oStatus').value;
+
+        const newOrder = {
+          id: 'ord_' + Date.now(),
+          tracking_number: tracking,
+          customer_name: custName,
+          customer_phone: custPhone,
+          package_description: items,
+          destination: dest,
+          order_amount: totalAmt,
+          delivery_amount: 0,
+          status: st,
+          payment_status: st === 'Payment confirmed' || st === 'Delivered' ? 'Payment confirmed' : 'Awaiting payment',
+          courier_name: 'Sekiflex Dispatch',
+          estimate_delivery: '1-3 business days',
+          created_at: new Date().toISOString()
+        };
+
+        ordersCache.unshift(newOrder);
+        ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Add order: ${tracking}`);
+        e.target.reset();
+        renderOrders();
+        msg.textContent = `Order ${tracking} saved to data/orders.json!`;
+        msg.className = 'sm:col-span-3 text-xs font-semibold text-emerald-700 block';
+      } catch (err) {
+        msg.textContent = 'Error: ' + err.message;
+        msg.className = 'sm:col-span-3 text-xs font-semibold text-red-600 block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Order to GitHub (`data/orders.json`)';
+      }
+    });
+
+    window.updateOrderStatus = async function (idx, newStatus) {
+      ordersCache[idx].status = newStatus;
+      if (newStatus === 'Payment confirmed' || newStatus === 'Delivered') {
+        ordersCache[idx].payment_status = 'Payment confirmed';
+      }
+      renderOrders();
+      ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Update order ${ordersCache[idx].tracking_number}: ${newStatus}`);
+    };
+
+    window.deleteOrderItem = async function (idx) {
+      const code = ordersCache[idx].tracking_number || 'this order';
+      if (!confirm(`Delete order ${code}?`)) return;
+      ordersCache.splice(idx, 1);
+      renderOrders();
+      ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Delete order ${code}`);
+    };
 
     // CONFIG & BANNERS
     function renderConfig() {
@@ -753,6 +904,7 @@
 
     document.getElementById('reloadAllBtn').addEventListener('click', loadAllData);
     document.getElementById('searchInput').addEventListener('input', renderProducts);
+    document.getElementById('orderSearchInput').addEventListener('input', renderOrders);
 
     (async () => {
       if (!ghToken) return;
