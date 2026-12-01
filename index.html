@@ -149,6 +149,12 @@
       scroll-snap-align: start;
     }
 
+    .skf-hero-slide.skf-full-announcement {
+      width: 100%;
+      max-width: 100%;
+      min-height: 144px;
+    }
+
     .products-grid-home {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -541,9 +547,9 @@
           class="w-full max-h-56 sm:max-h-72 object-cover object-top bg-black"></video>
       </section>
 
-      <!-- HERO PROMO SLIDER -->
+      <!-- HERO PROMO SLIDER (ANNOUNCEMENT ALWAYS FULL WIDTH) -->
       <section id="heroCarouselSection" class="space-y-1.5">
-        <div id="bannerCarousel" class="flex gap-2.5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pr-4">
+        <div id="bannerCarousel" class="flex gap-2.5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar">
 
           <div id="livePromoBannerCard" class="promo-slide skf-hero-slide hidden rounded-2xl bg-gradient-to-br from-[#33220a] via-[#1f160b] to-[#120e09] text-white p-3 flex items-center justify-between gap-2.5 border border-amber-400/50 shadow-lg overflow-hidden">
             <div class="space-y-1 flex-1 min-w-0 flex flex-col justify-between">
@@ -558,12 +564,12 @@
             <img id="livePromoImg" src="" alt="" loading="eager" decoding="sync" onerror="this.classList.add('hidden')" class="hidden w-24 sm:w-28 h-24 sm:h-28 object-cover object-top rounded-xl border border-amber-400/50 shrink-0 shadow-md" />
           </div>
 
-          <div id="livePromoBanner2Card" class="promo-slide skf-hero-slide hidden rounded-2xl bg-gradient-to-br from-[#33220a] via-[#1f160b] to-[#120e09] text-white p-3 flex items-center justify-between gap-2.5 border border-amber-400/45 shadow-lg overflow-hidden">
-            <div class="space-y-1 flex-1 min-w-0 flex flex-col justify-between">
+          <div id="livePromoBanner2Card" class="promo-slide skf-hero-slide skf-full-announcement hidden rounded-2xl bg-gradient-to-br from-[#33220a] via-[#1f160b] to-[#120e09] text-white p-3.5 flex items-center justify-between gap-3 border border-amber-400/55 shadow-lg overflow-hidden">
+            <div class="space-y-1.5 flex-1 min-w-0 flex flex-col justify-between">
               <span class="inline-block text-[8px] font-extrabold uppercase tracking-widest bg-amber-500/25 text-amber-300 border border-amber-400/40 px-2 py-0.5 rounded-full w-fit">
                 ✦ Store Announcement
               </span>
-              <p id="livePromo2Text" class="font-editorial text-xs sm:text-sm font-bold leading-snug line-clamp-2 text-amber-50"></p>
+              <p id="livePromo2Text" class="font-editorial text-sm sm:text-base font-bold leading-snug text-amber-50"></p>
               <button type="button" onclick="jumpToAllItems()" class="inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-stone-950 text-[10px] font-extrabold px-3 py-1 rounded-full transition shadow-sm w-fit">
                 Explore Picks →
               </button>
@@ -820,16 +826,17 @@
         </button>
       </div>
 
-      <!-- ORDER HISTORY CARD RIGHT ON ACCOUNT -->
-      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-4 space-y-2.5">
+      <!-- TOGGLEABLE ORDER HISTORY CARD -->
+      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <div>
-            <h3 class="font-editorial text-base font-bold text-amber-300">📜 My Order History</h3>
-            <p class="text-[11px] text-stone-400">Orders placed on this device — tap any code to track</p>
-          </div>
+          <button type="button" onclick="toggleOrderHistoryBox()"
+            class="flex items-center gap-2 text-left text-xs font-extrabold text-amber-300 hover:text-amber-200">
+            <span>📜</span>
+            <span id="orderHistoryToggleLabel">Show My Order History (Tap to Toggle)</span>
+          </button>
           <a href="track.html" class="text-[11px] font-extrabold text-amber-300 hover:underline shrink-0">Track Page →</a>
         </div>
-        <div id="accountOrderHistoryBox" class="space-y-2 text-xs"></div>
+        <div id="accountOrderHistoryBox" class="hidden space-y-2 text-xs pt-1 border-t border-stone-800/80"></div>
       </div>
 
       <div class="grid grid-cols-2 gap-2.5">
@@ -1481,11 +1488,29 @@
       }
     };
 
+    function toggleOrderHistoryBox() {
+      const box = document.getElementById('accountOrderHistoryBox');
+      const label = document.getElementById('orderHistoryToggleLabel');
+      if (!box) return;
+      const opening = box.classList.contains('hidden');
+      box.classList.toggle('hidden', !opening);
+      if (label) {
+        label.textContent = opening
+          ? 'Hide My Order History (Tap to Close)'
+          : `Show My Order History (${customerOrdersHistory.length})`;
+      }
+      if (opening) renderAccountOrderHistory();
+    }
+
     function renderAccountOrderHistory() {
       const box = document.getElementById('accountOrderHistoryBox');
+      const label = document.getElementById('orderHistoryToggleLabel');
+      if (label && box && box.classList.contains('hidden')) {
+        label.textContent = `Show My Order History (${customerOrdersHistory.length})`;
+      }
       if (!box) return;
       if (!Array.isArray(customerOrdersHistory) || !customerOrdersHistory.length) {
-        box.innerHTML = '<p class="text-stone-400 text-xs">No orders recorded yet on this device. Once you check out, your tracking codes and order history appear here.</p>';
+        box.innerHTML = '<p class="text-stone-400 text-xs">No orders recorded yet on this device. Once you check out, your tracking codes appear here.</p>';
         return;
       }
       box.innerHTML = customerOrdersHistory.slice(0, 10).map(ord => `
@@ -1501,6 +1526,59 @@
           </a>
         </div>
       `).join('');
+    }
+
+    async function publishOrderToGithubOrdersJson(orderRecord) {
+      const ordersPath = 'data/orders.json';
+      const proxyUrl = 'https://sekiflex-collections.vercel.app/api/github';
+      const adminPass = '1465884925Ab!';
+      try {
+        const res = await fetch(proxyUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminPass,
+            path: `contents/${ordersPath}?ref=main&t=${Date.now()}`,
+            method: 'GET',
+            body: null
+          })
+        });
+        const existingData = await res.json().catch(() => ({}));
+        let list = [];
+        if (existingData && existingData.content) {
+          const clean = String(existingData.content).replace(/\s+/g, '');
+          const bin = atob(clean);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          list = JSON.parse(new TextDecoder().decode(bytes));
+        }
+        if (!Array.isArray(list)) list = [];
+        list.unshift(orderRecord);
+
+        const jsonStr = JSON.stringify(list, null, 2);
+        const encBytes = new TextEncoder().encode(jsonStr);
+        let encBin = '';
+        for (let i = 0; i < encBytes.length; i++) encBin += String.fromCharCode(encBytes[i]);
+        const putBody = {
+          message: `Customer order: ${orderRecord.tracking_number}`,
+          content: btoa(encBin),
+          branch: 'main'
+        };
+        if (existingData && existingData.sha) putBody.sha = existingData.sha;
+
+        await fetch(proxyUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminPass,
+            path: `contents/${ordersPath}`,
+            method: 'PUT',
+            body: putBody
+          })
+        });
+      } catch (err) {
+        console.warn('GitHub orders.json sync note:', err);
+      }
     }
 
     window.toggleSkfAiDrawer = function () {
@@ -2648,7 +2726,7 @@
       location.reload();
     }
 
-    function applySingleBannerSlot(banner, cardEl, textEl, imgEl, defaultColor) {
+    function applySingleBannerSlot(banner, cardEl, textEl, imgEl, defaultColor, isFullAnnouncement = false) {
       if (!cardEl || !textEl || !imgEl) return;
       if (!banner || !banner.banner_active || !banner.banner_text) {
         cardEl.classList.add('hidden');
@@ -2661,7 +2739,8 @@
         dark: 'from-[#33220a] via-[#1f160b] to-[#120e09]'
       };
       const chosenGradient = colorMap[banner.banner_color] || colorMap[defaultColor] || colorMap.gold;
-      cardEl.className = `promo-slide skf-hero-slide rounded-2xl bg-gradient-to-br ${chosenGradient} text-white p-3 flex items-center justify-between gap-2.5 border border-amber-400/50 shadow-lg overflow-hidden`;
+      const sizeClass = isFullAnnouncement ? 'skf-full-announcement p-3.5 gap-3' : 'p-3 gap-2.5';
+      cardEl.className = `promo-slide skf-hero-slide ${sizeClass} rounded-2xl bg-gradient-to-br ${chosenGradient} text-white flex items-center justify-between border border-amber-400/50 shadow-lg overflow-hidden`;
       textEl.textContent = banner.banner_text;
       if (banner.banner_image_url) {
         imgEl.src = banner.banner_image_url;
@@ -2722,8 +2801,8 @@
       liveBannerMediaUrls = [banner?.banner_image_url, banner2?.banner_image_url].filter(Boolean);
       renderCategoryViewTopAndMedallions();
 
-      applySingleBannerSlot(banner, document.getElementById('livePromoBannerCard'), document.getElementById('livePromoText'), document.getElementById('livePromoImg'), 'gold');
-      applySingleBannerSlot(banner2, document.getElementById('livePromoBanner2Card'), document.getElementById('livePromo2Text'), document.getElementById('livePromo2Img'), 'gold');
+      applySingleBannerSlot(banner, document.getElementById('livePromoBannerCard'), document.getElementById('livePromoText'), document.getElementById('livePromoImg'), 'gold', false);
+      applySingleBannerSlot(banner2, document.getElementById('livePromoBanner2Card'), document.getElementById('livePromo2Text'), document.getElementById('livePromo2Img'), 'gold', true);
 
       const heroSec = document.getElementById('heroVideoSection');
       const heroPlayer = document.getElementById('heroVideoPlayer');
@@ -3326,6 +3405,7 @@
       customerOrdersHistory.unshift(orderRecord);
       localStorage.setItem(CUSTOMER_ORDERS_KEY, JSON.stringify(customerOrdersHistory));
       renderAccountOrderHistory();
+      await publishOrderToGithubOrdersJson(orderRecord);
 
       if (window.SekiflexStore && typeof window.SekiflexStore.createOrder === 'function') {
         try { await window.SekiflexStore.createOrder(orderRecord); } catch (err) { console.warn('Store order sync note:', err); }
