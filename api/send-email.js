@@ -28,10 +28,64 @@ export default async function handler(req, res) {
     status = 'Order processing',
     paymentStatus = '',
     destination = '',
-    customNote = ''
+    customNote = '',
+    verificationCode = ''
   } = req.body || {};
 
   const fromAddress = 'Sekiflex Collections <orders@send.sekiflexcollections.com>';
+
+  if (type === 'verification_code') {
+    const verifyEmail = String(customerEmail || '').trim();
+    const verifyCode = String(verificationCode || '').trim();
+    const verifyName = String(customerName || 'Valued Shopper').trim();
+
+    if (!verifyEmail || !verifyCode) {
+      return res.status(400).json({ ok: false, message: 'Missing customerEmail or verificationCode' });
+    }
+
+    const verifyHtml = `
+      <div style="background:#0d0c0a;padding:22px;font-family:'Segoe UI',Arial,sans-serif;color:#f5f5f4;">
+        <div style="max-width:480px;margin:0 auto;background:#16120c;border:1px solid rgba(251,191,36,0.45);border-radius:18px;overflow:hidden;">
+          <div style="background:linear-gradient(135deg,#2b1d09 0%,#14100a 100%);padding:18px 20px;border-bottom:1px solid rgba(251,191,36,0.3);text-align:center;">
+            <div style="font-size:19px;font-weight:800;color:#fbbf24;">Sekiflex Collections</div>
+            <div style="font-size:12px;color:#d6d3d1;margin-top:4px;">Account Email Verification</div>
+          </div>
+          <div style="padding:22px;text-align:center;">
+            <p style="margin:0 0 12px;font-size:14px;color:#f5f5f4;">
+              Hello <strong>${escapeHtml(verifyName)}</strong>, enter this 6-digit verification code to complete your Sekiflex Collections account registration:
+            </p>
+            <div style="display:inline-block;margin:10px 0 14px;padding:12px 26px;background:#0f0c08;border:1px solid #f59e0b;border-radius:14px;font-family:monospace;font-size:28px;font-weight:800;letter-spacing:0.22em;color:#fbbf24;">
+              ${escapeHtml(verifyCode)}
+            </div>
+            <p style="margin:0;font-size:12px;color:#a8a29e;">
+              This code expires in 10 minutes. If you did not request this code, you can ignore this email.
+            </p>
+          </div>
+        </div>
+      </div>
+    `;
+
+    try {
+      const resp = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [verifyEmail],
+          subject: `${verifyCode} is your Sekiflex Collections verification code`,
+          html: verifyHtml
+        })
+      });
+      const data = await resp.json().catch(() => ({}));
+      return res.status(resp.ok ? 200 : 500).json({ ok: resp.ok, data });
+    } catch (err) {
+      return res.status(500).json({ ok: false, message: err.message || 'Verification email failed' });
+    }
+  }
+
   const safeTracking = String(trackingNumber || '').trim() || 'SC-2026-ORDER';
   const safeCustomerName = String(customerName || 'Valued Customer').trim();
   const safeCustomerPhone = String(customerPhone || 'Not provided').trim();
