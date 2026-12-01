@@ -2954,9 +2954,36 @@
         renderSplitCategoryPanel();
       }
     }
+ async function trackShopVisitor() {
+   const todayKey = (() => {
+     const d = new Date();
+     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+   })();
+   let sid = sessionStorage.getItem('sekiflex_visitor_sid');
+   if (!sid) {
+     sid = 'v_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+     sessionStorage.setItem('sekiflex_visitor_sid', sid);
+   }
 
+   let stats = {};
+   try {
+     stats = JSON.parse(localStorage.getItem('sekiflex_local_visitor_stats_v1') || '{}');
+   } catch {}
+   if (!stats || typeof stats !== 'object') stats = {};
+   if (!stats.daily || typeof stats.daily !== 'object') stats.daily = {};
+   if (!stats.active_sessions || typeof stats.active_sessions !== 'object') stats.active_sessions = {};
+
+   if (!sessionStorage.getItem('sekiflex_counted_this_tab')) {
+     sessionStorage.setItem('sekiflex_counted_this_tab', '1');
+     stats.total_visits = Number(stats.total_visits || 0) + 1;
+     stats.daily[todayKey] = Number(stats.daily[todayKey] || 0) + 1;
+   }
+   stats.active_sessions[sid] = Date.now();
+   localStorage.setItem('sekiflex_local_visitor_stats_v1', JSON.stringify(stats));
+ }
     async function init() {
       bindScrollPauseWatcher();
+      trackShopVisitor();
       bindCategoryDelegationOnce();
       updatePushBadge();
       renderAccountOrderHistory();
