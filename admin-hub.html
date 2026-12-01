@@ -21,23 +21,25 @@
 <body class="text-stone-100 min-h-screen flex flex-col justify-between p-4">
 
   <main class="my-auto max-w-md w-full mx-auto space-y-4">
-    <div class="bg-[#15120d] border border-amber-400/40 rounded-3xl p-6 space-y-4 shadow-2xl">
+    <div class="bg-[#15120d] border border-amber-400/40 rounded-3xl p-6 space-y-5 shadow-2xl">
       <div class="text-center space-y-1">
         <span class="inline-block text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/35">
           Private Admin Access
         </span>
         <h1 class="font-editorial text-2xl font-bold text-white pt-1">SEKIFLEX HUB</h1>
-        <p class="text-xs text-stone-400">Sign in once to choose Store Dashboard or Dispatch Admin.</p>
+        <p class="text-xs text-stone-400">One sign-in unlocks every admin view on this browser.</p>
       </div>
 
-      <!-- LOCKED SIGN-IN VIEW -->
-      <form id="hubLoginForm" onsubmit="unlockSekiflexHub(event)" class="space-y-3">
+      <!-- SIGN-IN FORM (NO AUTO-FILLED EMAIL) -->
+      <form id="hubLoginForm" autocomplete="off" onsubmit="unlockSekiflexHub(event)" class="space-y-3">
         <p id="hubAuthError" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/75 border border-rose-500/40 rounded-xl p-2.5 text-center"></p>
 
-        <input id="hubEmailInput" type="email" value="sekiflexcollections@gmail.com" required
-          class="w-full bg-stone-100 text-stone-950 font-semibold rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        <input id="hubEmailInput" name="sekiflex_admin_email_entry" type="email" autocomplete="off" value="" required
+          placeholder="Admin Email Address"
+          class="w-full bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-stone-500 focus:outline-none" />
 
-        <input id="hubPassInput" type="password" required placeholder="Admin Password"
+        <input id="hubPassInput" name="sekiflex_admin_pass_entry" type="password" autocomplete="new-password" required
+          placeholder="Admin Password"
           class="w-full bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-stone-500 focus:outline-none" />
 
         <button type="submit"
@@ -46,32 +48,44 @@
         </button>
       </form>
 
-      <!-- UNLOCKED ONE-LINE DASHBOARD SWITCHER -->
+      <!-- CLASSY STAGGERED WORKSPACE SWITCHER -->
       <div id="hubUnlockedPanel" class="hidden space-y-3 pt-1">
-        <div class="bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs font-bold rounded-2xl p-3 text-center">
-          ✓ Admin Hub Unlocked — Choose your workspace below
+        <div class="flex items-center justify-between text-[11px] px-1">
+          <span class="font-extrabold text-emerald-300">● Session Active</span>
+          <button type="button" onclick="lockSekiflexHub()" class="font-bold text-stone-400 hover:text-rose-300 transition">
+            Lock Session
+          </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
-          <a href="store-admin.html"
-            class="bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-xs py-3 px-3 rounded-2xl text-center transition shadow">
-            Dispatch Admin →
-          </a>
-          <a href="admin.html"
-            class="bg-stone-900 hover:bg-stone-800 border border-amber-400/40 text-amber-300 font-extrabold text-xs py-3 px-3 rounded-2xl text-center transition">
-            Store Dashboard →
-          </a>
-        </div>
+        <!-- Upper-left anchored primary card -->
+        <a href="store-admin.html"
+          class="block w-[88%] rounded-2xl bg-gradient-to-br from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 p-4 shadow-lg transition">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-black uppercase tracking-wider bg-stone-950/15 px-2 py-0.5 rounded-full">01 • Orders</span>
+            <span class="text-sm font-black">→</span>
+          </div>
+          <p class="font-editorial text-lg font-extrabold mt-1.5">Dispatch Admin</p>
+          <p class="text-[11px] font-semibold text-stone-900/85">Search orders, update status &amp; send emails</p>
+        </a>
 
-        <button type="button" onclick="lockSekiflexHub()"
-          class="w-full text-xs font-bold text-stone-400 hover:text-white py-1.5">
-          Lock Hub
-        </button>
+        <!-- Lower stepped secondary card -->
+        <a href="admin.html"
+          class="block w-[88%] ml-auto rounded-2xl bg-[#1c1710] hover:bg-[#251e14] border border-amber-400/45 text-white p-4 shadow-md transition">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 rounded-full">02 • Catalog</span>
+            <span class="text-sm font-bold text-amber-300">→</span>
+          </div>
+          <p class="font-editorial text-lg font-bold text-amber-200 mt-1.5">Store Dashboard</p>
+          <p class="text-[11px] text-stone-400">Manage products, banners, categories &amp; pricing</p>
+        </a>
       </div>
 
-      <div class="pt-1 text-center">
-        <a href="index.html" class="text-xs font-bold text-stone-300 hover:text-amber-300 transition">
-          ← Back to Storefront
+      <div class="pt-1 flex items-center justify-between text-xs border-t border-stone-800/80">
+        <a href="index.html" class="font-bold text-stone-300 hover:text-amber-300 transition">
+          ← Storefront
+        </a>
+        <a href="track.html" class="font-bold text-amber-400/90 hover:text-amber-300 transition">
+          Live Tracker →
         </a>
       </div>
     </div>
@@ -83,6 +97,18 @@
 
   <script>
     const HUB_ADMIN_PASS = '1465884925Ab!';
+    const SHARED_UNLOCK_KEY = 'sekiflex_admin_session_v1';
+
+    function isHubSessionActive() {
+      return sessionStorage.getItem('sekiflex_hub_unlocked') === '1'
+        || sessionStorage.getItem('sekiflex_dispatch_unlocked') === '1'
+        || localStorage.getItem(SHARED_UNLOCK_KEY) === '1';
+    }
+
+    function syncUnlockedState(showPanel) {
+      document.getElementById('hubLoginForm')?.classList.toggle('hidden', showPanel);
+      document.getElementById('hubUnlockedPanel')?.classList.toggle('hidden', !showPanel);
+    }
 
     function unlockSekiflexHub(e) {
       e.preventDefault();
@@ -96,20 +122,25 @@
       errEl.classList.add('hidden');
       sessionStorage.setItem('sekiflex_hub_unlocked', '1');
       sessionStorage.setItem('sekiflex_dispatch_unlocked', '1');
-      document.getElementById('hubLoginForm').classList.add('hidden');
-      document.getElementById('hubUnlockedPanel').classList.remove('hidden');
+      localStorage.setItem(SHARED_UNLOCK_KEY, '1');
+      syncUnlockedState(true);
     }
 
     function lockSekiflexHub() {
       sessionStorage.removeItem('sekiflex_hub_unlocked');
-      document.getElementById('hubUnlockedPanel').classList.add('hidden');
-      document.getElementById('hubLoginForm').classList.remove('hidden');
-      document.getElementById('hubPassInput').value = '';
+      sessionStorage.removeItem('sekiflex_dispatch_unlocked');
+      localStorage.removeItem(SHARED_UNLOCK_KEY);
+      syncUnlockedState(false);
+      const emailEl = document.getElementById('hubEmailInput');
+      const passEl = document.getElementById('hubPassInput');
+      if (emailEl) emailEl.value = '';
+      if (passEl) passEl.value = '';
     }
 
-    if (sessionStorage.getItem('sekiflex_hub_unlocked') === '1') {
-      document.getElementById('hubLoginForm').classList.add('hidden');
-      document.getElementById('hubUnlockedPanel').classList.remove('hidden');
+    if (isHubSessionActive()) {
+      sessionStorage.setItem('sekiflex_hub_unlocked', '1');
+      sessionStorage.setItem('sekiflex_dispatch_unlocked', '1');
+      syncUnlockedState(true);
     }
   </script>
 </body>
