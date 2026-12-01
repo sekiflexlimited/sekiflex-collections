@@ -76,6 +76,53 @@
       display: block;
     }
 
+    .history-toggle-wrap {
+      margin-top: 18px;
+      border-top: 1px solid rgba(245, 196, 81, 0.18);
+      padding-top: 14px;
+      text-align: left;
+    }
+    .history-toggle-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #1b1e25;
+      border: 1px solid rgba(245, 196, 81, 0.4);
+      color: #f5c451;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+    .history-list-box {
+      margin-top: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .history-item-card {
+      background: #17191f;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .history-fill-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: #f5c451;
+      color: #17191d;
+      font-size: 11px;
+      font-weight: 800;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
     .wa-support-btn {
       display: inline-flex;
       align-items: center;
@@ -182,6 +229,14 @@
       <p class="form-message" id="tracking-message" role="status"></p>
       <div id="tracking-result" aria-live="polite"></div>
 
+      <!-- TOGGLEABLE ORDER HISTORY SECTION -->
+      <div class="history-toggle-wrap">
+        <button type="button" id="toggleHistoryBtn" class="history-toggle-btn" onclick="toggleOrderHistoryList()">
+          Show / Hide My Order History
+        </button>
+        <div id="orderHistoryListBox" class="history-list-box"></div>
+      </div>
+
     </form>
 
   </main>
@@ -196,6 +251,8 @@
     document.getElementById('year').textContent = new Date().getFullYear();
 
     const trackNumInput = document.getElementById('tracking-number');
+    const phoneLast4Input = document.getElementById('phone-last4');
+    const CUSTOMER_ORDERS_KEY = 'sekiflex_customer_orders_v1';
 
     const urlParams = new URLSearchParams(window.location.search);
     const prefillCode = urlParams.get('tracking');
@@ -214,21 +271,81 @@
       return 'pill-yellow';
     }
 
-    async function fetchOrdersFromGitHub() {
+    function readLocalOrders() {
       try {
-        const res = await fetch(`./data/orders.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return [];
-        const data = await res.json();
-        return Array.isArray(data) ? data : [];
+        const parsed = JSON.parse(localStorage.getItem(CUSTOMER_ORDERS_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
       } catch {
         return [];
       }
     }
 
+    async function fetchOrdersFromGitHub() {
+      const localOrders = readLocalOrders();
+      try {
+        const res = await fetch(`./data/orders.json?t=${Date.now()}`, { cache: 'no-store' });
+        const remoteOrders = res.ok ? await res.json() : [];
+        const combined = [
+          ...(Array.isArray(remoteOrders) ? remoteOrders : []),
+          ...localOrders
+        ];
+        const seen = new Set();
+        return combined.filter(item => {
+          const code = String(item?.tracking_number || '').trim().toUpperCase();
+          if (!code || seen.has(code)) return false;
+          seen.add(code);
+          return true;
+        });
+      } catch {
+        return localOrders;
+      }
+    }
+
+    function toggleOrderHistoryList() {
+      const box = document.getElementById('orderHistoryListBox');
+      const btn = document.getElementById('toggleHistoryBtn');
+      if (!box) return;
+      const isOpen = box.style.display === 'flex';
+      if (isOpen) {
+        box.style.display = 'none';
+        if (btn) btn.textContent = 'Show / Hide My Order History';
+        return;
+      }
+      const list = readLocalOrders();
+      if (!list.length) {
+        box.innerHTML = '<div class="history-item-card"><span>No orders saved on this device yet.</span></div>';
+      } else {
+        box.innerHTML = list.slice(0, 8).map(item => {
+          const digits = String(item.customer_phone || '').replace(/\D/g, '');
+          const last4 = digits.slice(-4);
+          const safeCode = String(item.tracking_number || '').replace(/'/g, "\\'");
+          return `
+            <div class="history-item-card">
+              <div>
+                <strong style="color:#f5c451;">${item.tracking_number}</strong> • <span>${item.status || 'Order processing'}</span><br>
+                <span style="color:#d4d4d8;">${item.package_description || ''}</span>
+              </div>
+              <button type="button" class="history-fill-btn" onclick="prefillTrackingFromHistory('${safeCode}', '${last4}')">
+                Use Code
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+      box.style.display = 'flex';
+      if (btn) btn.textContent = 'Hide My Order History';
+    }
+
+    window.prefillTrackingFromHistory = function (code, last4) {
+      if (trackNumInput) trackNumInput.value = code;
+      if (phoneLast4Input && last4) phoneLast4Input.value = last4;
+      document.getElementById('tracking-form')?.requestSubmit();
+    };
+
     document.getElementById('tracking-form').addEventListener('submit', async function (e) {
       e.preventDefault();
       const rawCode = trackNumInput.value.trim().toUpperCase();
-      const last4 = document.getElementById('phone-last4').value.trim();
+      const last4 = phoneLast4Input.value.trim();
       const msgEl = document.getElementById('tracking-message');
       const resEl = document.getElementById('tracking-result');
       const btn = document.getElementById('trackSubmitBtn');
@@ -292,6 +409,10 @@
               <span class="order-label">Courier &amp; Estimate</span>
               ${matched.courier_name || 'Sekiflex Dispatch'} (${matched.estimate_delivery || 'Confirmed'})
             </div>
+            ${matched.custom_note ? `
+            <div class="note-box note-yellow">
+              ${matched.custom_note}
+            </div>` : ''}
             ${totalPaid > 0 ? `
             <div class="order-row">
               <span class="order-label">Total Amount</span>
