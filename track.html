@@ -88,9 +88,11 @@
               <p class="text-[10px] uppercase tracking-wider text-stone-400">Total Amount</p>
               <p id="resTotal" class="font-extrabold text-amber-400 text-base"></p>
             </div>
-            <div id="resNoteBox" class="hidden bg-amber-500/10 border border-amber-400/30 rounded-xl p-2.5">
-              <p class="text-[10px] font-bold uppercase text-amber-300">Dispatch Update Note</p>
-              <p id="resNoteText" class="text-xs text-amber-100 mt-0.5"></p>
+
+            <!-- DISPATCH NOTE (ONLY SHOWN WHEN WRITTEN; RED FOR BAD/ISSUE, GREEN FOR GOOD/ON-TRACK) -->
+            <div id="resNoteBox" class="hidden rounded-xl p-3 border transition">
+              <p id="resNoteTitle" class="text-[10px] font-extrabold uppercase tracking-wider"></p>
+              <p id="resNoteText" class="text-xs font-semibold mt-1 leading-relaxed"></p>
             </div>
           </div>
         </div>
@@ -122,6 +124,33 @@
       return 'bg-amber-950 text-amber-300 border-amber-400/50';
     }
 
+    function getDispatchNoteStyle(noteText, statusText) {
+      const combined = `${String(noteText || '')} ${String(statusText || '')}`.toLowerCase();
+      const badKeywords = [
+        'bad', 'delay', 'delayed', 'late', 'issue', 'problem', 'fail', 'failed',
+        'cancel', 'cancelled', 'decline', 'declined', 'missing', 'wrong', 'damaged',
+        'stuck', 'hold', 'unpaid', 'awaiting', 'error', 'shortage', 'out of stock',
+        'cannot', "can't", 'unable', 'reschedule', 'postpone', 'return'
+      ];
+      const isBad = badKeywords.some(word => combined.includes(word));
+
+      if (isBad) {
+        return {
+          boxClass: 'bg-rose-950/80 border-rose-500/60 text-rose-100',
+          titleClass: 'text-rose-300',
+          textClass: 'text-rose-100',
+          label: '⚠️ Dispatch Update Note (Attention)'
+        };
+      }
+
+      return {
+        boxClass: 'bg-emerald-950/80 border-emerald-500/60 text-emerald-100',
+        titleClass: 'text-emerald-300',
+        textClass: 'text-emerald-100',
+        label: '✅ Dispatch Update Note'
+      };
+    }
+
     async function lookupOrder(codeInput) {
       const code = String(codeInput || '').trim().toUpperCase();
       const errEl = document.getElementById('trackErrorBox');
@@ -133,10 +162,27 @@
 
       let orders = [];
       try {
+        if (window.SekiflexStore && typeof window.SekiflexStore.getOrders === 'function') {
+          const storeOrders = await window.SekiflexStore.getOrders();
+          if (Array.isArray(storeOrders)) orders = storeOrders;
+        }
+      } catch {}
+
+      try {
         const res = await fetch(`./data/orders.json?t=${Date.now()}`, { cache: 'no-store' });
         if (res.ok) {
           const remote = await res.json();
-          if (Array.isArray(remote)) orders = remote;
+          if (Array.isArray(remote)) {
+            remote.forEach(ro => {
+              const rCode = String(ro.tracking_number || '').trim().toUpperCase();
+              const existingIdx = orders.findIndex(o => String(o.tracking_number || '').trim().toUpperCase() === rCode);
+              if (existingIdx === -1) {
+                orders.push(ro);
+              } else {
+                orders[existingIdx] = { ...ro, ...orders[existingIdx] };
+              }
+            });
+          }
         }
       } catch {}
 
@@ -144,8 +190,12 @@
         const local = JSON.parse(localStorage.getItem('sekiflex_customer_orders_v1') || '[]');
         if (Array.isArray(local)) {
           local.forEach(lo => {
-            if (!orders.some(ro => String(ro.tracking_number || '').toUpperCase() === String(lo.tracking_number || '').toUpperCase())) {
+            const lCode = String(lo.tracking_number || '').trim().toUpperCase();
+            const existingIdx = orders.findIndex(o => String(o.tracking_number || '').trim().toUpperCase() === lCode);
+            if (existingIdx === -1) {
               orders.push(lo);
+            } else {
+              orders[existingIdx] = { ...orders[existingIdx], ...lo };
             }
           });
         }
@@ -160,6 +210,12 @@
 
       const status = match.status || 'Order processing';
       const total = Number(match.total_amount || 0) || (Number(match.order_amount || 0) + Number(match.delivery_amount || 0));
+      const writtenNote = String(
+        match.custom_note ||
+        match.dispatch_note ||
+        match.note ||
+        ''
+      ).trim();
 
       document.getElementById('resTrackingCode').textContent = code;
       const badge = document.getElementById('resStatusBadge');
@@ -174,10 +230,19 @@
       document.getElementById('resTotal').textContent = `₦${total.toLocaleString()}`;
 
       const noteBox = document.getElementById('resNoteBox');
-      if (match.custom_note) {
-        document.getElementById('resNoteText').textContent = match.custom_note;
+      const noteTitle = document.getElementById('resNoteTitle');
+      const noteText = document.getElementById('resNoteText');
+
+      if (writtenNote) {
+        const noteStyle = getDispatchNoteStyle(writtenNote, status);
+        noteBox.className = `rounded-xl p-3 border transition ${noteStyle.boxClass}`;
+        noteTitle.className = `text-[10px] font-extrabold uppercase tracking-wider ${noteStyle.titleClass}`;
+        noteText.className = `text-xs font-semibold mt-1 leading-relaxed ${noteStyle.textClass}`;
+        noteTitle.textContent = noteStyle.label;
+        noteText.textContent = writtenNote;
         noteBox.classList.remove('hidden');
       } else {
+        noteText.textContent = '';
         noteBox.classList.add('hidden');
       }
 
