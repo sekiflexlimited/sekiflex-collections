@@ -547,7 +547,7 @@
           class="w-full max-h-56 sm:max-h-72 object-cover object-top bg-black"></video>
       </section>
 
-      <!-- HERO PROMO SLIDER (ANNOUNCEMENT ALWAYS FULL WIDTH) -->
+      <!-- HERO PROMO SLIDER -->
       <section id="heroCarouselSection" class="space-y-1.5">
         <div id="bannerCarousel" class="flex gap-2.5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar">
 
@@ -1392,6 +1392,7 @@
 
   <script>
     const STORE_WHATSAPP_NUMBER = '2349069037617';
+    const STORE_ADMIN_EMAIL = 'Sekiflexcollections@gmail.com';
     const CUSTOMER_ORDERS_KEY = 'sekiflex_customer_orders_v1';
     const ROTATION_MINUTES = 1;
     const AKWA_IBOM_SHIPPING_FEE = 2000;
@@ -3406,6 +3407,36 @@
       localStorage.setItem(CUSTOMER_ORDERS_KEY, JSON.stringify(customerOrdersHistory));
       renderAccountOrderHistory();
       await publishOrderToGithubOrdersJson(orderRecord);
+
+      try {
+        await fetch('https://sekiflex-collections.vercel.app/api/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'new_order',
+            adminEmail: STORE_ADMIN_EMAIL,
+            customerEmail: custEmail,
+            customerName: custName,
+            customerPhone: custPhone,
+            trackingNumber: tracking,
+            items: summary,
+            totalAmount: total,
+            status: orderStatus,
+            paymentStatus: payStatus,
+            destination
+          })
+        });
+      } catch (mailErr) {
+        console.warn('Order email alert note:', mailErr);
+      }
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification('Sekiflex Collections Order Placed', {
+            body: `Tracking ${tracking} • ₦${total.toLocaleString()} • ${custName}`
+          });
+        } catch (nErr) {}
+      }
 
       if (window.SekiflexStore && typeof window.SekiflexStore.createOrder === 'function') {
         try { await window.SekiflexStore.createOrder(orderRecord); } catch (err) { console.warn('Store order sync note:', err); }
