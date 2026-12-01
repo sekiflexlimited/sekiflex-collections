@@ -381,6 +381,17 @@
 
         <p id="authGateMsg" class="hidden text-xs font-semibold text-center p-2.5 rounded-xl"></p>
 
+        <div id="duplicateAccountActions" class="hidden grid grid-cols-2 gap-2">
+          <button type="button" onclick="switchAuthView('signin')"
+            class="py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold transition">
+            Log In Instead
+          </button>
+          <button type="button" onclick="jumpToForgotPasswordFromDuplicate()"
+            class="py-2 px-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-400/40 text-amber-300 text-xs font-extrabold transition">
+            Change / Reset Password
+          </button>
+        </div>
+
         <form id="customerSignUpForm" autocomplete="off" onsubmit="handleCustomerSignUp(event)" class="space-y-2.5">
           <input required id="regName" name="sekiflex_reg_fullname" autocomplete="new-password" type="text" placeholder="Your Full Name (e.g. Daniel Okafor)"
             class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
@@ -396,14 +407,16 @@
           </button>
         </form>
 
-        <form id="verifyOtpForm" autocomplete="off" onsubmit="handleVerifySignupOtp(event)" class="space-y-3">
+        <form id="verifyOtpForm" autocomplete="off" onsubmit="handleVerifySignupOtp(event)" class="hidden space-y-3">
           <div class="bg-amber-500/10 border border-amber-400/30 rounded-2xl p-3 text-center text-xs text-stone-200">
             We sent a 6-digit verification code to <strong id="otpTargetEmail" class="text-amber-300"></strong>
           </div>
-          <label for="signupOtpCode" class="sr-only">6-Digit Verification Code</label>
+          <label for="signupOtpCode" class="block text-xs font-bold text-amber-300 text-center">
+            Type your 6-digit code below
+          </label>
           <input required id="signupOtpCode" name="signupOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{6,8}"
-            placeholder="Enter 6-digit code"
-            class="w-full bg-stone-950 focus:bg-stone-900 border border-amber-400/50 rounded-2xl px-4 py-3 text-center font-mono text-lg tracking-[0.3em] font-bold text-white focus:outline-none focus:border-amber-400" />
+            placeholder="000000"
+            class="w-full bg-stone-950 focus:bg-stone-900 border border-amber-400/60 rounded-2xl px-4 py-3 text-center font-mono text-lg tracking-[0.3em] font-bold text-white focus:outline-none focus:border-amber-400" />
           <button type="submit" id="verifyOtpBtn"
             class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-3 rounded-2xl text-sm transition shadow-xs">
             Verify &amp; Go to Checkout →
@@ -452,7 +465,7 @@
             Enter the code sent to <strong id="resetTargetEmail" class="text-amber-300"></strong>
           </div>
           <input required id="resetOtpCode" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]{6,8}"
-            placeholder="Reset code"
+            placeholder="6-digit reset code"
             class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-center font-mono text-base tracking-[0.25em] font-bold text-white focus:outline-none focus:border-amber-400" />
           <input required id="resetNewPassword" type="password" minlength="6" placeholder="New Password (min. 6 characters)"
             class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400" />
@@ -1494,7 +1507,37 @@
       }
     };
 
-        let expandedCustomerOrderCode = null;
+    let expandedCustomerOrderCode = null;
+
+    function getOrderDispatchNoteText(ord) {
+      if (!ord) return '';
+      return String(
+        ord.custom_note ||
+        ord.dispatch_note ||
+        ord.note ||
+        ''
+      ).trim();
+    }
+
+    function getOrderNoteBadgeStyle(noteText, statusText) {
+      const combined = `${String(noteText || '')} ${String(statusText || '')}`.toLowerCase();
+      const badWords = [
+        'bad', 'delay', 'delayed', 'late', 'issue', 'problem', 'fail', 'failed',
+        'cancel', 'cancelled', 'decline', 'declined', 'missing', 'wrong', 'damaged',
+        'stuck', 'hold', 'unpaid', 'awaiting', 'error', 'shortage', 'out of stock',
+        'cannot', "can't", 'unable', 'reschedule', 'postpone', 'return'
+      ];
+      if (badWords.some(w => combined.includes(w))) {
+        return {
+          wrapClass: 'bg-rose-950/80 border border-rose-500/50 text-rose-200',
+          label: '⚠️ Dispatch Note:'
+        };
+      }
+      return {
+        wrapClass: 'bg-emerald-950/80 border border-emerald-500/50 text-emerald-200',
+        label: '✅ Dispatch Note:'
+      };
+    }
 
     function toggleCustomerOrderCard(trackingCode) {
       expandedCustomerOrderCode = (expandedCustomerOrderCode === trackingCode) ? null : trackingCode;
@@ -1542,6 +1585,12 @@
         const code = String(ord.tracking_number || '').trim();
         const safeCode = code.replace(/'/g, "\\'");
         const isOpen = expandedCustomerOrderCode === code;
+        const writtenNote = getOrderDispatchNoteText(ord);
+        const noteStyle = writtenNote ? getOrderNoteBadgeStyle(writtenNote, ord.status) : null;
+        const noteHtml = writtenNote
+          ? `<div class="rounded-lg p-2 ${noteStyle.wrapClass}"><strong class="block text-[10px] uppercase">${noteStyle.label}</strong><span>${writtenNote}</span></div>`
+          : '';
+
         return `
           <div class="bg-stone-950/80 border border-amber-400/20 rounded-xl p-2.5 space-y-2">
             <div onclick="toggleCustomerOrderCard('${safeCode}')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
@@ -1553,6 +1602,7 @@
                 ${isOpen ? 'Hide ↑' : 'Open ↓'}
               </span>
             </div>
+            ${noteHtml}
             <div class="${isOpen ? 'pt-2 border-t border-stone-800 space-y-1.5 text-[11px] text-stone-200' : 'hidden'}">
               <p><strong class="text-amber-300">Items:</strong> ${ord.package_description}</p>
               <p><strong class="text-amber-300">Destination:</strong> ${ord.destination || '—'}</p>
@@ -1567,7 +1617,6 @@
         `;
       }).join('');
     }
-
 
     window.toggleSkfAiDrawer = function () {
       document.getElementById('skfAiDrawer')?.classList.toggle('hidden');
@@ -1624,7 +1673,6 @@
       box.scrollTop = box.scrollHeight;
       input.value = '';
     };
-
     function refreshModalFollowButton(prod) {
       const btn = document.getElementById('skfDirectFollowBtn');
       if (!btn) return;
@@ -2328,9 +2376,16 @@
       const confirmPass = document.getElementById('accountConfirmPassword').value;
       if (newPass.length < 6) return showPasswordChangeStatus('Password must be at least 6 characters.', true);
       if (newPass !== confirmPass) return showPasswordChangeStatus('New password and confirmation do not match.', true);
+
+      if (currentCustomer && currentCustomer.email) {
+        currentCustomer.password = newPass;
+        localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
+        saveVerifiedAccount(currentCustomer);
+      }
+
       document.getElementById('accountNewPassword').value = '';
       document.getElementById('accountConfirmPassword').value = '';
-      showPasswordChangeStatus('Preferences saved on this device.', false);
+      showPasswordChangeStatus('Password updated successfully.', false);
     }
 
     function closeAllDrawers() {
@@ -2456,6 +2511,17 @@
       }, 60);
     }
 
+    async function syncLatestCustomerOrders() {
+      if (!window.SekiflexStore || typeof window.SekiflexStore.getOrders !== 'function') return;
+      try {
+        const latest = await window.SekiflexStore.getOrders();
+        if (Array.isArray(latest) && latest.length) {
+          customerOrdersHistory = latest;
+          renderAccountOrderHistory();
+        }
+      } catch {}
+    }
+
     function switchBottomTab(tab) {
       closeAllDrawers();
       setActiveBottomTab(tab);
@@ -2473,6 +2539,7 @@
       } else if (tab === 'account') {
         updatePushBadge();
         renderAccountOrderHistory();
+        syncLatestCustomerOrders();
         showOnlyMainView('accountFullPageView');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -2609,42 +2676,67 @@
 
     function switchAuthView(view) {
       const views = ['customerSignUpForm', 'verifyOtpForm', 'customerSignInForm', 'forgotRequestForm', 'forgotVerifyForm'];
-      views.forEach(id => document.getElementById(id).classList.add('hidden'));
-      document.getElementById('authGateMsg').classList.add('hidden');
+      views.forEach(id => document.getElementById(id)?.classList.add('hidden'));
+      document.getElementById('authGateMsg')?.classList.add('hidden');
+      document.getElementById('duplicateAccountActions')?.classList.add('hidden');
 
       const tabsRow = document.getElementById('authTabsRow');
       const upBtn = document.getElementById('tabSignUpBtn');
       const inBtn = document.getElementById('tabSignInBtn');
 
       if (view === 'signup' || view === 'signin') {
-        tabsRow.classList.remove('hidden');
+        tabsRow?.classList.remove('hidden');
         if (view === 'signup') {
-          document.getElementById('customerSignUpForm').classList.remove('hidden');
-          upBtn.className = 'py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-stone-950 shadow-2xs transition';
-          inBtn.className = 'py-2 rounded-xl text-xs font-extrabold text-stone-400 hover:text-white transition';
+          document.getElementById('customerSignUpForm')?.classList.remove('hidden');
+          if (upBtn) upBtn.className = 'py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-stone-950 shadow-2xs transition';
+          if (inBtn) inBtn.className = 'py-2 rounded-xl text-xs font-extrabold text-stone-400 hover:text-white transition';
         } else {
-          document.getElementById('customerSignInForm').classList.remove('hidden');
-          inBtn.className = 'py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-stone-950 shadow-2xs transition';
-          upBtn.className = 'py-2 rounded-xl text-xs font-extrabold text-stone-400 hover:text-white transition';
+          document.getElementById('customerSignInForm')?.classList.remove('hidden');
+          if (inBtn) inBtn.className = 'py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-stone-950 shadow-2xs transition';
+          if (upBtn) upBtn.className = 'py-2 rounded-xl text-xs font-extrabold text-stone-400 hover:text-white transition';
         }
       } else {
-        tabsRow.classList.add('hidden');
-        if (view === 'verify') document.getElementById('verifyOtpForm').classList.remove('hidden');
-        if (view === 'forgot') document.getElementById('forgotRequestForm').classList.remove('hidden');
-        if (view === 'reset') document.getElementById('forgotVerifyForm').classList.remove('hidden');
+        tabsRow?.classList.add('hidden');
+        if (view === 'verify' || view === 'otp') {
+          const otpForm = document.getElementById('verifyOtpForm');
+          otpForm?.classList.remove('hidden');
+          setTimeout(() => document.getElementById('signupOtpCode')?.focus(), 80);
+        }
+        if (view === 'forgot') {
+          document.getElementById('forgotRequestForm')?.classList.remove('hidden');
+          setTimeout(() => document.getElementById('forgotEmail')?.focus(), 80);
+        }
+        if (view === 'reset') {
+          document.getElementById('forgotVerifyForm')?.classList.remove('hidden');
+          setTimeout(() => document.getElementById('resetOtpCode')?.focus(), 80);
+        }
       }
     }
 
-    function showAuthMessage(text, isError = true) {
+    function showAuthMessage(text, isError = true, showDuplicateActions = false) {
       const box = document.getElementById('authGateMsg');
-      box.textContent = text;
-      box.className = `text-xs font-semibold text-center p-2.5 rounded-xl ${isError ? 'bg-amber-500/15 text-amber-200 border border-amber-400/40' : 'bg-emerald-950/80 text-emerald-200 border border-emerald-500/30'}`;
-      box.classList.remove('hidden');
+      if (box) {
+        box.textContent = text;
+        box.className = `text-xs font-semibold text-center p-2.5 rounded-xl ${isError ? 'bg-amber-500/15 text-amber-200 border border-amber-400/40' : 'bg-emerald-950/80 text-emerald-200 border border-emerald-500/30'}`;
+        box.classList.remove('hidden');
+      }
+      const dupBox = document.getElementById('duplicateAccountActions');
+      if (dupBox) {
+        dupBox.classList.toggle('hidden', !showDuplicateActions);
+      }
     }
 
     const VERIFIED_ACCOUNTS_KEY = 'sekiflex_verified_accounts_v1';
     const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
     let pendingSignupVerification = null;
+    let duplicateMatchedEmail = '';
+
+    function normalizeCustomerPhone(phone) {
+      const digits = String(phone || '').replace(/\D+/g, '');
+      if (digits.startsWith('234') && digits.length >= 13) return '0' + digits.slice(3);
+      if (digits.length === 10 && !digits.startsWith('0')) return '0' + digits;
+      return digits;
+    }
 
     function getVerifiedAccounts() {
       try {
@@ -2663,33 +2755,45 @@
       localStorage.setItem(VERIFIED_ACCOUNTS_KEY, JSON.stringify(filtered));
     }
 
-    async function dispatchVerificationEmail({ email, name, code }) {
+    function jumpToForgotPasswordFromDuplicate() {
+      const candidateEmail = duplicateMatchedEmail || (document.getElementById('regEmail')?.value || '').trim();
+      switchAuthView('forgot');
+      if (candidateEmail && document.getElementById('forgotEmail')) {
+        document.getElementById('forgotEmail').value = candidateEmail;
+      }
+    }
+
+    async function dispatchVerificationEmail({ email, name, code, purpose = 'signup' }) {
       const res = await fetch(SEND_EMAIL_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          type: 'verification_code',
+          type: purpose === 'reset_password' ? 'password_reset_code' : 'verification_code',
           customerEmail: email,
           customerName: name || 'Valued Shopper',
-          verificationCode: code
+          verificationCode: code,
+          otpCode: code,
+          purpose
         })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.ok === false) {
-        throw new Error(data.message || 'Could not send verification email. Please check your email address.');
+        throw new Error(data.message || 'Could not send email code. Please check your email address.');
       }
       return true;
     }
 
     function openOtpVerificationScreen(email) {
-      const targetEl = document.getElementById('verifyTargetEmail')
-        || document.getElementById('otpTargetEmail')
+      const targetEl = document.getElementById('otpTargetEmail')
+        || document.getElementById('verifyTargetEmail')
         || document.getElementById('signupOtpEmail');
       if (targetEl) targetEl.textContent = email;
 
-      if (typeof switchAuthView === 'function') {
-        try { switchAuthView('verify'); } catch {}
-        try { switchAuthView('otp'); } catch {}
+      switchAuthView('verify');
+      const otpInput = document.getElementById('signupOtpCode');
+      if (otpInput) {
+        otpInput.value = '';
+        otpInput.focus();
       }
     }
 
@@ -2698,41 +2802,83 @@
       const fullName = (document.getElementById('regName')?.value || '').trim();
       const email = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
       const phone = (document.getElementById('regPhone')?.value || '').trim();
+      const normPhone = normalizeCustomerPhone(phone);
       const password = (document.getElementById('regPassword')?.value || '').trim();
 
       if (!fullName) return showAuthMessage('Please enter your full name.', true);
       if (!email || !email.includes('@')) return showAuthMessage('Please enter a valid email address.', true);
+      if (!normPhone || normPhone.length < 7) return showAuthMessage('Please enter a valid phone / WhatsApp number.', true);
+
+      // 1. Check local verified accounts & remote customers for existing email or phone
+      const localAccounts = getVerifiedAccounts();
+      const localEmailMatch = localAccounts.find(a => String(a.email || '').trim().toLowerCase() === email);
+      const localPhoneMatch = localAccounts.find(a => normalizeCustomerPhone(a.phone) === normPhone);
+
+      let remoteMatch = null;
+      if (window.SekiflexStore && typeof window.SekiflexStore.findExistingCustomer === 'function') {
+        try {
+          const check = await window.SekiflexStore.findExistingCustomer({ email, phone: normPhone });
+          if (check && check.exists) remoteMatch = check;
+        } catch {}
+      }
+
+      if (localEmailMatch || localPhoneMatch || remoteMatch) {
+        const existingCust = localEmailMatch || localPhoneMatch || remoteMatch?.customer || remoteMatch?.customerByEmail || remoteMatch?.customerByPhone;
+        duplicateMatchedEmail = (existingCust && existingCust.email) || email;
+        if (document.getElementById('loginEmail')) {
+          document.getElementById('loginEmail').value = duplicateMatchedEmail;
+        }
+        const conflictLabel = (localPhoneMatch || remoteMatch?.reason === 'phone')
+          ? 'This phone number is already registered.'
+          : 'This email address is already registered.';
+        return showAuthMessage(
+          `${conflictLabel} Please log in to your account or change/reset your password.`,
+          true,
+          true
+        );
+      }
 
       const code = String(Math.floor(100000 + Math.random() * 900000));
       pendingSignupVerification = {
         name: fullName,
         firstName: fullName.split(/\s+/)[0],
         email,
-        phone,
+        phone: normPhone,
         password,
         code,
-        expiresAt: Date.now() + 10 * 60 * 1000
+        expiresAt: Date.now() + 15 * 60 * 1000
       };
 
+      const regBtn = document.getElementById('regSubmitBtn');
+      if (regBtn) {
+        regBtn.disabled = true;
+        regBtn.textContent = 'Sending 6-Digit Code...';
+      }
       showAuthMessage('Sending 6-digit verification code to your email...', false);
 
       try {
-        await dispatchVerificationEmail({ email, name: fullName, code });
+        await dispatchVerificationEmail({ email, name: fullName, code, purpose: 'signup' });
         openOtpVerificationScreen(email);
-        showAuthMessage(`Verification code sent to ${email}. Enter the 6-digit code to finish sign up.`, false);
+        showAuthMessage(`Verification code sent to ${email}. Enter the 6-digit code below to finish sign up.`, false);
       } catch (err) {
         showAuthMessage(err.message || 'Failed to send verification code.', true);
+      } finally {
+        if (regBtn) {
+          regBtn.disabled = false;
+          regBtn.textContent = 'Register & Go to Checkout →';
+        }
       }
     }
 
-    function handleVerifySignupOtp(e) {
+    async function handleVerifySignupOtp(e) {
       e.preventDefault();
       if (!pendingSignupVerification) {
+        switchAuthView('signup');
         return showAuthMessage('Please complete the registration form first so we can email your code.', true);
       }
       if (Date.now() > pendingSignupVerification.expiresAt) {
         pendingSignupVerification = null;
-        if (typeof switchAuthView === 'function') switchAuthView('signup');
+        switchAuthView('signup');
         return showAuthMessage('Your verification code expired. Please request a new code.', true);
       }
 
@@ -2746,6 +2892,12 @@
         return showAuthMessage('Incorrect verification code. Please check your email and try again.', true);
       }
 
+      const verifyBtn = document.getElementById('verifyOtpBtn');
+      if (verifyBtn) {
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = 'Verifying...';
+      }
+
       const verifiedCustomer = {
         name: pendingSignupVerification.name,
         firstName: pendingSignupVerification.firstName,
@@ -2756,10 +2908,26 @@
         verifiedAt: new Date().toISOString()
       };
 
+      try {
+        if (window.SekiflexStore && typeof window.SekiflexStore.registerCustomer === 'function') {
+          await window.SekiflexStore.registerCustomer({
+            name: verifiedCustomer.name,
+            email: verifiedCustomer.email,
+            phone: verifiedCustomer.phone,
+            password: verifiedCustomer.password
+          });
+        }
+      } catch {}
+
       saveVerifiedAccount(verifiedCustomer);
       currentCustomer = verifiedCustomer;
       localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
       pendingSignupVerification = null;
+
+      if (verifyBtn) {
+        verifyBtn.disabled = false;
+        verifyBtn.textContent = 'Verify & Go to Checkout →';
+      }
 
       applySignedInCustomerState(currentCustomer);
       const goCheckout = returnToCheckoutAfterAuth;
@@ -2770,26 +2938,29 @@
 
     async function resendSignupCode() {
       if (!pendingSignupVerification) {
+        switchAuthView('signup');
         return showAuthMessage('Enter your registration details first to receive a code.', true);
       }
       const newCode = String(Math.floor(100000 + Math.random() * 900000));
       pendingSignupVerification.code = newCode;
-      pendingSignupVerification.expiresAt = Date.now() + 10 * 60 * 1000;
+      pendingSignupVerification.expiresAt = Date.now() + 15 * 60 * 1000;
 
       showAuthMessage('Resending verification code...', false);
       try {
         await dispatchVerificationEmail({
           email: pendingSignupVerification.email,
           name: pendingSignupVerification.name,
-          code: newCode
+          code: newCode,
+          purpose: 'signup'
         });
+        openOtpVerificationScreen(pendingSignupVerification.email);
         showAuthMessage(`New 6-digit code sent to ${pendingSignupVerification.email}.`, false);
       } catch (err) {
         showAuthMessage(err.message || 'Unable to resend code right now.', true);
       }
     }
 
-    function handleCustomerSignIn(e) {
+    async function handleCustomerSignIn(e) {
       e.preventDefault();
       const email = (document.getElementById('loginEmail')?.value || '').trim().toLowerCase();
       const enteredPass = (document.getElementById('loginPassword')?.value || '').trim();
@@ -2798,16 +2969,33 @@
         return showAuthMessage('Please enter your registered email address.', true);
       }
 
-      const existing = getVerifiedAccounts().find(
+      let existing = getVerifiedAccounts().find(
         a => String(a.email || '').trim().toLowerCase() === email && a.emailVerified
       );
 
+      if (!existing && window.SekiflexStore && typeof window.SekiflexStore.loginCustomer === 'function') {
+        try {
+          const remoteRes = await window.SekiflexStore.loginCustomer({ email, password: enteredPass });
+          if (remoteRes && remoteRes.ok && remoteRes.customer) {
+            existing = {
+              ...remoteRes.customer,
+              firstName: (remoteRes.customer.name || 'Shopper').split(/\s+/)[0],
+              password: enteredPass,
+              emailVerified: true
+            };
+            saveVerifiedAccount(existing);
+          } else if (remoteRes && remoteRes.message) {
+            return showAuthMessage(remoteRes.message, true);
+          }
+        } catch {}
+      }
+
       if (!existing) {
-        return showAuthMessage('No verified account found for this email. Please create an account and verify your email first.', true);
+        return showAuthMessage('No verified account found for this email. Please register first.', true);
       }
 
       if (existing.password && enteredPass && existing.password !== enteredPass) {
-        return showAuthMessage('Incorrect password. Please try again.', true);
+        return showAuthMessage('Incorrect password. Tap "Forgot Password?" below to reset it via email code.', true);
       }
 
       currentCustomer = existing;
@@ -2828,16 +3016,130 @@
       }
       return false;
     }
-    function handleSendResetCode(e) {
+
+    let pendingPasswordResetState = null;
+
+    async function handleSendResetCode(e) {
       e.preventDefault();
-      pendingResetEmail = document.getElementById('forgotEmail').value.trim();
-      document.getElementById('resetTargetEmail').textContent = pendingResetEmail;
-      switchAuthView('reset');
+      const email = (document.getElementById('forgotEmail')?.value || '').trim().toLowerCase();
+      if (!email || !email.includes('@')) {
+        return showAuthMessage('Please enter your registered email address.', true);
+      }
+
+      let existing = getVerifiedAccounts().find(a => String(a.email || '').trim().toLowerCase() === email);
+      if (!existing && window.SekiflexStore && typeof window.SekiflexStore.findExistingCustomer === 'function') {
+        try {
+          const check = await window.SekiflexStore.findExistingCustomer({ email, phone: '' });
+          if (check && check.exists) existing = check.customer;
+        } catch {}
+      }
+
+      if (!existing) {
+        return showAuthMessage('No account found with this email address. Please register a new account.', true);
+      }
+
+      const resetCode = String(Math.floor(100000 + Math.random() * 900000));
+      pendingResetEmail = email;
+      pendingPasswordResetState = {
+        email,
+        code: resetCode,
+        expiresAt: Date.now() + 15 * 60 * 1000
+      };
+
+      const btn = document.getElementById('sendResetBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Sending Reset Code...';
+      }
+      showAuthMessage('Sending password reset code to your email...', false);
+
+      try {
+        await dispatchVerificationEmail({
+          email,
+          name: existing.name || 'Valued Shopper',
+          code: resetCode,
+          purpose: 'reset_password'
+        });
+        document.getElementById('resetTargetEmail').textContent = email;
+        switchAuthView('reset');
+        showAuthMessage(`Reset code sent to ${email}. Enter the code and your new password below.`, false);
+      } catch (err) {
+        showAuthMessage(err.message || 'Could not send reset code right now.', true);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Send Reset Code →';
+        }
+      }
     }
 
-    function handleCompletePasswordReset(e) {
+    async function handleCompletePasswordReset(e) {
       e.preventDefault();
-      switchAuthView('signin');
+      if (!pendingPasswordResetState) {
+        switchAuthView('forgot');
+        return showAuthMessage('Please request a password reset code first.', true);
+      }
+      if (Date.now() > pendingPasswordResetState.expiresAt) {
+        pendingPasswordResetState = null;
+        switchAuthView('forgot');
+        return showAuthMessage('Your reset code expired. Please request a new code.', true);
+      }
+
+      const enteredCode = String(document.getElementById('resetOtpCode')?.value || '').replace(/\s+/g, '').trim();
+      const newPassword = String(document.getElementById('resetNewPassword')?.value || '').trim();
+
+      if (!enteredCode || enteredCode !== pendingPasswordResetState.code) {
+        return showAuthMessage('Incorrect reset code. Please check your email and try again.', true);
+      }
+      if (newPassword.length < 6) {
+        return showAuthMessage('New password must be at least 6 characters.', true);
+      }
+
+      const btn = document.getElementById('completeResetBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Updating Password...';
+      }
+
+      const email = pendingPasswordResetState.email;
+      const existing = getVerifiedAccounts().find(a => String(a.email || '').trim().toLowerCase() === email) || {
+        name: email.split('@')[0],
+        firstName: email.split('@')[0],
+        email,
+        phone: '',
+        emailVerified: true
+      };
+
+      const updatedCustomer = {
+        ...existing,
+        password: newPassword,
+        emailVerified: true,
+        updatedAt: new Date().toISOString()
+      };
+
+      saveVerifiedAccount(updatedCustomer);
+      if (window.SekiflexStore && typeof window.SekiflexStore.getCustomers === 'function') {
+        try {
+          const customers = JSON.parse(localStorage.getItem('sekiflex_customers_v1') || '[]');
+          const next = customers.map(c => String(c.email || '').toLowerCase() === email ? { ...c, updated_at: new Date().toISOString() } : c);
+          localStorage.setItem('sekiflex_customers_v1', JSON.stringify(next));
+        } catch {}
+      }
+
+      pendingPasswordResetState = null;
+      currentCustomer = updatedCustomer;
+      localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Update Password & Go to Checkout →';
+      }
+
+      applySignedInCustomerState(currentCustomer);
+      const goCheckout = returnToCheckoutAfterAuth;
+      returnToCheckoutAfterAuth = false;
+      closeAuthGate();
+      if (goCheckout) toggleCart(true, true);
     }
 
     function applySignedInCustomerState(cust) {
@@ -3276,6 +3578,7 @@
       }
 
       await loadStoreBanner();
+      syncLatestCustomerOrders();
       startBannerAutoShift();
       startFeaturedAutoScroll();
     }
