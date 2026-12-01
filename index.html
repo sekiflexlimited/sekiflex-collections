@@ -1218,7 +1218,7 @@
     </div>
   </div>
 
-  <!-- FULL-SCREEN PRODUCT DETAIL VIEW -->
+  <!-- FULL-SCREEN PRODUCT DETAIL VIEW (WITH STAR RATING & COMMENT BOX) -->
   <div id="productDetailModal" onclick="if(event.target === this) closeProductDetailModal();" class="fixed inset-0 z-[75] hidden bg-[#0d0c0a] overflow-y-auto">
     <div class="min-h-screen w-full bg-[#14110c] text-stone-100 flex flex-col justify-between pb-24">
       <div>
@@ -1231,7 +1231,7 @@
           <span id="detailModalCategory" class="hidden absolute bottom-3 left-3 bg-stone-950/90 text-amber-300 border border-amber-400/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full"></span>
         </div>
 
-        <div class="p-4 space-y-3 max-w-2xl mx-auto">
+        <div class="p-4 space-y-3.5 max-w-2xl mx-auto">
           <div class="flex items-start justify-between gap-3">
             <div>
               <h3 id="detailModalName" class="font-editorial text-lg font-bold text-white leading-snug"></h3>
@@ -1260,6 +1260,44 @@
               class="flex-1 bg-amber-500 hover:bg-amber-400 text-stone-950 py-2.5 rounded-xl text-xs font-extrabold transition shadow-xs">
               Add to Cart
             </button>
+          </div>
+
+          <!-- PER-PRODUCT STAR RATING & COMMENT BOX -->
+          <div class="border-t border-stone-800 pt-3.5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="font-editorial text-base font-bold text-amber-300">Product Ratings &amp; Reviews</h4>
+              <span class="text-xs font-extrabold text-amber-400">
+                ★ <span id="detailAvgRatingText" class="text-white">5.0</span>
+                <span id="detailReviewCountText" class="text-[11px] font-normal text-stone-400 ml-1">(0 reviews)</span>
+              </span>
+            </div>
+
+            <form onsubmit="submitProductDetailReview(event)" class="bg-stone-950 border border-amber-400/25 rounded-2xl p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-stone-200">Add Star Rating:</span>
+                <div id="detailStarSelectorRow" class="flex items-center gap-1" role="group" aria-label="Select 1 to 5 stars for this product">
+                  <button type="button" data-pstar="1" onclick="selectDetailStarRating(1)" class="pstar-btn text-xl text-amber-400 leading-none">★</button>
+                  <button type="button" data-pstar="2" onclick="selectDetailStarRating(2)" class="pstar-btn text-xl text-amber-400 leading-none">★</button>
+                  <button type="button" data-pstar="3" onclick="selectDetailStarRating(3)" class="pstar-btn text-xl text-amber-400 leading-none">★</button>
+                  <button type="button" data-pstar="4" onclick="selectDetailStarRating(4)" class="pstar-btn text-xl text-amber-400 leading-none">★</button>
+                  <button type="button" data-pstar="5" onclick="selectDetailStarRating(5)" class="pstar-btn text-xl text-amber-400 leading-none">★</button>
+                  <span id="detailSelectedStarLabel" class="ml-1 text-[11px] font-bold text-amber-300">5 / 5</span>
+                </div>
+              </div>
+
+              <input id="detailReviewAuthorInput" type="text" placeholder="Your Name (shows with your review)"
+                class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400" />
+
+              <textarea required id="detailReviewCommentInput" rows="2" placeholder="Write your comment or review for this product..."
+                class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400"></textarea>
+
+              <button type="submit"
+                class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-2 rounded-xl text-xs transition">
+                Submit Star Rating &amp; Comment
+              </button>
+            </form>
+
+            <div id="detailReviewsListContainer" class="space-y-2"></div>
           </div>
         </div>
       </div>
@@ -1453,6 +1491,7 @@
     const STORE_WHATSAPP_NUMBER = '2349069037617';
     const STORE_ADMIN_EMAIL = 'Sekiflexcollections@gmail.com';
     const CUSTOMER_ORDERS_KEY = 'sekiflex_customer_orders_v1';
+    const PRODUCT_REVIEWS_KEY = 'sekiflex_product_reviews_v1';
     const ROTATION_MINUTES = 1;
     const AKWA_IBOM_SHIPPING_FEE = 2000;
 
@@ -1478,12 +1517,14 @@
     let cart = JSON.parse(localStorage.getItem('sekiflex_cart') || '[]');
     let likedIds = JSON.parse(localStorage.getItem('sekiflex_liked_items_v1') || '[]');
     let storeReviews = JSON.parse(localStorage.getItem('sekiflex_reviews_v1') || '[]');
+    let productReviewsMap = JSON.parse(localStorage.getItem(PRODUCT_REVIEWS_KEY) || '{}');
     let customerOrdersHistory = JSON.parse(localStorage.getItem(CUSTOMER_ORDERS_KEY) || '[]');
     let wallPromoCards = JSON.parse(localStorage.getItem('sekiflex_wall_promo_cards_v1') || 'null') || [...DEFAULT_WALL_PROMO_CARDS];
     let followedVendorIds = new Set(JSON.parse(localStorage.getItem('skf_followed_vendors_v1') || '[]'));
     let activeProductDetailId = null;
     let liveBannerMediaUrls = [];
     let selectedStarRating = 5;
+    let selectedDetailStarRating = 5;
     let activeCategory = 'ALL';
     let categoryBrowseMode = false;
     let searchQuery = '';
@@ -3250,6 +3291,77 @@
       applyCatalogFilters();
     }
 
+    function selectDetailStarRating(stars) {
+      selectedDetailStarRating = Math.max(1, Math.min(5, Number(stars) || 5));
+      document.querySelectorAll('.pstar-btn').forEach(btn => {
+        const val = Number(btn.getAttribute('data-pstar'));
+        btn.className = val <= selectedDetailStarRating
+          ? 'pstar-btn text-xl text-amber-400 leading-none'
+          : 'pstar-btn text-xl text-stone-700 leading-none';
+      });
+      const label = document.getElementById('detailSelectedStarLabel');
+      if (label) label.textContent = `${selectedDetailStarRating} / 5`;
+    }
+
+    function renderProductDetailReviews(productId) {
+      const listEl = document.getElementById('detailReviewsListContainer');
+      const avgEl = document.getElementById('detailAvgRatingText');
+      const countEl = document.getElementById('detailReviewCountText');
+      if (!listEl) return;
+
+      const key = String(productId || '');
+      const list = Array.isArray(productReviewsMap[key]) ? productReviewsMap[key] : [];
+
+      if (!list.length) {
+        if (avgEl) avgEl.textContent = '5.0';
+        if (countEl) countEl.textContent = '(0 reviews)';
+        listEl.innerHTML = '<p class="text-xs text-stone-500 text-center py-2">No reviews yet for this product. Drop the first star rating and comment above.</p>';
+        return;
+      }
+
+      const sum = list.reduce((acc, r) => acc + (Number(r.rating) || 5), 0);
+      if (avgEl) avgEl.textContent = (sum / list.length).toFixed(1);
+      if (countEl) countEl.textContent = `(${list.length} review${list.length === 1 ? '' : 's'})`;
+
+      listEl.innerHTML = list.map(r => {
+        const stars = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+        const reviewerName = (r.name && String(r.name).trim()) || 'Shopper';
+        return `<div class="p-3 rounded-xl bg-stone-950 border border-stone-800 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-amber-300">${escapeReviewHtml(reviewerName)}</span>
+            <span class="text-xs text-amber-400 font-bold">${stars}</span>
+          </div>
+          <p class="text-xs text-stone-200 leading-relaxed">${escapeReviewHtml(r.comment)}</p>
+          <p class="text-[10px] text-stone-500">${escapeReviewHtml(r.date)}</p>
+        </div>`;
+      }).join('');
+    }
+
+    function submitProductDetailReview(e) {
+      e.preventDefault();
+      if (!activeProductDetailId) return;
+      const nameInput = document.getElementById('detailReviewAuthorInput');
+      const commentInput = document.getElementById('detailReviewCommentInput');
+      const comment = (commentInput?.value || '').trim();
+      if (!comment) return;
+
+      const author = (nameInput?.value || '').trim() || (currentCustomer && currentCustomer.name) || 'Shopper';
+      const key = String(activeProductDetailId);
+      const existingList = Array.isArray(productReviewsMap[key]) ? productReviewsMap[key] : [];
+      existingList.unshift({
+        name: author,
+        rating: selectedDetailStarRating,
+        comment,
+        date: new Date().toLocaleDateString()
+      });
+      productReviewsMap[key] = existingList;
+      localStorage.setItem(PRODUCT_REVIEWS_KEY, JSON.stringify(productReviewsMap));
+
+      commentInput.value = '';
+      selectDetailStarRating(5);
+      renderProductDetailReviews(key);
+    }
+
     function openReviewsModal() {
       const nameInput = document.getElementById('reviewAuthorInput');
       if (nameInput && !nameInput.value.trim() && currentCustomer && currentCustomer.name) {
@@ -3361,6 +3473,13 @@
       }
 
       refreshModalFollowButton(prod);
+
+      const reviewAuthorInput = document.getElementById('detailReviewAuthorInput');
+      if (reviewAuthorInput && !reviewAuthorInput.value.trim() && currentCustomer && currentCustomer.name) {
+        reviewAuthorInput.value = currentCustomer.name;
+      }
+      selectDetailStarRating(5);
+      renderProductDetailReviews(prod.id);
 
       const shareBtn = document.getElementById('detailShareBtn');
       if (shareBtn) {
@@ -4585,6 +4704,7 @@
       renderAccountOrderHistory();
       lastRotationSlot = Math.floor(Date.now() / (ROTATION_MINUTES * 60 * 1000));
       selectStarRating(5);
+      selectDetailStarRating(5);
       renderReviews();
       populateNigeriaStates();
       if (currentCustomer) applySignedInCustomerState(currentCustomer);
