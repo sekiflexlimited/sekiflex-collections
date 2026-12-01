@@ -63,6 +63,25 @@
       animation: trackZoomPulse 2.1s infinite ease-in-out;
     }
 
+    @keyframes skfDemoKenBurns {
+      0% { transform: scale(1) translateY(0px); }
+      50% { transform: scale(1.08) translateY(-3px); }
+      100% { transform: scale(1) translateY(0px); }
+    }
+
+    @keyframes skfDemoBarFill {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+
+    .skf-demo-ken-burns {
+      animation: skfDemoKenBurns 4.2s ease-in-out infinite;
+    }
+
+    .skf-demo-progress-bar {
+      animation: skfDemoBarFill 3.4s linear infinite;
+    }
+
     .skf-cat-promo4-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -351,6 +370,90 @@
 </head>
 <body class="sekiflex-luxury-bg text-stone-100 antialiased pb-24">
 
+  <!-- ANIMATED DEMO WELCOME REEL ON OPEN -->
+  <div id="skfDemoWelcomeModal" class="fixed inset-0 z-[90] hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-gradient-to-b from-[#1d160c] via-[#120f0a] to-[#0c0a07] border-2 border-amber-400/55 rounded-3xl overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 bg-black/45 border-b border-amber-400/20 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">
+            ✦ Welcome Demo Reel
+          </span>
+        </div>
+        <button type="button" onclick="dismissWelcomeDemo()" class="text-[11px] font-extrabold text-stone-300 hover:text-white px-2.5 py-1 rounded-full bg-stone-900 border border-stone-700">
+          Skip ✕
+        </button>
+      </div>
+
+      <div class="p-4 space-y-3.5">
+        <div class="text-center space-y-1">
+          <h2 class="font-editorial text-xl sm:text-2xl font-bold text-white leading-snug">
+            Welcome to <span class="text-amber-400 italic">Sekiflex Collections</span>
+          </h2>
+          <p class="text-xs text-amber-100/85 font-medium">
+            Your number 1 online shopping center for quality style &amp; fast dispatch.
+          </p>
+        </div>
+
+        <!-- ANIMATED DEMO STAGE -->
+        <div class="relative h-48 rounded-2xl overflow-hidden border border-amber-400/40 bg-[#18130c] flex items-center justify-between p-3.5 gap-3">
+          <div class="space-y-2 flex-1 min-w-0 z-10">
+            <span id="demoSceneTag" class="inline-block text-[9px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500 text-stone-950">
+              Scene 1 · #1 Shopping Center
+            </span>
+            <p id="demoSceneTitle" class="font-editorial text-base font-bold text-white leading-snug">
+              Curated Fashion, Footwear &amp; Essentials
+            </p>
+            <p id="demoSceneSub" class="text-[11px] text-stone-300 leading-relaxed">
+              Browse fresh pieces, add to cart in one tap, and track your order live.
+            </p>
+          </div>
+          <div id="demoSceneVisual" class="w-28 h-36 rounded-xl overflow-hidden border border-amber-400/45 bg-stone-950 shrink-0 flex items-center justify-center">
+            <span class="font-editorial text-2xl font-extrabold text-amber-400">SC</span>
+          </div>
+
+          <div class="absolute bottom-0 inset-x-0 h-1 bg-stone-800">
+            <div id="demoProgressBar" class="h-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400 skf-demo-progress-bar"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-center gap-1.5">
+          <span class="skf-demo-dot h-1.5 w-5 rounded-full bg-amber-400 transition-all"></span>
+          <span class="skf-demo-dot h-1.5 w-1.5 rounded-full bg-stone-600 transition-all"></span>
+          <span class="skf-demo-dot h-1.5 w-1.5 rounded-full bg-stone-600 transition-all"></span>
+        </div>
+
+        <button type="button" onclick="dismissWelcomeDemo()"
+          class="w-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-stone-950 font-extrabold py-3 rounded-2xl text-xs sm:text-sm transition shadow-lg">
+          Start Shopping Now →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXIT CONFIRMATION MODAL WHEN TRYING TO LEAVE SEKIFLEX COLLECTIONS -->
+  <div id="skfExitConfirmModal" class="fixed inset-0 z-[95] hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-[#14110c] border-2 border-amber-400/50 rounded-3xl p-5 text-center space-y-3.5 shadow-2xl">
+      <div class="w-11 h-11 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 flex items-center justify-center mx-auto text-lg font-extrabold">
+        !
+      </div>
+      <h3 class="font-editorial text-lg font-bold text-white">Leaving Sekiflex Collections?</h3>
+      <p class="text-xs text-stone-300 leading-relaxed">
+        Are you sure you want to leave <strong class="text-amber-300">Sekiflex Collections</strong>? Tap <strong>Yes, Leave</strong> to exit or <strong>Stay Here</strong> to keep shopping.
+      </p>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" onclick="cancelLeaveSekiflex()"
+          class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold transition">
+          Stay Here
+        </button>
+        <button type="button" onclick="confirmLeaveSekiflex()"
+          class="py-2.5 px-3 rounded-xl bg-rose-950/90 hover:bg-rose-900 border border-rose-500/50 text-rose-200 text-xs font-extrabold transition">
+          Yes, Leave
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- REGISTER / SIGN IN MODAL -->
   <div id="customerAuthGate" class="fixed inset-0 z-[80] hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-[#12141a] border border-amber-400/35 rounded-3xl max-w-md w-full overflow-hidden shadow-2xl my-auto">
@@ -466,7 +569,7 @@
           </div>
           <input required id="resetOtpCode" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]{6,8}"
             placeholder="6-digit reset code"
-            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-center font-mono text-base tracking-[0.25em] font-bold text-white focus:outline-none focus:border-amber-400" />
+            class="w-full bg-stone-950 focus:bg-stone-900 border border-amber-400/60 rounded-2xl px-4 py-2.5 text-center font-mono text-base tracking-[0.25em] font-bold text-white focus:outline-none focus:border-amber-400" />
           <input required id="resetNewPassword" type="password" minlength="6" placeholder="New Password (min. 6 characters)"
             class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400" />
           <button type="submit" id="completeResetBtn"
@@ -738,9 +841,9 @@
   <div id="splitCategoryStoreView" class="hidden">
     <header class="sticky top-0 z-40 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/35 px-3 py-2 shadow-lg">
       <div class="max-w-5xl mx-auto flex items-center gap-2">
-        <button type="button" onclick="switchBottomTab('home')"
+        <button type="button" onclick="stepBackInStore()"
           class="bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-300 text-xs font-bold px-3 py-1.5 rounded-full shrink-0">
-          ← Home
+          ← Back
         </button>
         <form onsubmit="submitSplitCategorySearch(event)" class="flex-1 flex items-center gap-1.5">
           <input id="splitCategorySearchInput" type="search" placeholder="Search Sekiflex Collections..."
@@ -811,9 +914,9 @@
     <header class="sticky top-0 z-40 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/25 px-3 py-2.5 shadow-lg">
       <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <button type="button" onclick="switchBottomTab('home')"
+          <button type="button" onclick="stepBackInStore()"
             class="bg-stone-900 hover:bg-stone-800 border border-amber-400/25 text-amber-300 text-xs font-bold px-3 py-1.5 rounded-full">
-            ← Home
+            ← Back
           </button>
           <h1 class="font-editorial text-base font-bold text-white">My Account</h1>
         </div>
@@ -983,7 +1086,7 @@
     <header class="sticky top-0 z-40 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/25 px-3 py-2.5 shadow-lg">
       <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
-          <button type="button" onclick="skfHandleKeepShopping(event)"
+          <button type="button" onclick="stepBackInStore()"
             class="bg-stone-900 hover:bg-stone-800 border border-amber-400/25 text-amber-300 text-xs font-bold px-3 py-1.5 rounded-full">
             ← Back
           </button>
@@ -1464,6 +1567,238 @@
     let lockedFeaturedOrderIds = null;
     let screenIdleTimer = null;
 
+    /* ============================================================
+       DEMO WELCOME REEL + STEP-BY-STEP BACK & EXIT CONFIRMATION
+       ============================================================ */
+    let demoSlideTimer = null;
+    let demoSlideIndex = 0;
+    let isConfirmedLeavingSekiflex = false;
+    let ignoreNextPopstate = false;
+
+    const DEMO_SCENES = [
+      {
+        tag: 'Scene 1 · #1 Shopping Center',
+        title: 'Welcome to Sekiflex Collections',
+        sub: 'Your number 1 online shopping center for luxury fashion, footwear, watches & more.',
+        icon: '♛'
+      },
+      {
+        tag: 'Scene 2 · Smart Categories',
+        title: 'Fresh Pieces & Multi-Angle Views',
+        sub: 'Tap any item to inspect details, add to cart, or search by photo.',
+        icon: '✦'
+      },
+      {
+        tag: 'Scene 3 · Fast Dispatch & Tracking',
+        title: 'Reliable Delivery & Live Order Tracking',
+        sub: 'Smooth checkout with real-time order updates and instant tracking codes.',
+        icon: '📦'
+      }
+    ];
+
+    function updateDemoScene(idx) {
+      const scene = DEMO_SCENES[idx % DEMO_SCENES.length];
+      const tagEl = document.getElementById('demoSceneTag');
+      const titleEl = document.getElementById('demoSceneTitle');
+      const subEl = document.getElementById('demoSceneSub');
+      const visEl = document.getElementById('demoSceneVisual');
+      const barEl = document.getElementById('demoProgressBar');
+      const dots = document.querySelectorAll('.skf-demo-dot');
+
+      if (tagEl) tagEl.textContent = scene.tag;
+      if (titleEl) titleEl.textContent = scene.title;
+      if (subEl) subEl.textContent = scene.sub;
+
+      if (visEl) {
+        const sampleProd = Array.isArray(allProducts) && allProducts.length
+          ? allProducts[idx % allProducts.length]
+          : null;
+        const sampleImg = sampleProd ? getOwnProductImage(sampleProd) : '';
+        if (sampleImg) {
+          visEl.innerHTML = `<img src="${sampleImg}" alt="Sekiflex demo" class="skf-demo-ken-burns w-full h-full object-cover object-top" />`;
+        } else {
+          visEl.innerHTML = `<span class="skf-demo-ken-burns font-editorial text-3xl font-extrabold text-amber-400">${scene.icon}</span>`;
+        }
+      }
+
+      if (barEl) {
+        barEl.classList.remove('skf-demo-progress-bar');
+        void barEl.offsetWidth;
+        barEl.classList.add('skf-demo-progress-bar');
+      }
+
+      dots.forEach((d, i) => {
+        d.className = i === (idx % DEMO_SCENES.length)
+          ? 'skf-demo-dot h-1.5 w-5 rounded-full bg-amber-400 transition-all'
+          : 'skf-demo-dot h-1.5 w-1.5 rounded-full bg-stone-600 transition-all';
+      });
+    }
+
+    function openWelcomeDemo() {
+      const modal = document.getElementById('skfDemoWelcomeModal');
+      if (!modal) return;
+      demoSlideIndex = 0;
+      updateDemoScene(demoSlideIndex);
+      modal.classList.remove('hidden');
+      if (demoSlideTimer) clearInterval(demoSlideTimer);
+      demoSlideTimer = setInterval(() => {
+        demoSlideIndex = (demoSlideIndex + 1) % DEMO_SCENES.length;
+        updateDemoScene(demoSlideIndex);
+      }, 3400);
+    }
+
+    function dismissWelcomeDemo() {
+      const modal = document.getElementById('skfDemoWelcomeModal');
+      if (modal) modal.classList.add('hidden');
+      if (demoSlideTimer) {
+        clearInterval(demoSlideTimer);
+        demoSlideTimer = null;
+      }
+    }
+
+    function hasAnyOpenModalOrSubView() {
+      const demoOpen = !document.getElementById('skfDemoWelcomeModal')?.classList.contains('hidden');
+      const exitOpen = !document.getElementById('skfExitConfirmModal')?.classList.contains('hidden');
+      const detailOpen = !document.getElementById('productDetailModal')?.classList.contains('hidden');
+      const authOpen = !document.getElementById('customerAuthGate')?.classList.contains('hidden');
+      const reviewsOpen = !document.getElementById('reviewsModal')?.classList.contains('hidden');
+      const settingsOpen = !document.getElementById('storeSettingsModal')?.classList.contains('hidden');
+      const infoOpen = !document.getElementById('infoModal')?.classList.contains('hidden');
+      const successOpen = !document.getElementById('successModal')?.classList.contains('hidden');
+      const aiOpen = !document.getElementById('skfAiDrawer')?.classList.contains('hidden');
+
+      const splitOpen = !document.getElementById('splitCategoryStoreView')?.classList.contains('hidden');
+      const accountOpen = !document.getElementById('accountFullPageView')?.classList.contains('hidden');
+      const cartOpen = !document.getElementById('cartFullPageView')?.classList.contains('hidden');
+      const checkoutOpen = cartOpen && !document.getElementById('checkoutForm')?.classList.contains('hidden');
+      const filteredCatOpen = !document.getElementById('storeMainWrapper')?.classList.contains('hidden') &&
+        (activeCategory !== 'ALL' || Boolean(searchQuery) || Boolean(pictureSearchScores));
+
+      return demoOpen || exitOpen || detailOpen || authOpen || reviewsOpen ||
+        settingsOpen || infoOpen || successOpen || aiOpen || splitOpen ||
+        accountOpen || cartOpen || checkoutOpen || filteredCatOpen;
+    }
+
+    function stepBackInStore() {
+      if (!document.getElementById('skfExitConfirmModal')?.classList.contains('hidden')) {
+        cancelLeaveSekiflex();
+        return true;
+      }
+      if (!document.getElementById('skfDemoWelcomeModal')?.classList.contains('hidden')) {
+        dismissWelcomeDemo();
+        return true;
+      }
+      if (!document.getElementById('productDetailModal')?.classList.contains('hidden')) {
+        closeProductDetailModal();
+        return true;
+      }
+      if (!document.getElementById('customerAuthGate')?.classList.contains('hidden')) {
+        closeAuthGate();
+        return true;
+      }
+      if (!document.getElementById('reviewsModal')?.classList.contains('hidden')) {
+        closeReviewsModal();
+        return true;
+      }
+      if (!document.getElementById('storeSettingsModal')?.classList.contains('hidden')) {
+        closeStoreSettingsModal();
+        return true;
+      }
+      if (!document.getElementById('infoModal')?.classList.contains('hidden')) {
+        document.getElementById('infoModal').classList.add('hidden');
+        return true;
+      }
+      if (!document.getElementById('successModal')?.classList.contains('hidden')) {
+        closeSuccessModalToStore();
+        return true;
+      }
+      if (!document.getElementById('skfAiDrawer')?.classList.contains('hidden')) {
+        document.getElementById('skfAiDrawer').classList.add('hidden');
+        return true;
+      }
+      if (!document.getElementById('cartFullPageView')?.classList.contains('hidden') &&
+          !document.getElementById('checkoutForm')?.classList.contains('hidden')) {
+        backToCartReviewOnly();
+        return true;
+      }
+      if (!document.getElementById('cartFullPageView')?.classList.contains('hidden') ||
+          !document.getElementById('accountFullPageView')?.classList.contains('hidden') ||
+          !document.getElementById('splitCategoryStoreView')?.classList.contains('hidden')) {
+        showOnlyMainView('storeMainWrapper');
+        setActiveBottomTab('home');
+        return true;
+      }
+      if (pictureSearchScores) {
+        clearPictureSearch();
+        return true;
+      }
+      if (searchQuery) {
+        clearSearch();
+        return true;
+      }
+      if (activeCategory !== 'ALL') {
+        filterCategory('ALL');
+        return true;
+      }
+      return false;
+    }
+
+    function openExitConfirmModal() {
+      const modal = document.getElementById('skfExitConfirmModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function cancelLeaveSekiflex() {
+      const modal = document.getElementById('skfExitConfirmModal');
+      if (modal) modal.classList.add('hidden');
+      try {
+        ignoreNextPopstate = true;
+        history.pushState({ skfGuard: Date.now() }, '', window.location.href);
+      } catch {}
+    }
+
+    function confirmLeaveSekiflex() {
+      isConfirmedLeavingSekiflex = true;
+      const modal = document.getElementById('skfExitConfirmModal');
+      if (modal) modal.classList.add('hidden');
+      try {
+        history.go(-2);
+      } catch {
+        window.location.href = 'about:blank';
+      }
+    }
+
+    function initBackAndExitGuard() {
+      try {
+        history.replaceState({ skfRoot: true }, '', window.location.href);
+        history.pushState({ skfGuard: true }, '', window.location.href);
+      } catch {}
+
+      window.addEventListener('popstate', () => {
+        if (ignoreNextPopstate) {
+          ignoreNextPopstate = false;
+          return;
+        }
+        if (isConfirmedLeavingSekiflex) return;
+
+        const steppedBack = stepBackInStore();
+        try {
+          ignoreNextPopstate = true;
+          history.pushState({ skfGuard: Date.now() }, '', window.location.href);
+        } catch {}
+
+        if (!steppedBack && !hasAnyOpenModalOrSubView()) {
+          openExitConfirmModal();
+        }
+      });
+
+      window.addEventListener('beforeunload', (e) => {
+        if (isConfirmedLeavingSekiflex) return;
+        e.preventDefault();
+        e.returnValue = 'Are you sure you want to leave Sekiflex Collections?';
+        return e.returnValue;
+      });
+    }
     const SEKIFLEX_INFO_PAGES = {
       about: {
         title: 'About Sekiflex Collections',
@@ -1700,6 +2035,7 @@
       box.scrollTop = box.scrollHeight;
       input.value = '';
     };
+
     function refreshModalFollowButton(prod) {
       const btn = document.getElementById('skfDirectFollowBtn');
       if (!btn) return;
@@ -2416,7 +2752,7 @@
     }
 
     function closeAllDrawers() {
-      ['storeSettingsModal', 'productDetailModal', 'reviewsModal', 'infoModal', 'customerAuthGate', 'skfAiDrawer']
+      ['storeSettingsModal', 'productDetailModal', 'reviewsModal', 'infoModal', 'customerAuthGate', 'skfAiDrawer', 'skfExitConfirmModal']
         .forEach(id => document.getElementById(id)?.classList.add('hidden'));
     }
 
@@ -3443,7 +3779,11 @@
     }
 
     function renderCategoryButtons(cats) {
-      allCategories = cats || [];
+      const filteredCats = (cats || []).filter(c => {
+        const label = String(c?.name || c?.id || '').trim().toLowerCase();
+        return label !== 'fashion & apparel' && label !== 'fashion and apparel';
+      });
+      allCategories = filteredCats;
       renderCategoryViewTopAndMedallions();
       const bar = document.getElementById('categoryBar');
       if (!bar) return;
@@ -3560,6 +3900,8 @@
     }
 
     async function init() {
+      initBackAndExitGuard();
+      openWelcomeDemo();
       bindScrollPauseWatcher();
       trackShopVisitor();
       bindCategoryDelegationOnce();
