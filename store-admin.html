@@ -29,7 +29,7 @@
           Sekiflex Collections
         </span>
         <h1 class="font-editorial text-xl font-bold text-white">Dispatch Admin</h1>
-        <p class="text-xs text-stone-400">Enter admin password to view orders and send status emails.</p>
+        <p class="text-xs text-stone-400">Enter admin password to manage orders and send status emails.</p>
       </div>
       <p id="adminLockError" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/70 border border-rose-500/40 rounded-xl p-2.5 text-center"></p>
       <input id="adminPassInput" type="password" required placeholder="Admin Password"
@@ -45,54 +45,63 @@
   </div>
 
   <!-- MAIN DISPATCH DASHBOARD -->
-  <div id="dispatchDashboard" class="hidden max-w-4xl mx-auto px-3 pt-4 space-y-4">
-    <header class="bg-[#16120c] border border-amber-400/30 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+  <div id="dispatchDashboard" class="hidden max-w-4xl mx-auto px-3 pt-4 space-y-3.5">
+    <header class="bg-[#16120c] border border-amber-400/30 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 shadow-lg">
       <div>
-        <h1 class="font-editorial text-lg sm:text-xl font-bold text-amber-300">Sekiflex Dispatch Admin</h1>
-        <p class="text-xs text-stone-400">Live orders, status updates &amp; automated Resend email alerts</p>
+        <h1 class="font-editorial text-lg font-bold text-amber-300">Sekiflex Dispatch Admin</h1>
+        <p class="text-[11px] text-stone-400">Search, toggle order list, and tap an order to update</p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button type="button" onclick="toggleOrdersSection()" id="toggleOrdersBtn"
+          class="bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-300 text-xs font-extrabold px-3 py-2 rounded-xl transition">
+          Hide Orders
+        </button>
         <button type="button" onclick="loadDispatchOrders(true)"
-          class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
-          ↻ Refresh Orders
+          class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3 py-2 rounded-xl transition">
+          ↻ Refresh
         </button>
         <a href="track.html"
           class="bg-stone-900 hover:bg-stone-800 border border-amber-400/30 text-amber-300 text-xs font-bold px-3 py-2 rounded-xl">
-          Track Page
-        </a>
-        <a href="index.html"
-          class="bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-200 text-xs font-bold px-3 py-2 rounded-xl">
-          Store
+          Track
         </a>
       </div>
     </header>
 
-    <!-- STATS & FILTER -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-      <div class="bg-[#16120c] border border-amber-400/25 rounded-2xl p-3">
-        <p class="text-[10px] font-bold uppercase text-stone-400">Total Orders</p>
-        <p id="statTotalOrders" class="text-lg font-extrabold text-amber-300 mt-0.5">0</p>
+    <!-- COMPACT STATS ROW -->
+    <div class="grid grid-cols-4 gap-2">
+      <div class="bg-[#16120c] border border-amber-400/25 rounded-xl p-2.5 text-center">
+        <p class="text-[9px] font-bold uppercase text-stone-400">All</p>
+        <p id="statTotalOrders" class="text-base font-extrabold text-amber-300">0</p>
       </div>
-      <div class="bg-[#16120c] border border-amber-400/25 rounded-2xl p-3">
-        <p class="text-[10px] font-bold uppercase text-stone-400">Processing</p>
-        <p id="statProcessingOrders" class="text-lg font-extrabold text-amber-400 mt-0.5">0</p>
+      <div class="bg-[#16120c] border border-amber-400/25 rounded-xl p-2.5 text-center">
+        <p class="text-[9px] font-bold uppercase text-stone-400">Pending</p>
+        <p id="statProcessingOrders" class="text-base font-extrabold text-amber-400">0</p>
       </div>
-      <div class="bg-[#16120c] border border-amber-400/25 rounded-2xl p-3">
-        <p class="text-[10px] font-bold uppercase text-stone-400">Dispatched</p>
-        <p id="statDispatchedOrders" class="text-lg font-extrabold text-sky-400 mt-0.5">0</p>
+      <div class="bg-[#16120c] border border-amber-400/25 rounded-xl p-2.5 text-center">
+        <p class="text-[9px] font-bold uppercase text-stone-400">Active</p>
+        <p id="statDispatchedOrders" class="text-base font-extrabold text-sky-400">0</p>
       </div>
-      <div class="bg-[#16120c] border border-amber-400/25 rounded-2xl p-3">
-        <p class="text-[10px] font-bold uppercase text-stone-400">Delivered</p>
-        <p id="statDeliveredOrders" class="text-lg font-extrabold text-emerald-400 mt-0.5">0</p>
+      <div class="bg-[#16120c] border border-amber-400/25 rounded-xl p-2.5 text-center">
+        <p class="text-[9px] font-bold uppercase text-stone-400">Done</p>
+        <p id="statDeliveredOrders" class="text-base font-extrabold text-emerald-400">0</p>
       </div>
     </div>
 
-    <div class="bg-[#16120c] border border-amber-400/25 rounded-2xl p-3 flex flex-wrap items-center gap-2">
+    <!-- SEARCH & FILTER BAR -->
+    <form onsubmit="handleAdminSearchSubmit(event)" class="bg-[#16120c] border border-amber-400/25 rounded-2xl p-2.5 flex flex-wrap items-center gap-2">
       <input id="adminOrderSearch" type="search" oninput="renderDispatchOrders()"
-        placeholder="Search tracking code, customer name, phone, email, or items..."
-        class="flex-1 min-w-[200px] bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-stone-500 focus:outline-none" />
+        placeholder="Search customer name, phone number, or SC code..."
+        class="flex-1 min-w-[180px] bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white placeholder:text-stone-500 focus:outline-none" />
+      <button type="submit"
+        class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3.5 py-2 rounded-xl transition shrink-0">
+        Search
+      </button>
+      <button type="button" onclick="clearAdminSearch()"
+        class="bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-300 text-xs font-bold px-2.5 py-2 rounded-xl transition shrink-0">
+        Clear
+      </button>
       <select id="adminStatusFilter" onchange="renderDispatchOrders()"
-        class="bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+        class="bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none">
         <option value="ALL">All Statuses</option>
         <option value="Order processing">Order processing</option>
         <option value="Payment confirmed">Payment confirmed</option>
@@ -103,12 +112,15 @@
         <option value="Delayed">Delayed</option>
         <option value="Cancelled">Cancelled</option>
       </select>
-    </div>
+    </form>
 
     <p id="adminFeedbackBanner" class="hidden text-xs font-bold px-4 py-2.5 rounded-2xl border"></p>
 
-    <div id="dispatchOrdersList" class="space-y-3">
-      <p class="text-center text-xs text-stone-400 py-8">Loading orders...</p>
+    <!-- TOGGLEABLE COMPACT ORDER LIST -->
+    <div id="ordersListWrapper" class="space-y-2">
+      <div id="dispatchOrdersList" class="space-y-2">
+        <p class="text-center text-xs text-stone-400 py-8">Loading orders...</p>
+      </div>
     </div>
   </div>
 
@@ -132,6 +144,8 @@
       'Refunded'
     ];
     let allAdminOrders = [];
+    let expandedTrackingCodes = new Set();
+    let ordersSectionVisible = true;
 
     function showAdminBanner(msg, isError = false) {
       const el = document.getElementById('adminFeedbackBanner');
@@ -141,6 +155,44 @@
         ? 'text-xs font-bold px-4 py-2.5 rounded-2xl border bg-rose-950/80 border-rose-500/40 text-rose-200'
         : 'text-xs font-bold px-4 py-2.5 rounded-2xl border bg-emerald-950/80 border-emerald-500/40 text-emerald-200';
       el.classList.remove('hidden');
+    }
+
+    function toggleOrdersSection() {
+      ordersSectionVisible = !ordersSectionVisible;
+      document.getElementById('ordersListWrapper')?.classList.toggle('hidden', !ordersSectionVisible);
+      const btn = document.getElementById('toggleOrdersBtn');
+      if (btn) btn.textContent = ordersSectionVisible ? 'Hide Orders' : `Show Orders (${allAdminOrders.length})`;
+    }
+
+    function handleAdminSearchSubmit(e) {
+      e.preventDefault();
+      if (!ordersSectionVisible) toggleOrdersSection();
+      renderDispatchOrders();
+    }
+
+    function clearAdminSearch() {
+      const inp = document.getElementById('adminOrderSearch');
+      if (inp) inp.value = '';
+      renderDispatchOrders();
+    }
+
+    function toggleSingleOrderExpand(code) {
+      const key = String(code || '').toUpperCase();
+      if (!key) return;
+      if (expandedTrackingCodes.has(key)) expandedTrackingCodes.delete(key);
+      else expandedTrackingCodes.add(key);
+      renderDispatchOrders();
+    }
+
+    function getStatusPillStyle(statusText) {
+      const s = String(statusText || '').toLowerCase();
+      if (s.includes('cancel') || s.includes('delay')) {
+        return 'bg-rose-500/15 text-rose-300 border-rose-400/40';
+      }
+      if (s.includes('deliver') && !s.includes('out for')) {
+        return 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40';
+      }
+      return 'bg-amber-400/20 text-amber-300 border-amber-400/50';
     }
 
     function unlockDispatchAdmin(e) {
@@ -159,7 +211,7 @@
     }
 
     async function loadDispatchOrders(showToast = false) {
-      if (showToast) showAdminBanner('Syncing orders from GitHub & device storage...', false);
+      if (showToast) showAdminBanner('Syncing orders...', false);
       try {
         if (window.SekiflexStore && typeof window.SekiflexStore.getOrders === 'function') {
           allAdminOrders = await window.SekiflexStore.getOrders();
@@ -172,6 +224,10 @@
       }
       if (!Array.isArray(allAdminOrders)) allAdminOrders = [];
       updateAdminStats();
+      if (!ordersSectionVisible) {
+        const btn = document.getElementById('toggleOrdersBtn');
+        if (btn) btn.textContent = `Show Orders (${allAdminOrders.length})`;
+      }
       renderDispatchOrders();
       if (showToast) showAdminBanner(`Loaded ${allAdminOrders.length} order(s).`, false);
     }
@@ -203,7 +259,7 @@
       });
 
       if (!filtered.length) {
-        box.innerHTML = '<div class="bg-[#16120c] border border-amber-400/20 rounded-2xl p-8 text-center text-xs text-stone-400">No matching orders found.</div>';
+        box.innerHTML = '<div class="bg-[#16120c] border border-amber-400/20 rounded-2xl p-6 text-center text-xs text-stone-400">No matching orders found.</div>';
         return;
       }
 
@@ -212,7 +268,9 @@
         const totalAmt = Number(ord.total_amount || 0) || (Number(ord.order_amount || 0) + Number(ord.delivery_amount || 0));
         const currentStatus = ord.status || 'Order processing';
         const currentPay = ord.payment_status || 'Awaiting payment';
+        const isOpen = expandedTrackingCodes.has(code.toUpperCase());
         const safeCodeAttr = code.replace(/"/g, '&quot;');
+        const safeCodeJs = safeCodeAttr.replace(/'/g, "\\'");
 
         const statusOptions = STATUS_CHOICES.map(s =>
           `<option value="${s}" ${currentStatus === s ? 'selected' : ''}>${s}</option>`
@@ -223,57 +281,68 @@
         ).join('') + (!PAYMENT_CHOICES.includes(currentPay) ? `<option value="${currentPay}" selected>${currentPay}</option>` : '');
 
         return `
-          <div class="bg-[#16120c] border border-amber-400/30 rounded-2xl p-4 space-y-3 shadow-md" data-tracking="${safeCodeAttr}">
-            <div class="flex flex-wrap items-start justify-between gap-2 border-b border-stone-800 pb-2.5">
-              <div>
-                <span class="font-mono text-sm font-extrabold text-amber-300">${code}</span>
-                <span class="ml-2 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/30">${currentStatus}</span>
-                <p class="text-xs font-bold text-white mt-1">${ord.customer_name || 'Customer'} • <span class="text-stone-300 font-normal">${ord.customer_phone || ''}</span></p>
-                <p class="text-[11px] text-amber-200/85">${ord.customer_email || 'No customer email'}</p>
+          <div class="bg-[#16120c] border border-amber-400/30 rounded-2xl overflow-hidden shadow-md">
+            <button type="button" onclick="toggleSingleOrderExpand('${safeCodeJs}')"
+              class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-amber-500/5 transition">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-mono text-xs font-extrabold text-amber-300">${code}</span>
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${getStatusPillStyle(currentStatus)}">${currentStatus}</span>
+                </div>
+                <p class="text-xs font-bold text-white truncate mt-0.5">
+                  ${ord.customer_name || 'Customer'} ${ord.customer_phone ? `• ${ord.customer_phone}` : ''}
+                </p>
               </div>
-              <div class="text-right">
-                <p class="text-sm font-extrabold text-amber-400">₦${totalAmt.toLocaleString()}</p>
-                <p class="text-[10px] text-stone-400">${ord.payment_method || ''} • ${currentPay}</p>
-                <p class="text-[10px] text-stone-500">${ord.created_at ? new Date(ord.created_at).toLocaleString() : ''}</p>
+              <div class="text-right shrink-0 flex items-center gap-2">
+                <div>
+                  <p class="text-xs font-extrabold text-amber-400">₦${totalAmt.toLocaleString()}</p>
+                  <p class="text-[10px] text-amber-300/80 font-semibold">${isOpen ? 'Tap to close' : 'Tap to open'}</p>
+                </div>
               </div>
-            </div>
+            </button>
 
-            <div class="text-xs space-y-1 text-stone-200">
-              <p><strong class="text-amber-300">Items:</strong> ${ord.package_description || '—'}</p>
-              <p><strong class="text-amber-300">Destination:</strong> ${ord.destination || '—'}</p>
-              ${ord.sender_ref ? `<p><strong class="text-amber-300">Payment Ref:</strong> ${ord.sender_ref}</p>` : ''}
-            </div>
+            ${isOpen ? `
+              <div class="px-3.5 pb-3.5 pt-2 border-t border-stone-800/90 space-y-3">
+                <div class="text-xs space-y-1 text-stone-200 bg-stone-950/70 rounded-xl p-2.5 border border-stone-800/80">
+                  <p><strong class="text-amber-300">Customer:</strong> ${ord.customer_name || 'Customer'} (${ord.customer_phone || 'No phone'})</p>
+                  <p><strong class="text-amber-300">Email:</strong> ${ord.customer_email || 'No customer email'}</p>
+                  <p><strong class="text-amber-300">Items:</strong> ${ord.package_description || '—'}</p>
+                  <p><strong class="text-amber-300">Destination:</strong> ${ord.destination || '—'}</p>
+                  <p><strong class="text-amber-300">Payment:</strong> ${ord.payment_method || ''} • ${currentPay} ${ord.sender_ref ? `(${ord.sender_ref})` : ''}</p>
+                </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-              <div>
-                <label class="block text-[10px] font-bold text-stone-400 mb-1">Order Status</label>
-                <select id="st_${idx}" class="w-full bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-xl px-2.5 py-2 text-xs text-white">
-                  ${statusOptions}
-                </select>
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold text-stone-400 mb-1">Payment Status</label>
-                <select id="pay_${idx}" class="w-full bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-xl px-2.5 py-2 text-xs text-white">
-                  ${payOptions}
-                </select>
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold text-stone-400 mb-1">Dispatch Note (optional)</label>
-                <input id="note_${idx}" type="text" value="${String(ord.custom_note || '').replace(/"/g, '&quot;')}" placeholder="Rider info or note..."
-                  class="w-full bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-xl px-2.5 py-2 text-xs text-white" />
-              </div>
-            </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div>
+                    <label class="block text-[10px] font-bold text-stone-400 mb-1">Order Status</label>
+                    <select id="st_${idx}" class="w-full bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-xl px-2.5 py-2 text-xs text-white">
+                      ${statusOptions}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-stone-400 mb-1">Payment Status</label>
+                    <select id="pay_${idx}" class="w-full bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-xl px-2.5 py-2 text-xs text-white">
+                      ${payOptions}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-stone-400 mb-1">Dispatch Note</label>
+                    <input id="note_${idx}" type="text" value="${String(ord.custom_note || '').replace(/"/g, '&quot;')}" placeholder="Optional note..."
+                      class="w-full bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-xl px-2.5 py-2 text-xs text-white" />
+                  </div>
+                </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <a href="track.html?tracking=${encodeURIComponent(code)}" target="_blank"
-                class="text-xs font-bold text-amber-300 hover:underline">
-                Open Customer Tracker →
-              </a>
-              <button type="button" onclick="saveAdminOrderUpdate('${safeCodeAttr.replace(/'/g, "\\'")}', ${idx}, this)"
-                class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-4 py-2 rounded-xl transition shadow">
-                Save &amp; Send Email Update
-              </button>
-            </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <a href="track.html?tracking=${encodeURIComponent(code)}" target="_blank"
+                    class="text-xs font-bold text-amber-300 hover:underline">
+                    Live Tracker →
+                  </a>
+                  <button type="button" onclick="saveAdminOrderUpdate('${safeCodeJs}', ${idx}, this)"
+                    class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-4 py-2 rounded-xl transition shadow">
+                    Save &amp; Send Email
+                  </button>
+                </div>
+              </div>
+            ` : ''}
           </div>
         `;
       }).join('');
@@ -286,7 +355,7 @@
 
       if (btnEl) {
         btnEl.disabled = true;
-        btnEl.textContent = 'Saving & Sending Email...';
+        btnEl.textContent = 'Saving...';
       }
 
       try {
@@ -302,13 +371,13 @@
         );
         updateAdminStats();
         renderDispatchOrders();
-        showAdminBanner(`Updated ${trackingCode} to "${nextStatus}" and triggered email notifications.`, false);
+        showAdminBanner(`Updated ${trackingCode} to "${nextStatus}" and sent email notifications.`, false);
       } catch (err) {
         showAdminBanner(`Error updating ${trackingCode}: ${err.message || err}`, true);
       } finally {
         if (btnEl) {
           btnEl.disabled = false;
-          btnEl.textContent = 'Save & Send Email Update';
+          btnEl.textContent = 'Save & Send Email';
         }
       }
     }
