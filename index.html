@@ -1158,7 +1158,6 @@
         <button type="submit" id="submitBtn" class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-3 rounded-xl text-xs transition shadow-2xs">
           Pay Now with Paystack →
         </button>
->
       </form>
     </div>
   </div>
@@ -2655,11 +2654,11 @@
       } else if (ql.includes('how are you') || ql.includes('how r u') || ql.includes('how far')) {
         replyHtml = 'I am doing great, thank you! What item or info can I help you with today?';
       } else if (ql.includes('deliver') || ql.includes('ship') || ql.includes('uyo') || ql.includes('akwa ibom') || ql.includes('track')) {
-        replyHtml = 'We dispatch from Urua Ekpa, Uyo, Akwa Ibom State: Akwa Ibom courier delivery is ₦2,000 (Pay on Delivery available in Akwa Ibom), other states vary by zone, and Uyo Store Pickup is free. Use Track Order at the top to check any SC code.';
+        replyHtml = 'We dispatch from Urua Ekpa, Uyo, Akwa Ibom State: Akwa Ibom courier delivery is ₦2,000, other states vary by zone, and Uyo Store Pickup is free. Use Track Order at the top to check any SC code.';
       } else if (ql.includes('vendor') || ql.includes('marketplace') || ql.includes('sell')) {
         replyHtml = 'Tap <strong>Account</strong> at the bottom and select <strong>Open Marketplace Hub</strong> to open <a href="vendor.html" class="underline text-amber-300 font-bold">vendor.html</a>.';
-      } else if (ql.includes('pay') || ql.includes('bank') || ql.includes('account') || ql.includes('stanbic') || ql.includes('opay')) {
-        replyHtml = 'At checkout, transfer to <strong>Stanbic IBTC 0084620625</strong> or <strong>OPay 9163755234</strong> (Sekiflex Collections), or choose Pay on Delivery for Akwa Ibom courier deliveries.';
+      } else if (ql.includes('pay') || ql.includes('card') || ql.includes('transfer') || ql.includes('ussd') || ql.includes('paystack')) {
+        replyHtml = 'At checkout, tap <strong>Pay Now with Paystack →</strong> to pay instantly by Card, Bank Transfer, or USSD with automatic payment confirmation.';
       } else if (ql.includes('refund') || ql.includes('return') || ql.includes('policy') || ql.includes('privacy') || ql.includes('terms')) {
         replyHtml = 'Open <strong>Account → Company &amp; Policies</strong> to read our full About, Privacy, Refund/Returns/Payment, and Terms &amp; Conditions.';
       } else {
@@ -4402,68 +4401,20 @@
     }
 
     function syncPaymentOptionUi() {
-      const btnTransfer = document.getElementById('btnPayTransfer');
-      const btnPod = document.getElementById('btnPayOnDelivery');
-      const bankBox = document.getElementById('bankTransferFields');
-      const podBox = document.getElementById('podInfoFields');
-      const hintEl = document.getElementById('podAvailabilityHint');
-      const confirmLabel = document.getElementById('paymentConfirmLabel');
       const submitBtn = document.getElementById('submitBtn');
-      const paidBankEl = document.getElementById('paidBankSelect');
-      const senderRefEl = document.getElementById('senderRefInput');
-
-      const podEligible = isAkwaIbomCourierSelected();
-      if (!podEligible && paymentOption === 'pod') paymentOption = 'transfer';
-      if (btnPod) {
-        btnPod.disabled = !podEligible;
-        btnPod.classList.toggle('opacity-45', !podEligible);
-        btnPod.classList.toggle('cursor-not-allowed', !podEligible);
-      }
-      if (hintEl) {
-        if (podEligible) {
-          hintEl.className = 'text-[10px] font-semibold text-emerald-400';
-          hintEl.innerHTML = '✓ Pay on Delivery is available for <strong>Akwa Ibom</strong> courier deliveries (shipping included in total).';
-        } else {
-          hintEl.className = 'text-[10px] font-semibold text-rose-400';
-          hintEl.innerHTML = 'Pay on Delivery is available for <strong>Akwa Ibom</strong> courier deliveries only (shipping included in total).';
-        }
-      }
-      const isPod = podEligible && paymentOption === 'pod';
-      if (btnTransfer && btnPod) {
-        if (isPod) {
-          btnPod.className = 'py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition';
-          btnTransfer.className = 'py-2 px-2 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition';
-        } else {
-          btnTransfer.className = 'py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition';
-          btnPod.className = `py-2 px-2 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition ${!podEligible ? 'opacity-45 cursor-not-allowed' : ''}`;
-        }
-      }
-      if (bankBox) bankBox.classList.toggle('hidden', isPod);
-      if (podBox) podBox.classList.toggle('hidden', !isPod);
-      if (paidBankEl) paidBankEl.required = !isPod;
-      if (senderRefEl) senderRefEl.required = !isPod;
-      if (confirmLabel) {
-        confirmLabel.innerHTML = isPod
-          ? 'I agree to pay the full order total upon delivery in Akwa Ibom and accept the <button type="button" onclick="event.preventDefault(); openInfoModal(\'privacy\');" class="underline font-semibold text-amber-400">Privacy Policy</button> &amp; <button type="button" onclick="event.preventDefault(); openInfoModal(\'terms\');" class="underline font-semibold text-amber-400">Terms</button>.'
-          : 'I have completed the bank transfer and accept the <button type="button" onclick="event.preventDefault(); openInfoModal(\'privacy\');" class="underline font-semibold text-amber-400">Privacy Policy</button> &amp; <button type="button" onclick="event.preventDefault(); openInfoModal(\'terms\');" class="underline font-semibold text-amber-400">Terms</button>.';
-      }
       if (submitBtn && !submitBtn.disabled) {
-        submitBtn.textContent = isPod ? 'Confirm Pay on Delivery Order' : 'I Have Paid — Confirm Order';
+        submitBtn.textContent = 'Pay Now with Paystack →';
       }
     }
 
     function setPaymentOption(opt) {
-      if (opt === 'pod' && !isAkwaIbomCourierSelected()) {
-        alert('Payment on Delivery is available for Akwa Ibom State courier deliveries only.');
-        return;
-      }
-      paymentOption = opt === 'pod' ? 'pod' : 'transfer';
+      paymentOption = 'transfer';
       syncPaymentOptionUi();
     }
 
     function setFulfillmentMode(mode) {
       fulfillmentMode = mode;
-      if (mode !== 'delivery') paymentOption = 'transfer';
+      paymentOption = 'transfer';
       const btnDel = document.getElementById('btnDeliveryMode');
       const btnPick = document.getElementById('btnPickupMode');
       const delFields = document.getElementById('deliveryFields');
@@ -5038,34 +4989,42 @@
       if (!cart.length) return alert('Add at least one item to your cart first.');
       if (!ensureVerifiedCustomerForCheckout()) return;
 
+      const termsEl = document.getElementById('checkoutTermsCheck');
+      if (termsEl && !termsEl.checked) {
+        return alert('Please accept the Terms & Conditions and store policies to continue.');
+      }
+
       let country = 'Nigeria';
+      let state = '';
+      let city = '';
+      let address = '';
       let destination = 'Store Pickup — Sekiflex HQ, Urua Ekpa, Uyo, Akwa Ibom State';
+
       if (fulfillmentMode === 'delivery') {
         country = document.getElementById('custCountry').value.trim();
-        const state = getSelectedState();
+        state = getSelectedState();
         if (country === 'Nigeria' && !state) return alert('Please select your delivery state first.');
-        const city = document.getElementById('custCity').value.trim();
-        const address = document.getElementById('custAddress').value.trim();
+        city = document.getElementById('custCity').value.trim();
+        address = document.getElementById('custAddress').value.trim();
+        if (!city || !address) return alert('Please enter your city and full street delivery address.');
         destination = `${address}, ${city}, ${state}, ${country}`;
       }
 
-      const isPod = paymentOption === 'pod' && isAkwaIbomCourierSelected();
-      let paidBank = '';
-      let senderRef = '';
-      if (!isPod) {
-        paidBank = document.getElementById('paidBankSelect').value.trim();
-        senderRef = document.getElementById('senderRefInput').value.trim();
-        if (!paidBank || !senderRef) return alert('Please select the Sekiflex bank account you transferred to and enter the sender name/reference.');
+      if (typeof PaystackPop === 'undefined') {
+        return alert('Payment gateway failed to load. Please refresh the page and try again.');
       }
 
       const submitBtn = document.getElementById('submitBtn');
+      const originalBtnText = submitBtn ? submitBtn.textContent : 'Pay Now with Paystack →';
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Submitting Order...';
+        submitBtn.textContent = 'Opening Paystack...';
       }
 
       const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
       const total = sub + currentShippingFee;
+      const amountInKobo = Math.round(total * 100);
+      const paystackRef = 'SKF-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7).toUpperCase();
       const tracking = 'SC-2026-' + Math.random().toString(36).substring(2, 8).toUpperCase();
       const summary = cart.map(i => `${i.qty}x ${i.name}`).join('; ');
       const productLinksEntries = cart.map(i => ({ id: i.id, name: i.name, url: getProductShareUrl(i.id) }));
@@ -5073,30 +5032,82 @@
       const custName = document.getElementById('custName').value.trim() || currentCustomer?.name || 'Customer';
       const custEmail = document.getElementById('custEmail').value.trim() || currentCustomer?.email || '';
       const custPhone = document.getElementById('custPhone').value.trim() || currentCustomer?.phone || '';
-      const orderStatus = 'Order processing';
-      const payStatus = isPod ? 'Pay on delivery (pending)' : 'Awaiting payment';
+      const custNotes = (document.getElementById('custNotes')?.value || '').trim();
 
-      const orderRecord = {
-        id: 'ord_' + Date.now(),
-        tracking_number: tracking,
-        customer_name: custName,
-        customer_phone: custPhone,
-        customer_email: custEmail,
-        package_description: summary,
-        destination,
-        product_links: productLinksEntries,
-        order_amount: sub,
-        delivery_amount: currentShippingFee,
-        total_amount: total,
-        status: orderStatus,
-        payment_status: payStatus,
-        payment_method: isPod ? 'Payment on Delivery' : paidBank,
-        sender_ref: senderRef,
-        courier_name: fulfillmentMode === 'pickup' ? 'Uyo HQ Pickup' : 'Sekiflex Dispatch',
-        estimate_delivery: currentEstDays || '1-3 business days',
-        created_at: new Date().toISOString()
-      };
+      const handler = PaystackPop.setup({
+        key: PAYSTACK_PUBLIC_KEY,
+        email: custEmail,
+        amount: amountInKobo,
+        currency: 'NGN',
+        ref: paystackRef,
+        metadata: {
+          custom_fields: [
+            { display_name: 'Customer Name', variable_name: 'customer_name', value: custName },
+            { display_name: 'Phone Number', variable_name: 'phone_number', value: custPhone },
+            { display_name: 'Tracking Code', variable_name: 'tracking_number', value: tracking },
+            { display_name: 'Fulfillment', variable_name: 'fulfillment_mode', value: fulfillmentMode },
+            { display_name: 'Destination', variable_name: 'destination', value: destination }
+          ]
+        },
+        onClose: function () {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalBtnText;
+          }
+        },
+        callback: function (response) {
+          (async function () {
+            if (submitBtn) {
+              submitBtn.textContent = 'Verifying Payment...';
+            }
 
+            try {
+              const verifyResp = await fetch(VERIFY_PAYSTACK_ENDPOINT, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  reference: response.reference,
+                  expectedAmountNgn: total
+                })
+              });
+
+              const verifyData = await verifyResp.json().catch(() => ({}));
+              if (!verifyResp.ok || !verifyData?.ok) {
+                throw new Error(verifyData?.message || 'Payment could not be verified.');
+              }
+
+              const verifiedRef = verifyData.reference || response.reference || paystackRef;
+              const paymentChannel = 'Paystack (' + (verifyData.channel || 'Online') + ')';
+              const orderStatus = 'Paid & Confirmed';
+              const payStatus = 'Paid';
+
+              const orderRecord = {
+                id: 'ord_' + Date.now(),
+                tracking_number: tracking,
+                customer_name: custName,
+                customer_phone: custPhone,
+                customer_email: custEmail,
+                delivery_address: address,
+                city: city,
+                state: fulfillmentMode === 'pickup' ? 'Pickup (Uyo)' : state,
+                country: country,
+                fulfillment_mode: fulfillmentMode,
+                notes: custNotes,
+                package_description: summary,
+                destination,
+                product_links: productLinksEntries,
+                order_amount: sub,
+                delivery_amount: currentShippingFee,
+                total_amount: total,
+                status: orderStatus,
+                payment_status: payStatus,
+                payment_method: paymentChannel,
+                payment_reference: verifiedRef,
+                sender_ref: verifiedRef,
+                courier_name: fulfillmentMode === 'pickup' ? 'Uyo HQ Pickup' : 'Sekiflex Dispatch',
+                estimate_delivery: currentEstDays || '1-3 business days',
+                created_at: new Date().toISOString()
+              };
       customerOrdersHistory = JSON.parse(localStorage.getItem(CUSTOMER_ORDERS_KEY) || '[]');
       if (!customerOrdersHistory.some(o => o.tracking_number === tracking)) {
         customerOrdersHistory.unshift(orderRecord);
@@ -5122,6 +5133,7 @@
               totalAmount: total,
               status: orderStatus,
               paymentStatus: payStatus,
+              paymentReference: orderRecord.payment_reference,
               destination
             })
           });
@@ -5139,7 +5151,7 @@
       }
 
       const waOrderText = encodeURIComponent(
-        `Hello Sekiflex Collections! I have placed an order.\nTracking Code: ${tracking}\nStatus: ${orderStatus} (${payStatus})\nName: ${custName}\nPhone: ${custPhone}\nItems: ${summary}\nProduct Links:\n${productLinksText}\nMethod: ${fulfillmentMode === 'pickup' ? 'Walk-In Store Pickup (Urua Ekpa, Uyo)' : destination}\nTotal Amount (incl. shipping): ₦${total.toLocaleString()}\nPayment Option: ${isPod ? 'Payment on Delivery (Akwa Ibom)' : paidBank}\n` + (isPod ? '' : `Sender/Ref: ${senderRef}`)
+        `Hello Sekiflex Collections! I have placed and paid for an order.\nTracking Code: ${tracking}\nStatus: ${orderStatus} (${payStatus})\nName: ${custName}\nPhone: ${custPhone}\nItems: ${summary}\nProduct Links:\n${productLinksText}\nMethod: ${fulfillmentMode === 'pickup' ? 'Walk-In Store Pickup (Urua Ekpa, Uyo)' : destination}\nTotal Amount (incl. shipping): ₦${total.toLocaleString()}\nPayment Method: ${orderRecord.payment_method}\nPaystack Ref: ${orderRecord.payment_reference}`
       );
       document.getElementById('orderWhatsappConfirmBtn').href = `https://wa.me/${STORE_WHATSAPP_NUMBER}?text=${waOrderText}`;
 
@@ -5169,7 +5181,7 @@
       document.getElementById('trackNowLink').href = `track.html?tracking=${tracking}`;
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'I Have Paid — Confirm Order';
+        submitBtn.textContent = 'Pay Now with Paystack →';
       }
       openSuccessModalWithHistory();
     }
