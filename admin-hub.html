@@ -4,15 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f59e0b" />
-  <title>Sekiflex Hub | Private Admin Access</title>
+  <title>Sekiflex Collections | Staff Login &amp; Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
-      background-color: #0d0c0a;
-      background-image: radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.22) 0%, rgba(20, 16, 11, 0.96) 50%, #080706 100%);
+      background-color: #0b0a08;
+      background-image: radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.18) 0%, rgba(16, 13, 9, 0.96) 52%, #070605 100%);
       font-family: 'Plus Jakarta Sans', sans-serif;
     }
     .font-editorial { font-family: 'Playfair Display', serif; }
@@ -21,7 +21,7 @@
       0%, 100% {
         opacity: 1;
         transform: scale(1);
-        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.8);
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.85);
       }
       50% {
         opacity: 0.35;
@@ -36,137 +36,157 @@
       height: 8px;
       border-radius: 9999px;
       background-color: #10b981;
-      animation: liveBlinkPulse 1.25s infinite ease-in-out;
+      animation: liveBlinkPulse 1.2s infinite ease-in-out;
     }
   </style>
 </head>
-<body class="text-stone-100 min-h-screen flex flex-col justify-between p-4">
+<body class="text-stone-100 min-h-screen flex flex-col justify-between">
 
-  <main class="my-auto max-w-md w-full mx-auto space-y-4">
-    <div class="bg-[#15120d] border border-amber-400/40 rounded-3xl p-5 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <button type="button" onclick="handleHubBack()"
-          class="text-xs font-bold text-stone-300 hover:text-amber-300 bg-stone-900/90 border border-stone-700/80 px-3 py-1 rounded-full transition">
-          ← Back
-        </button>
-        <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
-          Private Admin Access
+  <!-- TOP HEADER BAR -->
+  <header class="sticky top-0 z-30 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/35 px-4 py-3">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
+      <button type="button" onclick="handleHubBack()" class="flex items-center gap-3 text-left">
+        <span class="w-9 h-9 rounded-lg border border-amber-400/60 bg-[#17130d] text-amber-300 font-editorial text-lg font-bold flex items-center justify-center">
+          S
         </span>
-      </div>
+        <span class="leading-tight">
+          <span class="block text-xs font-extrabold tracking-[0.14em] uppercase text-white">SEKIFLEX</span>
+          <span class="block text-[9px] font-semibold tracking-[0.18em] uppercase text-stone-400">COLLECTIONS</span>
+        </span>
+      </button>
 
-      <div class="text-center space-y-0.5">
-        <h1 class="font-editorial text-2xl font-bold text-white">SEKIFLEX HUB</h1>
-        <p class="text-xs text-stone-400">One sign-in unlocks Store Dashboard &amp; Dispatch Admin.</p>
-      </div>
-
-      <!-- SIGN-IN FORM (EMAIL STAYS BLANK UNTIL TYPED) -->
-      <form id="hubLoginForm" autocomplete="off" onsubmit="unlockSekiflexHub(event)" class="space-y-3">
-        <p id="hubAuthError" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/75 border border-rose-500/40 rounded-xl p-2.5 text-center"></p>
-
-        <input id="hubEmailInput" name="sekiflex_hub_email" type="email" autocomplete="off" value="" required
-          placeholder="Admin Email Address"
-          class="w-full bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-stone-500 focus:outline-none" />
-
-        <input id="hubPassInput" name="sekiflex_hub_pass" type="password" autocomplete="new-password" required
-          placeholder="Admin Password"
-          class="w-full bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-stone-500 focus:outline-none" />
-
-        <button type="submit"
-          class="w-full bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 font-extrabold py-3.5 rounded-2xl text-sm transition shadow-lg">
-          Sign In to Admin Hub →
-        </button>
-      </form>
-
-      <!-- UNLOCKED HUB: BLINKING LIVE VISITOR DETECTOR + COMPACT WORKSPACE CARDS -->
-      <div id="hubUnlockedPanel" class="hidden space-y-3.5">
-        <div class="flex items-center justify-between text-[11px] px-1">
-          <span class="inline-flex items-center gap-1.5 font-extrabold text-emerald-300">
-            <span class="live-blink-dot"></span>
-            <span>Live Detector Active</span>
-          </span>
-          <div class="flex items-center gap-3">
-            <button type="button" onclick="refreshVisitorStats(true)" class="font-bold text-amber-300 hover:underline">
-              ↻ Refresh
-            </button>
-            <button type="button" onclick="lockSekiflexHub()" class="font-bold text-stone-400 hover:text-rose-300">
-              Lock
-            </button>
-          </div>
-        </div>
-
-        <!-- LIVE VISITORS: TODAY, TOTAL, CURRENTLY -->
-        <div class="bg-[#0f0c08] border border-amber-400/30 rounded-2xl p-3 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-              <span class="live-blink-dot"></span>
-              <span>Shop Visitors Live</span>
-            </span>
-            <span id="visitorSyncNote" class="text-[10px] text-stone-400">Live</span>
-          </div>
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="bg-[#18130c] border border-amber-400/20 rounded-xl py-2 px-1.5">
-              <p class="text-[10px] font-bold text-stone-400">Today</p>
-              <p id="statVisitorsToday" class="text-base font-extrabold text-amber-300 mt-0.5">0</p>
-            </div>
-            <div class="bg-[#18130c] border border-amber-400/20 rounded-xl py-2 px-1.5">
-              <p class="text-[10px] font-bold text-stone-400">Total</p>
-              <p id="statVisitorsTotal" class="text-base font-extrabold text-white mt-0.5">0</p>
-            </div>
-            <div class="bg-[#18130c] border border-emerald-400/30 rounded-xl py-2 px-1.5">
-              <p class="inline-flex items-center justify-center gap-1 text-[10px] font-bold text-emerald-300">
-                <span class="live-blink-dot"></span>
-                <span>Currently</span>
-              </p>
-              <p id="statVisitorsCurrently" class="text-base font-extrabold text-emerald-400 mt-0.5">0</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- COMPACT SIDE-BY-SIDE CARDS: CARGO DISPATCH & STORE -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <a href="store-admin.html"
-            class="rounded-2xl bg-gradient-to-br from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 p-3 shadow-md transition flex flex-col justify-between min-h-[92px]">
-            <div class="flex items-center justify-between">
-              <span class="text-lg leading-none" aria-hidden="true">📦</span>
-              <span class="text-[10px] font-black uppercase tracking-wide bg-stone-950/15 px-2 py-0.5 rounded-full">Cargo</span>
-            </div>
-            <div class="mt-2">
-              <p class="text-xs font-extrabold leading-tight">Dispatch Admin</p>
-              <p class="text-[10px] font-semibold text-stone-900/80 truncate">Orders &amp; transit →</p>
-            </div>
-          </a>
-
-          <a href="admin.html"
-            class="rounded-2xl bg-[#1b160f] hover:bg-[#241d14] border border-amber-400/40 text-white p-3 transition flex flex-col justify-between min-h-[92px]">
-            <div class="flex items-center justify-between">
-              <span class="text-lg leading-none" aria-hidden="true">🛍️</span>
-              <span class="text-[10px] font-extrabold uppercase tracking-wide text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 rounded-full">Store</span>
-            </div>
-            <div class="mt-2">
-              <p class="text-xs font-extrabold text-amber-200 leading-tight">Store Dashboard</p>
-              <p class="text-[10px] text-stone-400 truncate">Items &amp; promos →</p>
-            </div>
-          </a>
-        </div>
-      </div>
-
-      <div class="pt-2 flex items-center justify-between text-xs border-t border-stone-800/80">
-        <a href="index.html" class="font-bold text-stone-300 hover:text-amber-300 transition">
-          ← Storefront
-        </a>
-        <a href="track.html" class="inline-flex items-center gap-1 font-bold text-amber-400 hover:text-amber-300 transition">
-          <span class="live-blink-dot"></span>
-          <span>Order Tracker →</span>
-        </a>
-      </div>
+      <a href="index.html" class="text-xs font-semibold text-stone-300 hover:text-amber-300 transition">
+        Visit website ↗
+      </a>
     </div>
+  </header>
+
+  <main class="my-auto max-w-lg w-full mx-auto px-4 py-6 space-y-4">
+    <!-- LOGIN VIEW (MATCHING LUXURY STAFF SIGN-IN CARD) -->
+    <section id="hubLoginSection" class="space-y-4">
+      <div class="space-y-1">
+        <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-amber-400">
+          SEKIFLEX LIMITED · ADMIN ACCESS ONLY
+        </p>
+        <h1 class="font-editorial text-4xl font-bold text-white tracking-tight">
+          Staff login<span class="text-amber-400">.</span>
+        </h1>
+        <p class="text-xs text-stone-400">Restricted to authorized administrator only.</p>
+      </div>
+
+      <form id="hubLoginForm" autocomplete="off" onsubmit="unlockSekiflexHub(event)"
+        class="bg-[#12100c] border border-amber-400/35 rounded-3xl p-5 space-y-4 shadow-2xl">
+        <h2 class="font-editorial text-2xl font-bold text-amber-200">Secure sign in</h2>
+
+        <p id="hubAuthError" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/75 border border-rose-500/40 rounded-2xl p-3 text-center"></p>
+
+        <div class="bg-[#17140f] border border-amber-400/25 rounded-2xl p-4 space-y-3.5">
+          <div class="space-y-1.5">
+            <label for="hubEmailInput" class="block text-xs font-semibold text-stone-200">
+              Email address
+            </label>
+            <input id="hubEmailInput" name="sekiflex_hub_email" type="email" autocomplete="off" value="" required
+              placeholder=""
+              class="w-full bg-[#1d1912] border border-amber-400/65 focus:border-amber-300 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="hubPassInput" class="block text-xs font-semibold text-stone-200">
+              Password
+            </label>
+            <input id="hubPassInput" name="sekiflex_hub_pass" type="password" autocomplete="new-password" required
+              placeholder=""
+              class="w-full bg-[#1d1912] border border-stone-700/80 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+          </div>
+
+          <button type="submit"
+            class="w-full mt-1 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-stone-950 font-extrabold py-3 rounded-xl text-sm transition shadow-md">
+            Sign in →
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- UNLOCKED HUB VIEW -->
+    <section id="hubUnlockedSection" class="hidden bg-[#12100c] border border-amber-400/35 rounded-3xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-2 text-xs font-extrabold text-emerald-300">
+          <span class="live-blink-dot"></span>
+          <span>Admin Session Active</span>
+        </span>
+        <div class="flex items-center gap-3 text-xs">
+          <button type="button" onclick="refreshVisitorStats(true)" class="font-bold text-amber-300 hover:underline">
+            ↻ Refresh
+          </button>
+          <button type="button" onclick="lockSekiflexHub()" class="font-bold text-stone-400 hover:text-rose-300">
+            Lock
+          </button>
+        </div>
+      </div>
+
+      <!-- LIVE SHOP VISITORS: TODAY, TOTAL, CURRENTLY -->
+      <div class="bg-[#0c0a07] border border-amber-400/30 rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+            <span class="live-blink-dot"></span>
+            <span>Live Shop Visitors</span>
+          </span>
+          <span id="visitorSyncNote" class="text-[10px] text-stone-400">Live</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-[#16120c] border border-amber-400/20 rounded-xl py-2.5 px-2">
+            <p class="text-[10px] font-bold text-stone-400">Today</p>
+            <p id="statVisitorsToday" class="text-base font-extrabold text-amber-300 mt-0.5">0</p>
+          </div>
+          <div class="bg-[#16120c] border border-amber-400/20 rounded-xl py-2.5 px-2">
+            <p class="text-[10px] font-bold text-stone-400">Total</p>
+            <p id="statVisitorsTotal" class="text-base font-extrabold text-white mt-0.5">0</p>
+          </div>
+          <div class="bg-[#16120c] border border-emerald-400/30 rounded-xl py-2.5 px-2">
+            <p class="inline-flex items-center justify-center gap-1 text-[10px] font-bold text-emerald-300">
+              <span class="live-blink-dot"></span>
+              <span>Currently</span>
+            </p>
+            <p id="statVisitorsCurrently" class="text-base font-extrabold text-emerald-400 mt-0.5">0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPACT SIDE-BY-SIDE CARDS: CARGO DISPATCH & STORE -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <a href="store-admin.html"
+          class="rounded-2xl bg-gradient-to-br from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 p-3.5 transition flex flex-col justify-between min-h-[96px]">
+          <div class="flex items-center justify-between">
+            <span class="text-lg leading-none" aria-hidden="true">📦</span>
+            <span class="text-[10px] font-black uppercase tracking-wide bg-stone-950/15 px-2 py-0.5 rounded-full">Cargo</span>
+          </div>
+          <div class="mt-2">
+            <p class="text-xs font-extrabold">Dispatch Admin</p>
+            <p class="text-[10px] font-semibold text-stone-900/80 truncate">Orders &amp; transit →</p>
+          </div>
+        </a>
+
+        <a href="admin.html"
+          class="rounded-2xl bg-[#19150e] hover:bg-[#221c13] border border-amber-400/40 text-white p-3.5 transition flex flex-col justify-between min-h-[96px]">
+          <div class="flex items-center justify-between">
+            <span class="text-lg leading-none" aria-hidden="true">🛍️</span>
+            <span class="text-[10px] font-extrabold uppercase tracking-wide text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 rounded-full">Store</span>
+          </div>
+          <div class="mt-2">
+            <p class="text-xs font-extrabold text-amber-200">Store Dashboard</p>
+            <p class="text-[10px] text-stone-400 truncate">Items &amp; promos →</p>
+          </div>
+        </a>
+      </div>
+    </section>
   </main>
 
-  <footer class="pt-4 pb-2 text-center text-xs text-stone-500">
+  <footer class="pt-4 pb-4 text-center text-xs text-stone-500">
     Powered by <span class="text-amber-400/80 font-semibold">SEKIFLEX LIMITED</span>
   </footer>
 
   <script>
+    const HUB_ADMIN_EMAIL = 'sekiflexcollections@gmail.com';
     const HUB_ADMIN_PASS = '1465884925Ab!';
     const SHARED_UNLOCK_KEY = 'sekiflex_admin_session_v1';
     const GH_PROXY_URL = 'https://sekiflex-collections.vercel.app/api/github';
@@ -175,8 +195,8 @@
     let visitorPollTimer = null;
 
     function handleHubBack() {
-      const panel = document.getElementById('hubUnlockedPanel');
-      if (panel && !panel.classList.contains('hidden')) {
+      const unlocked = document.getElementById('hubUnlockedSection');
+      if (unlocked && !unlocked.classList.contains('hidden')) {
         window.location.href = 'index.html';
         return;
       }
@@ -274,8 +294,8 @@
     }
 
     function syncUnlockedState(showPanel) {
-      document.getElementById('hubLoginForm')?.classList.toggle('hidden', showPanel);
-      document.getElementById('hubUnlockedPanel')?.classList.toggle('hidden', !showPanel);
+      document.getElementById('hubLoginSection')?.classList.toggle('hidden', showPanel);
+      document.getElementById('hubUnlockedSection')?.classList.toggle('hidden', !showPanel);
       if (showPanel) {
         refreshVisitorStats(false);
         if (!visitorPollTimer) {
@@ -289,13 +309,16 @@
 
     function unlockSekiflexHub(e) {
       e.preventDefault();
-      const pass = (document.getElementById('hubPassInput')?.value || '').trim();
+      const enteredEmail = (document.getElementById('hubEmailInput')?.value || '').trim().toLowerCase();
+      const enteredPass = (document.getElementById('hubPassInput')?.value || '').trim();
       const errEl = document.getElementById('hubAuthError');
-      if (pass !== HUB_ADMIN_PASS) {
-        errEl.textContent = 'Incorrect admin password. Please try again.';
+
+      if (enteredEmail !== HUB_ADMIN_EMAIL.toLowerCase() || enteredPass !== HUB_ADMIN_PASS) {
+        errEl.textContent = 'Invalid admin email or password.';
         errEl.classList.remove('hidden');
         return;
       }
+
       errEl.classList.add('hidden');
       sessionStorage.setItem('sekiflex_hub_unlocked', '1');
       sessionStorage.setItem('sekiflex_dispatch_unlocked', '1');
