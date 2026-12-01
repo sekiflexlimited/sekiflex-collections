@@ -55,11 +55,11 @@
 
   <main class="max-w-5xl mx-auto px-4 pt-4 space-y-5">
 
-    <!-- ADD / EDIT PRODUCT FORM -->
+    <!-- ADD / EDIT PRODUCT FORM (AUTO-DETECTS & CREATES CATEGORY WITH ZERO DUPLICATES) -->
     <section class="bg-[#12100c] border border-amber-400/35 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
       <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-800 pb-3">
         <div>
-          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">CATALOG MANAGER</p>
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">CATALOG MANAGER • AUTO-CATEGORY</p>
           <h2 id="formHeading" class="font-editorial text-lg font-bold text-white">Add New Product (Multiple Photos at Once)</h2>
         </div>
         <button type="button" onclick="resetProductForm()"
@@ -68,23 +68,21 @@
         </button>
       </div>
 
+      <div class="bg-amber-500/10 border border-amber-400/30 rounded-xl px-3.5 py-2.5 text-xs text-amber-200 flex items-center justify-between gap-2 flex-wrap">
+        <span>✦ Categories are detected automatically from the product name &amp; description and created without duplicates.</span>
+        <span id="detectedCategoryPreview" class="font-mono text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500 text-stone-950">
+          Auto Category: Ready on upload
+        </span>
+      </div>
+
       <form id="productEditorForm" onsubmit="handleSaveProduct(event)" class="space-y-4">
         <input type="hidden" id="editProductId" value="" />
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="prodName" class="block text-xs font-bold text-amber-300 mb-1">Product Name</label>
-            <input id="prodName" type="text" required placeholder="e.g. Striped Sleeveless Bodycon Dress"
-              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-stone-500 focus:outline-none" />
-          </div>
-
-          <div>
-            <label for="prodCategory" class="block text-xs font-bold text-amber-300 mb-1">Category</label>
-            <select id="prodCategory"
-              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none">
-              <option value="">General Collection</option>
-            </select>
-          </div>
+        <div>
+          <label for="prodName" class="block text-xs font-bold text-amber-300 mb-1">Product Name</label>
+          <input id="prodName" type="text" required oninput="updateLiveAutoCategoryHint()"
+            placeholder="e.g. Striped Sleeveless Bodycon Dress with Matching Tote Bag"
+            class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-stone-500 focus:outline-none" />
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -109,7 +107,8 @@
 
         <div>
           <label for="prodDesc" class="block text-xs font-bold text-amber-300 mb-1">Description</label>
-          <textarea id="prodDesc" rows="2" placeholder="Fabric, fit, sizes, styling details..."
+          <textarea id="prodDesc" rows="2" oninput="updateLiveAutoCategoryHint()"
+            placeholder="Fabric, fit, sizes, styling details..."
             class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-stone-500 focus:outline-none"></textarea>
         </div>
 
@@ -168,9 +167,24 @@
     const GH_PROXY_URL = 'https://sekiflex-collections.vercel.app/api/github';
     const STORE_ADMIN_PASS = '1465884925Ab!';
     const PRODUCTS_FILE = 'data/products.json';
+    const CONFIG_FILE = 'data/store-config.json';
     const PRODUCTS_CACHE_KEY = 'sekiflex_products_cache';
+    const CATS_CACHE_KEY = 'sekiflex_cats_cache';
+
+    const CATEGORY_RULES = [
+      { name: 'Dresses', keywords: ['dress', 'gown', 'bodycon', 'maxi', 'midi', 'mini dress', 'jumpsuit', 'romper'] },
+      { name: 'Tops, Knits & Sets', keywords: ['top', 'blouse', 'shirt', 'tee', 't-shirt', 'knit', 'sweater', 'cardigan', 'hoodie', 'crop', 'set', 'co-ord', 'coord', 'two piece', '2 piece', 'tank', 'camisole'] },
+      { name: 'Denim & Trousers', keywords: ['jean', 'jeans', 'denim', 'trouser', 'trousers', 'pant', 'pants', 'jogger', 'skirt', 'short', 'shorts', 'legging'] },
+      { name: "Men's Wear", keywords: ["men's", 'mens', 'male', 'gentleman', 'kaftan', 'agbada', 'senator', 'polo', 'boxer'] },
+      { name: 'Bags & Handbags', keywords: ['bag', 'bags', 'handbag', 'tote', 'purse', 'clutch', 'backpack', 'crossbody', 'shoulder bag', 'wallet', 'pouch'] },
+      { name: 'Footwear & Shoes', keywords: ['shoe', 'shoes', 'heel', 'heels', 'sandal', 'sandals', 'sneaker', 'sneakers', 'slide', 'slides', 'slipper', 'slippers', 'boot', 'boots', 'loafer', 'mule', 'mules'] },
+      { name: 'Jewelry & Watches', keywords: ['watch', 'watches', 'necklace', 'necklaces', 'earring', 'earrings', 'bracelet', 'bracelets', 'ring', 'rings', 'jewelry', 'jewellery', 'chain', 'bangle', 'anklet'] },
+      { name: 'Skincare & Beauty', keywords: ['lip gloss', 'lip oil', 'lipstick', 'lip liner', 'eyeliner', 'mascara', 'mask', 'facial mask', 'eye mask', 'lip mask', 'serum', 'cream', 'lotion', 'skincare', 'cosmetic', 'cosmetics', 'makeup', 'compact', 'foundation', 'perfume', 'body mist', 'cleanser', 'toner'] },
+      { name: 'Accessories & Shades', keywords: ['sunglass', 'sunglasses', 'shades', 'glasses', 'cap', 'hat', 'bonnet', 'scarf', 'belt', 'sock', 'socks'] }
+    ];
 
     let storeProducts = [];
+    let storeCategories = [];
     let currentProductImages = [];
 
     function encodeUtf8Base64(str) {
@@ -194,6 +208,44 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function normalizeCategoryKey(label) {
+      return String(label || '')
+        .toLowerCase()
+        .replace(/&/g, 'and')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+        .replace(/\s+/g, '_');
+    }
+
+    function detectCategoryNameFromProduct(name, description) {
+      const text = `${String(name || '')} ${String(description || '')}`.toLowerCase();
+      if (!text.trim()) return 'Featured Collection';
+
+      for (const rule of CATEGORY_RULES) {
+        const hit = rule.keywords.some(kw => {
+          const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const re = new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i');
+          return re.test(text);
+        });
+        if (hit) return rule.name;
+      }
+
+      return 'Featured Collection';
+    }
+
+    function updateLiveAutoCategoryHint() {
+      const badge = document.getElementById('detectedCategoryPreview');
+      if (!badge) return;
+      const name = document.getElementById('prodName')?.value || '';
+      const desc = document.getElementById('prodDesc')?.value || '';
+      if (!name.trim() && !desc.trim()) {
+        badge.textContent = 'Auto Category: Ready on upload';
+        return;
+      }
+      const detected = detectCategoryNameFromProduct(name, desc);
+      badge.textContent = `Auto Category: ${detected}`;
     }
 
     function compressImageFileToDataUrl(file, maxDim = 960, quality = 0.82) {
@@ -293,23 +345,110 @@
       `).join('');
     }
 
-    async function loadCategoriesDropdown() {
-      const select = document.getElementById('prodCategory');
-      if (!select) return;
-      let cats = [];
-      try {
-        if (window.SekiflexStore && typeof window.SekiflexStore.getConfig === 'function') {
-          const cfg = await window.SekiflexStore.getConfig();
-          if (Array.isArray(cfg?.categories)) cats = cfg.categories;
-        }
-      } catch {}
-      if (!cats.length) {
+    async function readGithubFile(filePath, fallbackValue) {
+      const res = await fetch(GH_PROXY_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          adminPass: STORE_ADMIN_PASS,
+          path: `contents/${filePath}?ref=main&t=${Date.now()}`,
+          method: 'GET',
+          body: null
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      let parsed = fallbackValue;
+      if (data && data.content) {
         try {
-          cats = JSON.parse(localStorage.getItem('sekiflex_cats_cache') || '[]');
+          parsed = JSON.parse(decodeUtf8Base64(data.content));
         } catch {}
       }
-      select.innerHTML = '<option value="">General Collection</option>' +
-        (Array.isArray(cats) ? cats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('') : '');
+      return { data: parsed, sha: data?.sha || null };
+    }
+
+    async function writeGithubFile(filePath, contentObj, sha, commitMessage) {
+      const putBody = {
+        message: commitMessage,
+        content: encodeUtf8Base64(JSON.stringify(contentObj, null, 2)),
+        branch: 'main'
+      };
+      if (sha) putBody.sha = sha;
+      const res = await fetch(GH_PROXY_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          adminPass: STORE_ADMIN_PASS,
+          path: `contents/${filePath}`,
+          method: 'PUT',
+          body: putBody
+        })
+      });
+      return res.json().catch(() => ({}));
+    }
+
+    async function ensureUniqueCategoryCreated(detectedName) {
+      const cleanName = String(detectedName || 'Featured Collection').trim();
+      const targetKey = normalizeCategoryKey(cleanName);
+
+      let cats = Array.isArray(storeCategories) ? [...storeCategories] : [];
+      if (!cats.length) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(CATS_CACHE_KEY) || '[]');
+          if (Array.isArray(cached)) cats = cached;
+        } catch {}
+      }
+
+      // Deduplicate existing list first
+      const seenKeys = new Set();
+      const deduped = [];
+      for (const c of cats) {
+        const k = normalizeCategoryKey(c?.name || c?.id);
+        if (!k || seenKeys.has(k)) continue;
+        seenKeys.add(k);
+        deduped.push({
+          id: c.id || k,
+          name: String(c.name || cleanName).trim()
+        });
+      }
+
+      const existingMatch = deduped.find(c =>
+        normalizeCategoryKey(c.name) === targetKey || normalizeCategoryKey(c.id) === targetKey
+      );
+
+      if (existingMatch) {
+        storeCategories = deduped;
+        localStorage.setItem(CATS_CACHE_KEY, JSON.stringify(storeCategories));
+        return existingMatch;
+      }
+
+      const newCat = {
+        id: targetKey || ('cat_' + Date.now()),
+        name: cleanName
+      };
+      const nextCats = [...deduped, newCat];
+      storeCategories = nextCats;
+      localStorage.setItem(CATS_CACHE_KEY, JSON.stringify(nextCats));
+
+      try {
+        const { data: cfgData, sha: cfgSha } = await readGithubFile(CONFIG_FILE, {});
+        const cfgObj = (cfgData && typeof cfgData === 'object' && !Array.isArray(cfgData)) ? cfgData : {};
+        const remoteCats = Array.isArray(cfgObj.categories) ? cfgObj.categories : [];
+        const remoteKeys = new Set(remoteCats.map(rc => normalizeCategoryKey(rc?.name || rc?.id)));
+        const mergedRemoteCats = [...remoteCats];
+        if (!remoteKeys.has(targetKey)) {
+          mergedRemoteCats.push(newCat);
+        }
+        await writeGithubFile(
+          CONFIG_FILE,
+          { ...cfgObj, categories: mergedRemoteCats },
+          cfgSha,
+          `Auto-create category ${cleanName}`
+        );
+      } catch (err) {
+        console.warn('Category config sync note:', err);
+      }
+
+      return newCat;
     }
 
     async function loadStoreProducts(showSpinner = false) {
@@ -317,6 +456,16 @@
       if (showSpinner && listEl) {
         listEl.innerHTML = '<p class="col-span-full text-center text-xs text-stone-400 py-6">Syncing catalog...</p>';
       }
+
+      try {
+        if (window.SekiflexStore && typeof window.SekiflexStore.getConfig === 'function') {
+          const cfg = await window.SekiflexStore.getConfig();
+          if (Array.isArray(cfg?.categories)) {
+            storeCategories = cfg.categories;
+            localStorage.setItem(CATS_CACHE_KEY, JSON.stringify(storeCategories));
+          }
+        }
+      } catch {}
 
       let items = [];
       try {
@@ -345,6 +494,14 @@
       renderStoreProductsList();
     }
 
+    function getCategoryLabelById(catId) {
+      if (!catId) return 'Auto Category';
+      const found = storeCategories.find(c =>
+        String(c.id) === String(catId) || normalizeCategoryKey(c.name) === normalizeCategoryKey(catId)
+      );
+      return found?.name || String(catId).replace(/_/g, ' ');
+    }
+
     function renderStoreProductsList() {
       const listEl = document.getElementById('storeProductsList');
       const countEl = document.getElementById('catalogTotalCount');
@@ -362,6 +519,7 @@
           : (p.image_url ? [p.image_url] : []);
         const cover = imgs[0] || '';
         const safeId = String(p.id || idx).replace(/'/g, "\\'");
+        const catLabel = getCategoryLabelById(p.category_id);
 
         return `
           <div class="bg-[#18140e] border border-amber-400/25 rounded-2xl p-3 flex flex-col justify-between gap-3">
@@ -377,7 +535,10 @@
                   ${imgs.length} photo${imgs.length === 1 ? '' : 's'}
                 </span>
               </div>
-              <p class="text-xs font-extrabold text-amber-400">₦${Number(p.base_price || 0).toLocaleString()}</p>
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-extrabold text-amber-400">₦${Number(p.base_price || 0).toLocaleString()}</p>
+                <span class="text-[10px] font-bold text-emerald-300 truncate">${escapeHtml(catLabel)}</span>
+              </div>
             </div>
             <button type="button" onclick="editStoreProduct('${safeId}')"
               class="w-full bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-300 text-xs font-extrabold py-2 rounded-xl transition">
@@ -395,7 +556,6 @@
       document.getElementById('editProductId').value = prod.id;
       document.getElementById('formHeading').textContent = `Edit Product: ${prod.name}`;
       document.getElementById('prodName').value = prod.name || '';
-      document.getElementById('prodCategory').value = prod.category_id || '';
       document.getElementById('prodPrice').value = prod.base_price ?? '';
       document.getElementById('prodSalePrice').value = prod.discount_price ?? '';
       document.getElementById('prodStock').value = prod.stock_quantity ?? 10;
@@ -405,6 +565,7 @@
         ? [...prod.images.filter(Boolean)]
         : (prod.image_url ? [prod.image_url] : []);
       renderSelectedPhotosPreview();
+      updateLiveAutoCategoryHint();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -414,40 +575,9 @@
       document.getElementById('productEditorForm').reset();
       currentProductImages = [];
       renderSelectedPhotosPreview();
+      updateLiveAutoCategoryHint();
       const statusEl = document.getElementById('productFormStatus');
       if (statusEl) statusEl.textContent = '';
-    }
-
-    async function persistProductsToGithub(nextProducts, commitMessage) {
-      const getRes = await fetch(GH_PROXY_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          adminPass: STORE_ADMIN_PASS,
-          path: `contents/${PRODUCTS_FILE}?ref=main&t=${Date.now()}`,
-          method: 'GET',
-          body: null
-        })
-      });
-      const getData = await getRes.json().catch(() => ({}));
-      const putBody = {
-        message: commitMessage,
-        content: encodeUtf8Base64(JSON.stringify(nextProducts, null, 2)),
-        branch: 'main'
-      };
-      if (getData && getData.sha) putBody.sha = getData.sha;
-
-      const putRes = await fetch(GH_PROXY_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          adminPass: STORE_ADMIN_PASS,
-          path: `contents/${PRODUCTS_FILE}`,
-          method: 'PUT',
-          body: putBody
-        })
-      });
-      return putRes.json().catch(() => ({}));
     }
 
     async function handleSaveProduct(e) {
@@ -457,7 +587,6 @@
 
       const editId = document.getElementById('editProductId').value.trim();
       const name = document.getElementById('prodName').value.trim();
-      const categoryId = document.getElementById('prodCategory').value || null;
       const basePrice = Number(document.getElementById('prodPrice').value || 0);
       const rawSale = document.getElementById('prodSalePrice').value.trim();
       const discountPrice = rawSale ? Number(rawSale) : null;
@@ -471,14 +600,18 @@
 
       if (btn) {
         btn.disabled = true;
-        btn.textContent = 'Saving...';
+        btn.textContent = 'Detecting & Saving...';
       }
-      if (statusEl) statusEl.textContent = 'Saving product and photo gallery...';
+      if (statusEl) statusEl.textContent = 'Detecting category and saving product...';
+
+      const detectedCatName = detectCategoryNameFromProduct(name, description);
+      const categoryObj = await ensureUniqueCategoryCreated(detectedCatName);
 
       const productRecord = {
         id: editId || ('prod_' + Date.now()),
         name,
-        category_id: categoryId,
+        category_id: categoryObj.id,
+        category_name: categoryObj.name,
         base_price: basePrice,
         discount_price: discountPrice,
         stock_quantity: stockQty,
@@ -498,8 +631,16 @@
       renderStoreProductsList();
 
       try {
-        await persistProductsToGithub(nextList, `${exists ? 'Update' : 'Add'} product ${name} (${currentProductImages.length} photos)`);
-        if (statusEl) statusEl.textContent = `Saved "${name}" with ${currentProductImages.length} photo(s).`;
+        const { sha } = await readGithubFile(PRODUCTS_FILE, []);
+        await writeGithubFile(
+          PRODUCTS_FILE,
+          nextList,
+          sha,
+          `${exists ? 'Update' : 'Add'} product ${name} [${categoryObj.name}] (${currentProductImages.length} photos)`
+        );
+        if (statusEl) {
+          statusEl.textContent = `Saved "${name}" under "${categoryObj.name}" with ${currentProductImages.length} photo(s).`;
+        }
         resetProductForm();
       } catch (err) {
         if (statusEl) statusEl.textContent = 'Saved locally; GitHub sync note: ' + (err.message || err);
@@ -512,7 +653,7 @@
     }
 
     renderSelectedPhotosPreview();
-    loadCategoriesDropdown();
+    updateLiveAutoCategoryHint();
     loadStoreProducts(false);
   </script>
 </body>
