@@ -4,7 +4,10 @@
   const STORE_ADMIN_PASS = '1465884925Ab!';
   const STORE_ADMIN_EMAIL = 'Sekiflexcollections@gmail.com';
   const ORDERS_FILE = 'data/orders.json';
+  const CUSTOMERS_FILE = 'data/customers.json';
   const LOCAL_ORDERS_KEY = 'sekiflex_customer_orders_v1';
+  const LOCAL_CUSTOMERS_KEY = 'sekiflex_customers_v1';
+  const LOCAL_OTP_KEY = 'sekiflex_pending_otps_v1';
 
   function encodeUtf8Base64(str) {
     const bytes = new TextEncoder().encode(str);
@@ -19,6 +22,31 @@
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new TextDecoder().decode(bytes);
+  }
+
+  function normalizeEmail(email) {
+    return String(email || '').trim().toLowerCase();
+  }
+
+  function normalizePhone(phone) {
+    const digits = String(phone || '').replace(/\D+/g, '');
+    if (digits.startsWith('234') && digits.length >= 13) {
+      return '0' + digits.slice(3);
+    }
+    if (digits.length === 10 && !digits.startsWith('0')) {
+      return '0' + digits;
+    }
+    return digits;
+  }
+
+  function simpleHash(str) {
+    let h = 2166136261;
+    const s = String(str || '');
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'h_' + (h >>> 0).toString(16);
   }
 
   function getLocalOrders() {
@@ -36,32 +64,61 @@
     } catch {}
   }
 
-  async function readGithubOrdersFile() {
+  function getLocalCustomers() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(LOCAL_CUSTOMERS_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveLocalCustomers(list) {
+    try {
+      localStorage.setItem(LOCAL_CUSTOMERS_KEY, JSON.stringify(list));
+    } catch {}
+  }
+
+  function getPendingOtps() {
+    try {
+      return JSON.parse(localStorage.getItem(LOCAL_OTP_KEY) || '{}') || {};
+    } catch {
+      return {};
+    }
+  }
+
+  function savePendingOtps(map) {
+    try {
+      localStorage.setItem(LOCAL_OTP_KEY, JSON.stringify(map));
+    } catch {}
+  }
+
+  async function readGithubJsonFile(filePath) {
     const res = await fetch(GH_PROXY_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         adminPass: STORE_ADMIN_PASS,
-        path: `contents/${ORDERS_FILE}?ref=main&t=${Date.now()}`,
+        path: `contents/${filePath}?ref=main&t=${Date.now()}`,
         method: 'GET',
         body: null
       })
     });
     const data = await res.json().catch(() => ({}));
-    let orders = [];
+    let items = [];
     if (data && data.content) {
       try {
         const parsed = JSON.parse(decodeUtf8Base64(data.content));
-        if (Array.isArray(parsed)) orders = parsed;
+        if (Array.isArray(parsed)) items = parsed;
       } catch {}
     }
-    return { orders, sha: data?.sha || null };
+    return { items, sha: data?.sha || null };
   }
 
-  async function writeGithubOrdersFile(orders, sha, commitMessage) {
+  async function writeGithubJsonFile(filePath, items, sha, commitMessage) {
     const putBody = {
-      message: commitMessage || 'Update Sekiflex orders',
-      content: encodeUtf8Base64(JSON.stringify(orders, null, 2)),
+      message: commitMessage || `Update ${filePath}`,
+      content: encodeUtf8Base64(JSON.stringify(items, null, 2)),
       branch: 'main'
     };
     if (sha) putBody.sha = sha;
@@ -70,7 +127,7 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         adminPass: STORE_ADMIN_PASS,
-        path: `contents/${ORDERS_FILE}`,
+        path: `contents/${filePath}`,
         method: 'PUT',
         body: putBody
       })
@@ -78,16 +135,29 @@
     return res.json().catch(() => ({}));
   }
 
+  async function readGithubOrdersFile() {
+    const { items, sha } = await readGithubJsonFile(ORDERS_FILE);
+    return { orders: items, sha };
+  }
+
+  async function writeGithubOrdersFile(orders, sha, commitMessage) {
+    return writeGithubJsonFile(ORDERS_FILE, orders, sha, commitMessage);
+  }
+
   async function triggerOrderEmail(payload) {
-    const res = await fetch(EMAIL_PROXY_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        adminEmail: STORE_ADMIN_EMAIL,
-        ...payload
-      })
-    });
-    return res.json().catch(() => ({}));
+    try {
+      const res = await fetch(EMAIL_PROXY_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          adminEmail: STORE_ADMIN_EMAIL,
+          ...payload
+        })
+      });
+      return await res.json().catch(() => ({}));
+    } catch (e) {
+      return { ok: false, error: String(e?.message || e) };
+    }
   }
 
   window.SekiflexStore = window.SekiflexStore || {};
@@ -140,7 +210,17 @@
     const links = Array.isArray(orderRecord.product_links)
       ? orderRecord.product_links
       : (Array.isArray(orderRecord.productLinks) ? orderRecord.productLinks : []);
-    const normalized = { ...orderRecord, product_links: links };
+    const note = String(
+      orderRecord.custom_note ||
+      orderRecord.dispatch_note ||
+      orderRecord.note ||
+      ''
+    ).trim();
+    const normalized = {
+      ...orderRecord,
+      product_links: links,
+      custom_note: note
+    };
 
     const local = getLocalOrders().filter(o => o.tracking_number !== normalized.tracking_number);
     local.unshift(normalized);
@@ -166,7 +246,8 @@
       totalAmount: Number(normalized.total_amount || 0) || (Number(normalized.order_amount || 0) + Number(normalized.delivery_amount || 0)),
       status: normalized.status || 'Order processing',
       paymentStatus: normalized.payment_status || 'Awaiting payment',
-      destination: normalized.destination || ''
+      destination: normalized.destination || '',
+      customNote: normalized.custom_note || ''
     });
 
     return normalized;
@@ -179,7 +260,15 @@
       || getLocalOrders().find(o => String(o.tracking_number || '').toUpperCase() === code)
       || { tracking_number: code };
 
-    target = { ...target, ...updates, updated_at: new Date().toISOString() };
+    const mergedUpdates = { ...(updates || {}) };
+    if (
+      mergedUpdates.custom_note === undefined &&
+      (mergedUpdates.dispatch_note !== undefined || mergedUpdates.note !== undefined)
+    ) {
+      mergedUpdates.custom_note = mergedUpdates.dispatch_note ?? mergedUpdates.note ?? '';
+    }
+
+    target = { ...target, ...mergedUpdates, updated_at: new Date().toISOString() };
     const links = Array.isArray(target.product_links)
       ? target.product_links
       : (Array.isArray(target.productLinks) ? target.productLinks : []);
@@ -210,5 +299,208 @@
     });
 
     return target;
+  };
+
+  window.SekiflexStore.getCustomers = async function () {
+    let remote = [];
+    try {
+      const { items } = await readGithubJsonFile(CUSTOMERS_FILE);
+      if (Array.isArray(items)) remote = items;
+    } catch {
+      try {
+        const res = await fetch(`./${CUSTOMERS_FILE}?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) remote = data;
+        }
+      } catch {}
+    }
+
+    const local = getLocalCustomers();
+    const map = new Map();
+    [...remote, ...local].forEach(c => {
+      const key = normalizeEmail(c?.email) || normalizePhone(c?.phone);
+      if (!key) return;
+      map.set(key, { ...(map.get(key) || {}), ...c });
+    });
+    const merged = Array.from(map.values());
+    saveLocalCustomers(merged);
+    return merged;
+  };
+
+  window.SekiflexStore.findExistingCustomer = async function ({ email, phone }) {
+    const cleanEmail = normalizeEmail(email);
+    const cleanPhone = normalizePhone(phone);
+    const customers = await window.SekiflexStore.getCustomers();
+
+    const byEmail = cleanEmail
+      ? customers.find(c => normalizeEmail(c.email) === cleanEmail)
+      : null;
+    const byPhone = cleanPhone
+      ? customers.find(c => normalizePhone(c.phone) === cleanPhone)
+      : null;
+
+    if (byEmail && byPhone && normalizeEmail(byEmail.email) !== normalizeEmail(byPhone.email)) {
+      return { exists: true, reason: 'both', customerByEmail: byEmail, customerByPhone: byPhone };
+    }
+    if (byEmail) {
+      return { exists: true, reason: 'email', customer: byEmail };
+    }
+    if (byPhone) {
+      return { exists: true, reason: 'phone', customer: byPhone };
+    }
+    return { exists: false, reason: null, customer: null };
+  };
+
+  window.SekiflexStore.sendEmailCode = async function ({ email, purpose = 'signup', name = '' }) {
+    const cleanEmail = normalizeEmail(email);
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const otps = getPendingOtps();
+    otps[`${purpose}:${cleanEmail}`] = {
+      code,
+      expiresAt: Date.now() + 15 * 60 * 1000
+    };
+    savePendingOtps(otps);
+
+    const emailResult = await triggerOrderEmail({
+      type: purpose === 'reset_password' ? 'password_reset_code' : 'signup_verification_code',
+      customerEmail: cleanEmail,
+      customerName: name || 'Valued Customer',
+      verificationCode: code,
+      otpCode: code,
+      purpose
+    });
+
+    return {
+      ok: true,
+      code,
+      emailDispatched: Boolean(emailResult && (emailResult.ok || emailResult.success || emailResult.id))
+    };
+  };
+
+  window.SekiflexStore.verifyEmailCode = function ({ email, code, purpose = 'signup' }) {
+    const cleanEmail = normalizeEmail(email);
+    const cleanCode = String(code || '').trim();
+    if (!cleanCode) return { valid: false, message: 'Please enter the verification code.' };
+
+    const otps = getPendingOtps();
+    const record = otps[`${purpose}:${cleanEmail}`];
+    if (!record) {
+      return { valid: false, message: 'No active verification code found. Please tap Resend Code.' };
+    }
+    if (Date.now() > Number(record.expiresAt || 0)) {
+      delete otps[`${purpose}:${cleanEmail}`];
+      savePendingOtps(otps);
+      return { valid: false, message: 'Verification code expired. Please request a new code.' };
+    }
+    if (String(record.code) !== cleanCode) {
+      return { valid: false, message: 'Incorrect verification code. Please check your email and try again.' };
+    }
+    return { valid: true };
+  };
+
+  window.SekiflexStore.registerCustomer = async function ({ name, email, phone, password }) {
+    const cleanEmail = normalizeEmail(email);
+    const cleanPhone = normalizePhone(phone);
+    const cleanName = String(name || '').trim();
+
+    const check = await window.SekiflexStore.findExistingCustomer({ email: cleanEmail, phone: cleanPhone });
+    if (check.exists) {
+      return {
+        ok: false,
+        duplicate: true,
+        reason: check.reason,
+        message: check.reason === 'phone'
+          ? 'This phone number is already registered. Please log in or reset your password.'
+          : 'This email address is already registered. Please log in or reset your password.'
+      };
+    }
+
+    const record = {
+      id: 'cust_' + Date.now(),
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      passwordHash: simpleHash(password),
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+
+    const local = getLocalCustomers().filter(c => normalizeEmail(c.email) !== cleanEmail);
+    local.unshift(record);
+    saveLocalCustomers(local);
+
+    try {
+      const { items, sha } = await readGithubJsonFile(CUSTOMERS_FILE);
+      const filtered = items.filter(c => normalizeEmail(c.email) !== cleanEmail);
+      filtered.unshift(record);
+      await writeGithubJsonFile(CUSTOMERS_FILE, filtered, sha, `Register customer ${cleanEmail}`);
+    } catch (e) {
+      console.warn('GitHub customer write error:', e);
+    }
+
+    const otps = getPendingOtps();
+    delete otps[`signup:${cleanEmail}`];
+    savePendingOtps(otps);
+
+    return { ok: true, customer: record };
+  };
+
+  window.SekiflexStore.loginCustomer = async function ({ email, password }) {
+    const cleanEmail = normalizeEmail(email);
+    const customers = await window.SekiflexStore.getCustomers();
+    const match = customers.find(c => normalizeEmail(c.email) === cleanEmail);
+
+    if (!match) {
+      return { ok: false, message: 'No account found with that email. Please register first.' };
+    }
+    if (match.passwordHash && match.passwordHash !== simpleHash(password)) {
+      return { ok: false, message: 'Incorrect password. Use Forgot Password if you need a reset code.' };
+    }
+    return { ok: true, customer: match };
+  };
+
+  window.SekiflexStore.resetCustomerPassword = async function ({ email, code, newPassword }) {
+    const cleanEmail = normalizeEmail(email);
+    const verify = window.SekiflexStore.verifyEmailCode({
+      email: cleanEmail,
+      code,
+      purpose: 'reset_password'
+    });
+    if (!verify.valid) {
+      return { ok: false, message: verify.message };
+    }
+
+    const customers = await window.SekiflexStore.getCustomers();
+    const existing = customers.find(c => normalizeEmail(c.email) === cleanEmail);
+    if (!existing) {
+      return { ok: false, message: 'No account found with this email address.' };
+    }
+
+    const updated = {
+      ...existing,
+      passwordHash: simpleHash(newPassword),
+      updated_at: new Date().toISOString()
+    };
+
+    const local = getLocalCustomers().map(c => normalizeEmail(c.email) === cleanEmail ? updated : c);
+    if (!local.some(c => normalizeEmail(c.email) === cleanEmail)) local.unshift(updated);
+    saveLocalCustomers(local);
+
+    try {
+      const { items, sha } = await readGithubJsonFile(CUSTOMERS_FILE);
+      const nextRemote = items.some(c => normalizeEmail(c.email) === cleanEmail)
+        ? items.map(c => normalizeEmail(c.email) === cleanEmail ? updated : c)
+        : [updated, ...items];
+      await writeGithubJsonFile(CUSTOMERS_FILE, nextRemote, sha, `Reset password for ${cleanEmail}`);
+    } catch (e) {
+      console.warn('GitHub password reset write error:', e);
+    }
+
+    const otps = getPendingOtps();
+    delete otps[`reset_password:${cleanEmail}`];
+    savePendingOtps(otps);
+
+    return { ok: true, customer: updated };
   };
 })();
