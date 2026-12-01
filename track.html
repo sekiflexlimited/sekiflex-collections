@@ -36,21 +36,26 @@
           Live Order Tracking
         </span>
         <h1 class="font-editorial text-xl font-bold text-white">Track Your Package</h1>
-        <p class="text-xs text-stone-400">Enter your Sekiflex tracking code (e.g. SC-2026-XXXXXX)</p>
+        <p class="text-xs text-stone-400">Enter your tracking code (e.g. SC-2026-XXXXXX) and last 4 digits of your phone number</p>
       </div>
 
-      <form onsubmit="handleTrackSearch(event)" class="flex gap-2">
-        <input id="trackingInput" type="text" required placeholder="Enter SC-2026-XXXXXX..."
-          class="flex-1 bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-2xl px-4 py-3 text-sm font-mono uppercase text-white placeholder:text-stone-500 focus:outline-none" />
-        <button type="submit"
-          class="bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold px-5 py-3 rounded-2xl text-xs transition shrink-0">
-          Track
-        </button>
+      <form onsubmit="handleTrackSearch(event)" class="space-y-2.5">
+        <input id="trackingInput" type="text" required placeholder="Tracking Code (e.g. SC-2026-XXXXXX)"
+          class="w-full bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-2xl px-4 py-3 text-sm font-mono uppercase text-white placeholder:text-stone-500 focus:outline-none" />
+        <div class="flex gap-2">
+          <input id="phoneLast4Input" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required
+            placeholder="Last 4 digits of phone (e.g. 7617)"
+            class="flex-1 bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-2xl px-4 py-3 text-sm font-mono tracking-widest text-white placeholder:tracking-normal placeholder:text-stone-500 focus:outline-none" />
+          <button type="submit"
+            class="bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold px-5 py-3 rounded-2xl text-xs transition shrink-0">
+            Track
+          </button>
+        </div>
       </form>
 
       <p id="trackErrorBox" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/75 border border-rose-500/40 rounded-2xl p-3 text-center"></p>
 
-      <!-- ORDER RESULT CARD (CUSTOMER VIEW ONLY — NO ADMIN CONTROLS) -->
+      <!-- ORDER RESULT CARD (SHOWN ONLY AFTER TRACKING CODE + LAST 4 PHONE DIGITS MATCH) -->
       <div id="orderResultCard" class="hidden space-y-3 pt-1">
         <div class="bg-[#0f0c08] border border-amber-400/25 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-800 pb-2.5">
@@ -151,14 +156,26 @@
       };
     }
 
-    async function lookupOrder(codeInput) {
+    function extractLast4Digits(phoneVal) {
+      const digits = String(phoneVal || '').replace(/\D+/g, '');
+      return digits.length >= 4 ? digits.slice(-4) : '';
+    }
+
+    async function lookupOrder(codeInput, last4Input) {
       const code = String(codeInput || '').trim().toUpperCase();
+      const last4 = String(last4Input || '').replace(/\D+/g, '').trim();
       const errEl = document.getElementById('trackErrorBox');
       const cardEl = document.getElementById('orderResultCard');
       errEl.classList.add('hidden');
       cardEl.classList.add('hidden');
 
       if (!code) return;
+
+      if (last4.length !== 4) {
+        errEl.textContent = 'Please enter the last 4 digits of your phone number to view your order.';
+        errEl.classList.remove('hidden');
+        return;
+      }
 
       let orders = [];
       try {
@@ -204,6 +221,14 @@
       const match = orders.find(o => String(o.tracking_number || '').trim().toUpperCase() === code);
       if (!match) {
         errEl.textContent = `No order found for tracking code "${code}". Please check the code and try again.`;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const orderPhone = match.customer_phone || match.phone || match.customerPhone || '';
+      const storedLast4 = extractLast4Digits(orderPhone);
+      if (!storedLast4 || storedLast4 !== last4) {
+        errEl.textContent = 'Phone verification failed. Please check the last 4 digits of the phone number used on this order.';
         errEl.classList.remove('hidden');
         return;
       }
@@ -254,7 +279,8 @@
     function handleTrackSearch(e) {
       e.preventDefault();
       const val = document.getElementById('trackingInput').value.trim();
-      if (val) lookupOrder(val);
+      const last4 = document.getElementById('phoneLast4Input').value.trim();
+      if (val) lookupOrder(val, last4);
     }
 
     (function initTrackFromUrl() {
@@ -262,7 +288,7 @@
       const q = params.get('tracking');
       if (q) {
         document.getElementById('trackingInput').value = q.toUpperCase();
-        lookupOrder(q);
+        document.getElementById('phoneLast4Input')?.focus();
       }
     })();
   </script>
