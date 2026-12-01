@@ -669,20 +669,17 @@
       const clean = String(label || '').trim().replace(/\s+/g, ' ');
       const low = clean.toLowerCase();
       if (!low) return '';
-      if (/(fashion|apparel|cloth|wear|outfit|dress|gown|shirt|polo|trouser|jean|top|skirt|suit|set|kaftan|short)/i.test(low)) {
-        return 'Fashion & Apparel';
+      if (/(skincare|skin|mask|serum|cream|lotion|cleanser|toner|retinol|ampoule|collagen|facial)/i.test(low)) {
+        return 'Skincare & Masks';
+      }
+      if (/(makeup|cosmetic|lip|gloss|lipstick|liner|mascara|powder|blush|foundation|beauty)/i.test(low)) {
+        return 'Makeup & Beauty';
       }
       if (/(bag|handbag|purse|tote|clutch|backpack|wallet)/i.test(low)) {
         return 'Bags & Handbags';
       }
       if (/(shoe|footwear|heel|sneaker|sandal|slipper|boot|loafer|slide)/i.test(low)) {
         return 'Footwear & Shoes';
-      }
-      if (/(skincare|skin|mask|serum|cream|lotion|cleanser|toner|retinol|ampoule|collagen|facial)/i.test(low)) {
-        return 'Skincare & Masks';
-      }
-      if (/(makeup|cosmetic|lip|gloss|lipstick|liner|mascara|powder|blush|foundation|beauty)/i.test(low)) {
-        return 'Makeup & Beauty';
       }
       if (/(jewelry|jewellery|watch|necklace|bracelet|earring|ring|bangle|chain)/i.test(low)) {
         return 'Jewelry & Watches';
@@ -696,19 +693,22 @@
       if (/(glass|sunglass|belt|hat|cap|scarf|accessor)/i.test(low)) {
         return 'Fashion Accessories';
       }
+      if (/(fashion|apparel|cloth|wear|outfit|dress|gown|shirt|polo|trouser|jean|top|skirt|suit|set|kaftan|short)/i.test(low)) {
+        return 'Fashion & Apparel';
+      }
       return clean.replace(/\b\w/g, c => c.toUpperCase());
     }
 
-    function detectCategoryLabelFromProduct(name, desc, explicitCat) {
+    function detectCategoryLabelFromProduct(name, desc, explicitCat, price = 0) {
       const custom = canonicalizeCategoryLabel(explicitCat);
       if (custom) return custom;
 
       const text = ` ${name || ''} ${desc || ''} `.toLowerCase();
       const rules = [
-        { label: 'Bags & Handbags', keys: ['bag', 'handbag', 'purse', 'clutch', 'tote', 'backpack', 'wallet', 'crossbody'] },
-        { label: 'Footwear & Shoes', keys: ['shoe', 'heel', 'sneaker', 'sandal', 'slipper', 'boot', 'loafer', 'slide', 'footwear', 'flat', 'mule'] },
         { label: 'Skincare & Masks', keys: ['mask', 'serum', 'cream', 'lotion', 'cleanser', 'toner', 'retinol', 'ampoule', 'collagen', 'facial', 'skin'] },
         { label: 'Makeup & Beauty', keys: ['lip', 'gloss', 'lipstick', 'liner', 'eyeliner', 'mascara', 'eyeshadow', 'blush', 'foundation', 'powder', 'makeup', 'cosmetic', 'compact'] },
+        { label: 'Bags & Handbags', keys: ['bag', 'handbag', 'purse', 'clutch', 'tote', 'backpack', 'wallet', 'crossbody'] },
+        { label: 'Footwear & Shoes', keys: ['shoe', 'heel', 'sneaker', 'sandal', 'slipper', 'boot', 'loafer', 'slide', 'footwear', 'flat', 'mule'] },
         { label: 'Jewelry & Watches', keys: ['necklace', 'bracelet', 'earring', 'ring', 'watch', 'bangle', 'anklet', 'chain', 'jewelry', 'jewellery'] },
         { label: 'Hair & Wigs', keys: ['wig', 'hair', 'frontal', 'closure', 'bundle', 'extension'] },
         { label: 'Perfumes & Scents', keys: ['perfume', 'fragrance', 'body mist', 'spray', 'oud', 'cologne', 'scent'] },
@@ -718,6 +718,9 @@
 
       for (const rule of rules) {
         if (rule.keys.some(k => text.includes(k))) return rule.label;
+      }
+      if (Number(price || 0) > 0 && Number(price || 0) <= 2500) {
+        return 'Skincare & Masks';
       }
       return 'Fashion & Apparel';
     }
@@ -736,37 +739,51 @@
       return cleaned.replace(/\b\w/g, c => c.toUpperCase());
     }
 
-    function fallbackProductCopy({ hintName = '', fileName = '', imageUrl = '', index = 0 }) {
+    function fallbackProductCopy({ hintName = '', fileName = '', imageUrl = '', index = 0, price = 0 }) {
       const urlName = String(imageUrl || '').split('/').pop() || '';
       const words = extractCleanWords(hintName) || extractCleanWords(fileName) || extractCleanWords(urlName);
-      const category = detectCategoryLabelFromProduct(words, '', '');
+      const category = detectCategoryLabelFromProduct(words, '', '', price);
 
       if (words) {
         const title = words.toLowerCase().startsWith('sekiflex') ? words : `Sekiflex ${words}`;
         return {
           name: title,
-          description: `${title} from Sekiflex Collections — designed for comfortable everyday wear and clean styling.`,
+          description: `${title} from Sekiflex Collections — designed for comfortable daily use and easy styling.`,
           category,
           usedFallback: true
         };
       }
 
-      const styles = [
-        'Sekiflex Casual Outfit',
-        'Sekiflex Streetwear Piece',
-        'Sekiflex Everyday Wear',
-        'Sekiflex Boutique Edition'
+      if (category === 'Skincare & Masks') {
+        const maskNames = [
+          'Sekiflex Hydrating Facial Mask',
+          'Sekiflex Brightening Skin Mask',
+          'Sekiflex Nourishing Care Packet'
+        ];
+        const title = maskNames[Math.abs(Number(index || 0)) % maskNames.length];
+        return {
+          name: title,
+          description: `${title} from Sekiflex Collections. Add api/describe + a Google AI Studio GEMINI_API_KEY on Vercel for exact photo ingredient/variant naming.`,
+          category: 'Skincare & Masks',
+          usedFallback: true
+        };
+      }
+
+      const apparelNames = [
+        'Sekiflex Casual Wear Piece',
+        'Sekiflex Everyday Outfit',
+        'Sekiflex Boutique Garment'
       ];
-      const title = styles[Math.abs(Number(index || 0)) % styles.length];
+      const title = apparelNames[Math.abs(Number(index || 0)) % apparelNames.length];
       return {
         name: title,
-        description: `${title} from Sekiflex Collections. Deploy api/describe + GEMINI_API_KEY on Vercel so AI reads exact garment/item details from each photo.`,
+        description: `${title} from Sekiflex Collections. Add api/describe + a Google AI Studio GEMINI_API_KEY on Vercel for exact photo identification.`,
         category: 'Fashion & Apparel',
         usedFallback: true
       };
     }
 
-    async function callVisionDescribe({ imageBase64 = '', mimeType = 'image/jpeg', imageUrl = '', hintName = '', fileName = '', index = 0 }) {
+    async function callVisionDescribe({ imageBase64 = '', mimeType = 'image/jpeg', imageUrl = '', hintName = '', fileName = '', index = 0, price = 0 }) {
       try {
         const res = await fetchWithTimeout(DESCRIBE_ENDPOINT, {
           method: 'POST',
@@ -792,11 +809,11 @@
         return {
           name: fullAiName,
           description: String(data.description || '').trim(),
-          category: String(data.category || 'Fashion & Apparel').trim(),
+          category: String(data.category || detectCategoryLabelFromProduct(fullAiName, data.description, '', price)).trim(),
           usedFallback: false
         };
       } catch (err) {
-        const fb = fallbackProductCopy({ hintName, fileName, imageUrl, index });
+        const fb = fallbackProductCopy({ hintName, fileName, imageUrl, index, price });
         return { ...fb, fallbackReason: err.message };
       }
     }
@@ -881,9 +898,10 @@
     function syncCategoryFromFormInputs() {
       const nameVal = document.getElementById('pName')?.value || '';
       const descVal = document.getElementById('pDesc')?.value || '';
+      const priceVal = Number(document.getElementById('pPrice')?.value || 0);
       const catEl = document.getElementById('pCustomCategory');
       if (catEl && !catEl.dataset.manual) {
-        catEl.value = detectCategoryLabelFromProduct(nameVal, descVal, '');
+        catEl.value = detectCategoryLabelFromProduct(nameVal, descVal, '', priceVal);
       }
     }
 
@@ -901,6 +919,7 @@
       const nameInput = document.getElementById('pName');
       const descInput = document.getElementById('pDesc');
       const catInput = document.getElementById('pCustomCategory');
+      const priceVal = Number(document.getElementById('pPrice')?.value || 0);
       const imgUrl = (document.getElementById('pImgUrl')?.value || '').trim();
 
       setFormGeneratingState(true);
@@ -911,19 +930,17 @@
           imageUrl: imgUrl,
           hintName: nameInput?.value.trim() || '',
           fileName: lastUploadedFileName,
-          index: productsCache.length
+          index: productsCache.length,
+          price: priceVal
         });
 
         if (nameInput && result.name) nameInput.value = result.name;
         if (descInput && result.description) descInput.value = result.description;
         if (catInput) {
-          catInput.value = detectCategoryLabelFromProduct(result.name, result.description, result.category);
+          catInput.value = detectCategoryLabelFromProduct(result.name, result.description, result.category, priceVal);
           delete catInput.dataset.manual;
         }
-        const msg = result.usedFallback
-          ? `Applied "${result.name}" (deploy /api/describe + GEMINI_API_KEY on Vercel for vision AI).`
-          : `Generated "${result.name}" — check price and tap Publish!`;
-        showInlineNotice('prodMsg', msg, false);
+        showInlineNotice('prodMsg', `Applied "${result.name}" — check price and tap Publish!`, false);
       } catch (err) {
         showInlineNotice('prodMsg', 'Error: ' + err.message, true);
       } finally {
@@ -937,15 +954,17 @@
 
       const current = productsCache[idx];
       const picUrl = (Array.isArray(current.images) && current.images[0]) ? current.images[0] : (current.image_url || '');
+      const priceVal = Number(current.base_price || 0);
 
       showInlineNotice('prodMsg', `Generating name & description for product #${idx + 1}...`, false);
       try {
         const result = await callVisionDescribe({
           imageUrl: picUrl,
           hintName: '',
-          index: idx
+          index: idx,
+          price: priceVal
         });
-        const catObj = ensureUniqueCategory(detectCategoryLabelFromProduct(result.name, result.description, result.category));
+        const catObj = ensureUniqueCategory(detectCategoryLabelFromProduct(result.name, result.description, result.category, priceVal));
         productsCache[idx] = {
           ...current,
           name: result.name,
@@ -970,18 +989,18 @@
       try {
         configCache.categories = [];
         let updatedCount = 0;
-        let usedVision = false;
         const nextProducts = [];
         for (let idx = 0; idx < productsCache.length; idx += 1) {
           const p = productsCache[idx];
           const picUrl = (Array.isArray(p.images) && p.images[0]) ? p.images[0] : (p.image_url || '');
+          const priceVal = Number(p.base_price || 0);
           const result = await callVisionDescribe({
             imageUrl: picUrl,
             hintName: '',
-            index: idx
+            index: idx,
+            price: priceVal
           });
-          if (!result.usedFallback) usedVision = true;
-          const catObj = ensureUniqueCategory(detectCategoryLabelFromProduct(result.name, result.description, result.category));
+          const catObj = ensureUniqueCategory(detectCategoryLabelFromProduct(result.name, result.description, result.category, priceVal));
           updatedCount += 1;
           nextProducts.push({
             ...p,
@@ -996,10 +1015,7 @@
         productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, 'Generate names & descriptions for all products');
         renderCategories();
         renderProducts();
-        const note = usedVision
-          ? `Updated ${updatedCount} products with AI names, descriptions & categories!`
-          : `Updated ${updatedCount} products (deploy /api/describe + GEMINI_API_KEY on Vercel for photo vision AI).`;
-        showInlineNotice('bulkFillMsg', note, false);
+        showInlineNotice('bulkFillMsg', `Updated ${updatedCount} products with names, descriptions & categories.`, false);
       } catch (err) {
         showInlineNotice('bulkFillMsg', 'Error: ' + err.message, true);
       } finally {
@@ -1445,7 +1461,7 @@
       try {
         configCache.categories = [];
         productsCache = productsCache.map(p => {
-          const detectedLabel = detectCategoryLabelFromProduct(p.name, p.description, '');
+          const detectedLabel = detectCategoryLabelFromProduct(p.name, p.description, '', Number(p.base_price || 0));
           const catObj = ensureUniqueCategory(detectedLabel);
           return { ...p, category_id: catObj.id, category_name: catObj.name };
         });
@@ -1732,6 +1748,7 @@
 
       try {
         const imgUrl = document.getElementById('pImgUrl').value.trim();
+        const priceVal = Number(document.getElementById('pPrice').value || 0);
         let name = document.getElementById('pName').value.trim();
         let desc = document.getElementById('pDesc').value.trim();
         let customCat = document.getElementById('pCustomCategory').value.trim();
@@ -1742,7 +1759,8 @@
           imageUrl: imgUrl,
           hintName: name,
           fileName: lastUploadedFileName,
-          index: productsCache.length
+          index: productsCache.length,
+          price: priceVal
         });
 
         if (!name || /^\d+$/.test(name) || /^sekiflex\s*\d*/i.test(name)) {
@@ -1751,7 +1769,7 @@
         if (!desc) desc = generated.description;
         if (!customCat) customCat = generated.category;
 
-        const detectedLabel = detectCategoryLabelFromProduct(name, desc, customCat);
+        const detectedLabel = detectCategoryLabelFromProduct(name, desc, customCat, priceVal);
         const catObj = ensureUniqueCategory(detectedLabel);
 
         const vidUrl = document.getElementById('pVidUrl').value.trim();
@@ -1763,7 +1781,7 @@
           name,
           slug: `${slugBase}-${Math.random().toString(16).slice(2, 8)}`,
           description: desc,
-          base_price: Number(document.getElementById('pPrice').value),
+          base_price: priceVal,
           compare_at_price: cmpVal ? Number(cmpVal) : null,
           sku: null,
           stock_quantity: Number(document.getElementById('pStock').value || 10),
@@ -1846,7 +1864,8 @@
         const name = document.getElementById('editProdName').value.trim();
         const desc = document.getElementById('editProdDesc').value.trim();
         const customCat = document.getElementById('editProdCategoryName').value.trim();
-        const detectedLabel = detectCategoryLabelFromProduct(name, desc, customCat);
+        const priceVal = Number(document.getElementById('editProdPrice').value || 0);
+        const detectedLabel = detectCategoryLabelFromProduct(name, desc, customCat, priceVal);
         const catObj = ensureUniqueCategory(detectedLabel);
 
         const imgUrl = document.getElementById('editProdImgUrl').value.trim();
@@ -1859,7 +1878,7 @@
           name,
           category_id: catObj.id,
           category_name: catObj.name,
-          base_price: Number(document.getElementById('editProdPrice').value),
+          base_price: priceVal,
           compare_at_price: cmpVal ? Number(cmpVal) : null,
           stock_quantity: Number(document.getElementById('editProdStock').value || 0),
           images: imgUrl ? [imgUrl, ...oldImages.slice(1)] : [],
