@@ -27,18 +27,18 @@
           Private Admin Access
         </span>
         <h1 class="font-editorial text-2xl font-bold text-white pt-1">SEKIFLEX HUB</h1>
-        <p class="text-xs text-stone-400">One sign-in unlocks every admin view on this browser.</p>
+        <p class="text-xs text-stone-400">One sign-in unlocks Store Dashboard &amp; Dispatch Admin.</p>
       </div>
 
-      <!-- SIGN-IN FORM (NO AUTO-FILLED EMAIL) -->
+      <!-- SIGN-IN FORM (EMAIL STAYS BLANK UNTIL TYPED) -->
       <form id="hubLoginForm" autocomplete="off" onsubmit="unlockSekiflexHub(event)" class="space-y-3">
         <p id="hubAuthError" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/75 border border-rose-500/40 rounded-xl p-2.5 text-center"></p>
 
-        <input id="hubEmailInput" name="sekiflex_admin_email_entry" type="email" autocomplete="off" value="" required
+        <input id="hubEmailInput" name="sekiflex_hub_email" type="email" autocomplete="off" value="" required
           placeholder="Admin Email Address"
           class="w-full bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-stone-500 focus:outline-none" />
 
-        <input id="hubPassInput" name="sekiflex_admin_pass_entry" type="password" autocomplete="new-password" required
+        <input id="hubPassInput" name="sekiflex_hub_pass" type="password" autocomplete="new-password" required
           placeholder="Admin Password"
           class="w-full bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-stone-500 focus:outline-none" />
 
@@ -48,44 +48,70 @@
         </button>
       </form>
 
-      <!-- CLASSY STAGGERED WORKSPACE SWITCHER -->
-      <div id="hubUnlockedPanel" class="hidden space-y-3 pt-1">
+      <!-- UNLOCKED HUB: LIVE VISITORS + CLEAN WORKSPACE LINKS -->
+      <div id="hubUnlockedPanel" class="hidden space-y-4">
         <div class="flex items-center justify-between text-[11px] px-1">
-          <span class="font-extrabold text-emerald-300">● Session Active</span>
-          <button type="button" onclick="lockSekiflexHub()" class="font-bold text-stone-400 hover:text-rose-300 transition">
-            Lock Session
-          </button>
+          <span class="font-extrabold text-emerald-300">● Signed In</span>
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="refreshVisitorStats(true)" class="font-bold text-amber-300 hover:underline">
+              ↻ Refresh Stats
+            </button>
+            <button type="button" onclick="lockSekiflexHub()" class="font-bold text-stone-400 hover:text-rose-300">
+              Lock
+            </button>
+          </div>
         </div>
 
-        <!-- Upper-left anchored primary card -->
-        <a href="store-admin.html"
-          class="block w-[88%] rounded-2xl bg-gradient-to-br from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 p-4 shadow-lg transition">
+        <!-- LIVE SHOP VISITORS: TODAY, TOTAL, CURRENTLY -->
+        <div class="bg-[#0f0c08] border border-amber-400/30 rounded-2xl p-3.5 space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-black uppercase tracking-wider bg-stone-950/15 px-2 py-0.5 rounded-full">01 • Orders</span>
-            <span class="text-sm font-black">→</span>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Shop Visitors Live</span>
+            <span id="visitorSyncNote" class="text-[10px] text-stone-400">Live</span>
           </div>
-          <p class="font-editorial text-lg font-extrabold mt-1.5">Dispatch Admin</p>
-          <p class="text-[11px] font-semibold text-stone-900/85">Search orders, update status &amp; send emails</p>
-        </a>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-[#18130c] border border-amber-400/20 rounded-xl p-2.5">
+              <p class="text-[10px] font-bold text-stone-400">Today</p>
+              <p id="statVisitorsToday" class="text-lg font-extrabold text-amber-300 mt-0.5">0</p>
+            </div>
+            <div class="bg-[#18130c] border border-amber-400/20 rounded-xl p-2.5">
+              <p class="text-[10px] font-bold text-stone-400">Total</p>
+              <p id="statVisitorsTotal" class="text-lg font-extrabold text-white mt-0.5">0</p>
+            </div>
+            <div class="bg-[#18130c] border border-emerald-400/25 rounded-xl p-2.5">
+              <p class="text-[10px] font-bold text-emerald-300/90">Currently</p>
+              <p id="statVisitorsCurrently" class="text-lg font-extrabold text-emerald-400 mt-0.5">0</p>
+            </div>
+          </div>
+        </div>
 
-        <!-- Lower stepped secondary card -->
-        <a href="admin.html"
-          class="block w-[88%] ml-auto rounded-2xl bg-[#1c1710] hover:bg-[#251e14] border border-amber-400/45 text-white p-4 shadow-md transition">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 rounded-full">02 • Catalog</span>
-            <span class="text-sm font-bold text-amber-300">→</span>
-          </div>
-          <p class="font-editorial text-lg font-bold text-amber-200 mt-1.5">Store Dashboard</p>
-          <p class="text-[11px] text-stone-400">Manage products, banners, categories &amp; pricing</p>
-        </a>
+        <!-- CLEAN WORKSPACE CARDS -->
+        <div class="space-y-2.5">
+          <a href="store-admin.html"
+            class="block rounded-2xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 p-4 shadow-lg transition">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-extrabold">Dispatch Admin</span>
+              <span class="text-sm font-black">→</span>
+            </div>
+            <p class="text-[11px] font-semibold text-stone-900/85 mt-0.5">Search orders, update status &amp; send email alerts</p>
+          </a>
+
+          <a href="admin.html"
+            class="block rounded-2xl bg-[#1c1710] hover:bg-[#251e14] border border-amber-400/40 text-white p-4 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-extrabold text-amber-200">Store Dashboard</span>
+              <span class="text-sm font-bold text-amber-300">→</span>
+            </div>
+            <p class="text-[11px] text-stone-400 mt-0.5">Manage products, categories, banners &amp; pricing</p>
+          </a>
+        </div>
       </div>
 
-      <div class="pt-1 flex items-center justify-between text-xs border-t border-stone-800/80">
+      <div class="pt-2 flex items-center justify-between text-xs border-t border-stone-800/80">
         <a href="index.html" class="font-bold text-stone-300 hover:text-amber-300 transition">
           ← Storefront
         </a>
         <a href="track.html" class="font-bold text-amber-400/90 hover:text-amber-300 transition">
-          Live Tracker →
+          Live Order Tracker →
         </a>
       </div>
     </div>
@@ -98,6 +124,89 @@
   <script>
     const HUB_ADMIN_PASS = '1465884925Ab!';
     const SHARED_UNLOCK_KEY = 'sekiflex_admin_session_v1';
+    const GH_PROXY_URL = 'https://sekiflex-collections.vercel.app/api/github';
+    const VISITORS_FILE = 'data/visitors.json';
+    const LOCAL_VISITOR_KEY = 'sekiflex_local_visitor_stats_v1';
+
+    function decodeUtf8Base64(b64) {
+      const clean = String(b64 || '').replace(/\s+/g, '');
+      const bin = atob(clean);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    function getTodayKey() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function computeVisitorCounts(rawObj) {
+      const obj = rawObj && typeof rawObj === 'object' ? rawObj : {};
+      const todayKey = getTodayKey();
+      const daily = obj.daily && typeof obj.daily === 'object' ? obj.daily : {};
+      const sessions = obj.active_sessions && typeof obj.active_sessions === 'object' ? obj.active_sessions : {};
+      const now = Date.now();
+      let currentlyActive = 0;
+
+      Object.values(sessions).forEach((lastSeen) => {
+        const ts = typeof lastSeen === 'number' ? lastSeen : Date.parse(lastSeen || '');
+        if (!Number.isNaN(ts) && now - ts <= 5 * 60 * 1000) {
+          currentlyActive += 1;
+        }
+      });
+
+      const todayCount = Number(daily[todayKey] || 0);
+      const totalCount = Number(obj.total_visits || 0);
+
+      return {
+        today: todayCount,
+        total: Math.max(totalCount, todayCount),
+        currently: currentlyActive
+      };
+    }
+
+    function renderVisitorCards(counts) {
+      document.getElementById('statVisitorsToday').textContent = Number(counts.today || 0).toLocaleString();
+      document.getElementById('statVisitorsTotal').textContent = Number(counts.total || 0).toLocaleString();
+      document.getElementById('statVisitorsCurrently').textContent = Number(counts.currently || 0).toLocaleString();
+    }
+
+    async function refreshVisitorStats(showNote = false) {
+      const noteEl = document.getElementById('visitorSyncNote');
+      if (showNote && noteEl) noteEl.textContent = 'Updating...';
+
+      let localData = {};
+      try {
+        localData = JSON.parse(localStorage.getItem(LOCAL_VISITOR_KEY) || '{}');
+      } catch {}
+      renderVisitorCards(computeVisitorCounts(localData));
+
+      try {
+        const res = await fetch(GH_PROXY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminPass: HUB_ADMIN_PASS,
+            path: `contents/${VISITORS_FILE}?ref=main&t=${Date.now()}`,
+            method: 'GET',
+            body: null
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data && data.content) {
+          const parsed = JSON.parse(decodeUtf8Base64(data.content));
+          localStorage.setItem(LOCAL_VISITOR_KEY, JSON.stringify(parsed));
+          renderVisitorCards(computeVisitorCounts(parsed));
+        }
+        if (noteEl) noteEl.textContent = 'Synced';
+      } catch {
+        if (noteEl) noteEl.textContent = 'Local cache';
+      }
+    }
 
     function isHubSessionActive() {
       return sessionStorage.getItem('sekiflex_hub_unlocked') === '1'
@@ -108,6 +217,7 @@
     function syncUnlockedState(showPanel) {
       document.getElementById('hubLoginForm')?.classList.toggle('hidden', showPanel);
       document.getElementById('hubUnlockedPanel')?.classList.toggle('hidden', !showPanel);
+      if (showPanel) refreshVisitorStats(false);
     }
 
     function unlockSekiflexHub(e) {
