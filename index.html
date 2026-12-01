@@ -2606,78 +2606,234 @@
       box.classList.remove('hidden');
     }
 
-    function handleCustomerSignUp(e) {
-      e.preventDefault();
-      const fullName = document.getElementById('regName').value.trim();
-      const email = document.getElementById('regEmail').value.trim();
-      const phone = document.getElementById('regPhone').value.trim();
-      if (!fullName) return showAuthMessage('Please enter your full name.', true);
-      currentCustomer = { name: fullName, firstName: fullName.split(/\s+/)[0], email, phone };
-      localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
-      applySignedInCustomerState(currentCustomer);
-      const goCheckout = returnToCheckoutAfterAuth;
-      closeAuthGate();
-      if (goCheckout) toggleCart(true, true);
     }
+ const VERIFIED_ACCOUNTS_KEY = 'sekiflex_verified_accounts_v1';
+ const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
+ let pendingSignupVerification = null;
 
-    function handleVerifySignupOtp(e) {
-      e.preventDefault();
-      closeAuthGate();
-    }
+ function getVerifiedAccounts() {
+   try {
+     const list = JSON.parse(localStorage.getItem(VERIFIED_ACCOUNTS_KEY) || '[]');
+     return Array.isArray(list) ? list : [];
+   } catch {
+     return [];
+   }
+ }
 
-    function resendSignupCode() {
-      showAuthMessage('Code resent.', false);
-    }
+ function saveVerifiedAccount(accountObj) {
+   const list = getVerifiedAccounts();
+   const emailLow = String(accountObj.email || '').trim().toLowerCase();
+   const filtered = list.filter(a => String(a.email || '').trim().toLowerCase() !== emailLow);
+   filtered.unshift(accountObj);
+   localStorage.setItem(VERIFIED_ACCOUNTS_KEY, JSON.stringify(filtered));
+ }
 
-    function handleCustomerSignIn(e) {
-      e.preventDefault();
-      const email = document.getElementById('loginEmail').value.trim();
-      const fullName = email.split('@')[0] || 'Shopper';
-      currentCustomer = { name: fullName, firstName: fullName, email, phone: '' };
-      localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
-      applySignedInCustomerState(currentCustomer);
-      const goCheckout = returnToCheckoutAfterAuth;
-      closeAuthGate();
-      if (goCheckout) toggleCart(true, true);
-    }
+ async function dispatchVerificationEmail({ email, name, code }) {
+   const res = await fetch(SEND_EMAIL_ENDPOINT, {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({
+       type: 'verification_code',
+       customerEmail: email,
+       customerName: name || 'Valued Shopper',
+       verificationCode: code
+     })
+   });
+   const data = await res.json().catch(() => ({}));
+   if (!res.ok || data.ok === false) {
+     throw new Error(data.message || 'Could not send verification email. Please check your email address.');
+   }
+   return true;
+ }
 
-    function handleSendResetCode(e) {
-      e.preventDefault();
-      pendingResetEmail = document.getElementById('forgotEmail').value.trim();
-      document.getElementById('resetTargetEmail').textContent = pendingResetEmail;
-      switchAuthView('reset');
-    }
+ function openOtpVerificationScreen(email) {
+   const targetEl = document.getElementById('verifyTargetEmail')
+     || document.getElementById('otpTargetEmail')
+     || document.getElementById('signupOtpEmail');
+   if (targetEl) targetEl.textContent = email;
 
-    function handleCompletePasswordReset(e) {
-      e.preventDefault();
-      switchAuthView('signin');
-    }
+   if (typeof switchAuthView === 'function') {
+     try { switchAuthView('verify'); } catch {}
+     try { switchAuthView('otp'); } catch {}
+   }
+ }
 
-    function applySignedInCustomerState(cust) {
-      if (!cust) return;
-      const firstName = cust.firstName || (cust.name || 'Shopper').split(/\s+/)[0];
-      document.getElementById('topWelcomeGreeting').textContent = `Hello, ${firstName}`;
-      document.getElementById('menuCustomerName').textContent = cust.name || firstName;
-      document.getElementById('menuCustomerEmail').textContent = cust.email || '';
-      document.getElementById('accountSignInActionBtn').classList.add('hidden');
-      document.getElementById('accountSignOutActionBtn').classList.remove('hidden');
-      prefillCustomerCheckout();
-      updatePushBadge();
-    }
+ async function handleCustomerSignUp(e) {
+   e.preventDefault();
+   const fullName = (document.getElementById('regName')?.value || '').trim();
+   const email = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
+   const phone = (document.getElementById('regPhone')?.value || '').trim();
+   const password = (document.getElementById('regPassword')?.value || '').trim();
 
-    function prefillCustomerCheckout() {
-      if (!currentCustomer) return;
-      if (currentCustomer.name && !document.getElementById('custName').value.trim()) document.getElementById('custName').value = currentCustomer.name;
-      if (currentCustomer.email && !document.getElementById('custEmail').value.trim()) document.getElementById('custEmail').value = currentCustomer.email;
-      if (currentCustomer.phone && !document.getElementById('custPhone').value.trim()) document.getElementById('custPhone').value = currentCustomer.phone;
-    }
+   if (!fullName) return showAuthMessage('Please enter your full name.', true);
+   if (!email || !email.includes('@')) return showAuthMessage('Please enter a valid email address.', true);
 
-    function customerLogout() {
-      localStorage.removeItem('sekiflex_local_customer_v1');
-      currentCustomer = null;
-      location.reload();
-    }
+   const code = String(Math.floor(100000 + Math.random() * 900000));
+   pendingSignupVerification = {
+     name: fullName,
+     firstName: fullName.split(/\s+/)[0],
+     email,
+     phone,
+     password,
+     code,
+     expiresAt: Date.now() + 10 * 60 * 1000
+   };
 
+   showAuthMessage('Sending 6-digit verification code to your email...', false);
+
+   try {
+     await dispatchVerificationEmail({ email, name: fullName, code });
+     openOtpVerificationScreen(email);
+     showAuthMessage(`Verification code sent to ${email}. Enter the 6-digit code to finish sign up.`, false);
+   } catch (err) {
+     showAuthMessage(err.message || 'Failed to send verification code.', true);
+   }
+ }
+
+ function handleVerifySignupOtp(e) {
+   e.preventDefault();
+   if (!pendingSignupVerification) {
+     return showAuthMessage('Please complete the registration form first so we can email your code.', true);
+   }
+   if (Date.now() > pendingSignupVerification.expiresAt) {
+     pendingSignupVerification = null;
+     if (typeof switchAuthView === 'function') switchAuthView('signup');
+     return showAuthMessage('Your verification code expired. Please request a new code.', true);
+   }
+
+   const otpInputEl = document.getElementById('signupOtpCode')
+     || document.getElementById('verifyOtpInput')
+     || document.getElementById('otpCode')
+     || e.target?.querySelector('input');
+   const enteredCode = String(otpInputEl?.value || '').replace(/\s+/g, '').trim();
+
+   if (!enteredCode || enteredCode !== pendingSignupVerification.code) {
+     return showAuthMessage('Incorrect verification code. Please check your email and try again.', true);
+   }
+
+   const verifiedCustomer = {
+     name: pendingSignupVerification.name,
+     firstName: pendingSignupVerification.firstName,
+     email: pendingSignupVerification.email,
+     phone: pendingSignupVerification.phone,
+     password: pendingSignupVerification.password,
+     emailVerified: true,
+     verifiedAt: new Date().toISOString()
+   };
+
+   saveVerifiedAccount(verifiedCustomer);
+   currentCustomer = verifiedCustomer;
+   localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
+   pendingSignupVerification = null;
+
+   applySignedInCustomerState(currentCustomer);
+   const goCheckout = returnToCheckoutAfterAuth;
+   returnToCheckoutAfterAuth = false;
+   closeAuthGate();
+   if (goCheckout) toggleCart(true, true);
+ }
+
+ async function resendSignupCode() {
+   if (!pendingSignupVerification) {
+     return showAuthMessage('Enter your registration details first to receive a code.', true);
+   }
+   const newCode = String(Math.floor(100000 + Math.random() * 900000));
+   pendingSignupVerification.code = newCode;
+   pendingSignupVerification.expiresAt = Date.now() + 10 * 60 * 1000;
+
+   showAuthMessage('Resending verification code...', false);
+   try {
+     await dispatchVerificationEmail({
+       email: pendingSignupVerification.email,
+       name: pendingSignupVerification.name,
+       code: newCode
+     });
+     showAuthMessage(`New 6-digit code sent to ${pendingSignupVerification.email}.`, false);
+   } catch (err) {
+     showAuthMessage(err.message || 'Unable to resend code right now.', true);
+   }
+ }
+
+ function handleCustomerSignIn(e) {
+   e.preventDefault();
+   const email = (document.getElementById('loginEmail')?.value || '').trim().toLowerCase();
+   const enteredPass = (document.getElementById('loginPassword')?.value || '').trim();
+
+   if (!email || !email.includes('@')) {
+     return showAuthMessage('Please enter your registered email address.', true);
+   }
+
+   const existing = getVerifiedAccounts().find(
+     a => String(a.email || '').trim().toLowerCase() === email && a.emailVerified
+   );
+
+   if (!existing) {
+     return showAuthMessage('No verified account found for this email. Please create an account and verify your email first.', true);
+   }
+
+   if (existing.password && enteredPass && existing.password !== enteredPass) {
+     return showAuthMessage('Incorrect password. Please try again.', true);
+   }
+
+   currentCustomer = existing;
+   localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
+   applySignedInCustomerState(currentCustomer);
+   const goCheckout = returnToCheckoutAfterAuth;
+   returnToCheckoutAfterAuth = false;
+   closeAuthGate();
+   if (goCheckout) toggleCart(true, true);
+ }
+
+ function ensureVerifiedCustomerForCheckout() {
+   if (currentCustomer && currentCustomer.email && currentCustomer.emailVerified) {
+     return true;
+   }
+   returnToCheckoutAfterAuth = true;
+   if (typeof openAuthGate === 'function') {
+     openAuthGate('signin');
+   }
+   showAuthMessage('Please sign in or register and verify your email before proceeding to checkout.', true);
+   return false;
+ }
+
+ function handleSendResetCode(e) {
+   e.preventDefault();
+   pendingResetEmail = document.getElementById('forgotEmail').value.trim();
+   document.getElementById('resetTargetEmail').textContent = pendingResetEmail;
+   switchAuthView('reset');
+ }
+
+ function handleCompletePasswordReset(e) {
+   e.preventDefault();
+   switchAuthView('signin');
+ }
+
+ function applySignedInCustomerState(cust) {
+   if (!cust) return;
+   const firstName = cust.firstName || (cust.name || 'Shopper').split(/\s+/)[0];
+   document.getElementById('topWelcomeGreeting').textContent = `Hello, ${firstName}`;
+   document.getElementById('menuCustomerName').textContent = cust.name || firstName;
+   document.getElementById('menuCustomerEmail').textContent = cust.email || '';
+   document.getElementById('accountSignInActionBtn').classList.add('hidden');
+   document.getElementById('accountSignOutActionBtn').classList.remove('hidden');
+   prefillCustomerCheckout();
+   updatePushBadge();
+ }
+
+ function prefillCustomerCheckout() {
+   if (!currentCustomer) return;
+   if (currentCustomer.name && !document.getElementById('custName').value.trim()) document.getElementById('custName').value = currentCustomer.name;
+   if (currentCustomer.email && !document.getElementById('custEmail').value.trim()) document.getElementById('custEmail').value = currentCustomer.email;
+   if (currentCustomer.phone && !document.getElementById('custPhone').value.trim()) document.getElementById('custPhone').value = currentCustomer.phone;
+ }
+
+ function customerLogout() {
+   localStorage.removeItem('sekiflex_local_customer_v1');
+   currentCustomer = null;
+   location.reload();
+ }
+
+    
     function applySingleBannerSlot(banner, cardEl, textEl, imgEl, defaultColor, isFullAnnouncement = false) {
       if (!cardEl || !textEl || !imgEl) return;
       if (!banner || !banner.banner_active || !banner.banner_text) {
