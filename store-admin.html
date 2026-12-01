@@ -743,16 +743,16 @@
         const title = words.toLowerCase().startsWith('sekiflex') ? words : `Sekiflex ${words}`;
         return {
           name: title,
-          description: `${title} from Sekiflex Collections — curated for everyday comfort, clean presentation, and easy styling.`,
+          description: `${title} from Sekiflex Collections — curated for everyday wear, clean presentation, and easy styling.`,
           category,
           usedFallback: true
         };
       }
 
-      const itemNum = Math.abs(Number(index || 0)) + 1;
+      const title = 'Sekiflex Signature Item';
       return {
-        name: `Sekiflex Collection Piece #${itemNum}`,
-        description: 'Curated piece from Sekiflex Collections. Connect /api/describe and GEMINI_API_KEY on Vercel to auto-identify exact item details from photos.',
+        name: title,
+        description: 'Sekiflex Collections item ready for your storefront. Set up /api/describe and GEMINI_API_KEY on Vercel so AI reads the exact item from your photo.',
         category: 'Fashion & Apparel',
         usedFallback: true
       };
@@ -913,7 +913,7 @@
           delete catInput.dataset.manual;
         }
         const msg = result.usedFallback
-          ? `Generated "${result.name}" (deploy /api/describe + GEMINI_API_KEY on Vercel for vision AI).`
+          ? `Applied "${result.name}" (deploy /api/describe + GEMINI_API_KEY on Vercel for vision AI).`
           : `Generated "${result.name}" — check price and tap Publish!`;
         showInlineNotice('prodMsg', msg, false);
       } catch (err) {
