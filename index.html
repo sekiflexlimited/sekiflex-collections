@@ -65,7 +65,7 @@
 
     @keyframes skfDemoKenBurns {
       0% { transform: scale(1) translateY(0px); }
-      50% { transform: scale(1.08) translateY(-3px); }
+      50% { transform: scale(1.06) translateY(-2px); }
       100% { transform: scale(1) translateY(0px); }
     }
 
@@ -75,11 +75,11 @@
     }
 
     .skf-demo-ken-burns {
-      animation: skfDemoKenBurns 4.2s ease-in-out infinite;
+      animation: skfDemoKenBurns 3s ease-in-out infinite;
     }
 
     .skf-demo-progress-bar {
-      animation: skfDemoBarFill 3.4s linear infinite;
+      animation: skfDemoBarFill 3s linear forwards;
     }
 
     .skf-cat-promo4-grid {
@@ -370,63 +370,53 @@
 </head>
 <body class="sekiflex-luxury-bg text-stone-100 antialiased pb-24">
 
-  <!-- ANIMATED DEMO WELCOME REEL ON OPEN -->
-  <div id="skfDemoWelcomeModal" class="fixed inset-0 z-[90] hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+  <!-- 3-SECOND AUTO-DISMISSING CATEGORY DEMO WELCOME ON OPEN (NO PHOTOS) -->
+  <div id="skfDemoWelcomeModal" class="fixed inset-0 z-[90] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-gradient-to-b from-[#1d160c] via-[#120f0a] to-[#0c0a07] border-2 border-amber-400/55 rounded-3xl overflow-hidden shadow-2xl">
-      <div class="px-4 py-3 bg-black/45 border-b border-amber-400/20 flex items-center justify-between gap-2">
+      <div class="px-4 py-2.5 bg-black/45 border-b border-amber-400/20 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
           <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">
-            ✦ Welcome Demo Reel
+            ✦ Welcome · Auto-closes in 3s
           </span>
         </div>
-        <button type="button" onclick="dismissWelcomeDemo()" class="text-[11px] font-extrabold text-stone-300 hover:text-white px-2.5 py-1 rounded-full bg-stone-900 border border-stone-700">
-          Skip ✕
+        <button type="button" onclick="dismissWelcomeDemo()" class="text-[11px] font-extrabold text-stone-300 hover:text-white px-2.5 py-0.5 rounded-full bg-stone-900 border border-stone-700">
+          Skip
         </button>
       </div>
 
-      <div class="p-4 space-y-3.5">
-        <div class="text-center space-y-1">
-          <h2 class="font-editorial text-xl sm:text-2xl font-bold text-white leading-snug">
+      <div class="p-4 space-y-3 text-center">
+        <div class="space-y-1">
+          <h2 class="font-editorial text-xl font-bold text-white leading-snug">
             Welcome to <span class="text-amber-400 italic">Sekiflex Collections</span>
           </h2>
           <p class="text-xs text-amber-100/85 font-medium">
-            Your number 1 online shopping center for quality style &amp; fast dispatch.
+            Your number 1 online shopping center.
           </p>
         </div>
 
-        <!-- ANIMATED DEMO STAGE -->
-        <div class="relative h-48 rounded-2xl overflow-hidden border border-amber-400/40 bg-[#18130c] flex items-center justify-between p-3.5 gap-3">
-          <div class="space-y-2 flex-1 min-w-0 z-10">
-            <span id="demoSceneTag" class="inline-block text-[9px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500 text-stone-950">
-              Scene 1 · #1 Shopping Center
-            </span>
-            <p id="demoSceneTitle" class="font-editorial text-base font-bold text-white leading-snug">
-              Curated Fashion, Footwear &amp; Essentials
-            </p>
-            <p id="demoSceneSub" class="text-[11px] text-stone-300 leading-relaxed">
-              Browse fresh pieces, add to cart in one tap, and track your order live.
-            </p>
-          </div>
-          <div id="demoSceneVisual" class="w-28 h-36 rounded-xl overflow-hidden border border-amber-400/45 bg-stone-950 shrink-0 flex items-center justify-center">
-            <span class="font-editorial text-2xl font-extrabold text-amber-400">SC</span>
+        <div class="relative rounded-2xl border border-amber-400/35 bg-[#18130c] p-3.5 overflow-hidden space-y-2.5">
+          <p id="demoSceneTag" class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 skf-demo-ken-burns">
+            What We Sell &amp; Categories
+          </p>
+          <p id="demoSceneTitle" class="font-editorial text-sm sm:text-base font-bold text-white leading-snug">
+            Apparel, Dresses, Tops, Sets, Denim &amp; Men's Wear
+          </p>
+          <p id="demoSceneSub" class="text-[11px] text-stone-300 leading-relaxed">
+            Plus Bags, Footwear, Jewelry, Watches, Beauty &amp; Everyday Essentials.
+          </p>
+
+          <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[10px] font-bold text-amber-200">
+            <span class="px-2.5 py-1 rounded-full bg-stone-950 border border-amber-400/30">👗 Clothing &amp; Sets</span>
+            <span class="px-2.5 py-1 rounded-full bg-stone-950 border border-amber-400/30">👜 Bags &amp; Shoes</span>
+            <span class="px-2.5 py-1 rounded-full bg-stone-950 border border-amber-400/30">⌚ Watches &amp; Jewelry</span>
+            <span class="px-2.5 py-1 rounded-full bg-stone-950 border border-amber-400/30">✨ Beauty &amp; More</span>
           </div>
 
-          <div class="absolute bottom-0 inset-x-0 h-1 bg-stone-800">
+          <div class="w-full h-1 bg-stone-800 rounded-full overflow-hidden mt-2">
             <div id="demoProgressBar" class="h-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400 skf-demo-progress-bar"></div>
           </div>
         </div>
-
-        <div class="flex items-center justify-center gap-1.5">
-          <span class="skf-demo-dot h-1.5 w-5 rounded-full bg-amber-400 transition-all"></span>
-          <span class="skf-demo-dot h-1.5 w-1.5 rounded-full bg-stone-600 transition-all"></span>
-          <span class="skf-demo-dot h-1.5 w-1.5 rounded-full bg-stone-600 transition-all"></span>
-        </div>
-
-        <button type="button" onclick="dismissWelcomeDemo()"
-          class="w-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-stone-950 font-extrabold py-3 rounded-2xl text-xs sm:text-sm transition shadow-lg">
-          Start Shopping Now →
-        </button>
       </div>
     </div>
   </div>
@@ -1568,31 +1558,29 @@
     let screenIdleTimer = null;
 
     /* ============================================================
-       DEMO WELCOME REEL + STEP-BY-STEP BACK & EXIT CONFIRMATION
+       3-SECOND CATEGORY DEMO + STEP-BY-STEP BACK & EXIT GUARD
        ============================================================ */
     let demoSlideTimer = null;
+    let demoAutoCloseTimer = null;
     let demoSlideIndex = 0;
     let isConfirmedLeavingSekiflex = false;
     let ignoreNextPopstate = false;
 
     const DEMO_SCENES = [
       {
-        tag: 'Scene 1 · #1 Shopping Center',
-        title: 'Welcome to Sekiflex Collections',
-        sub: 'Your number 1 online shopping center for luxury fashion, footwear, watches & more.',
-        icon: '♛'
+        tag: 'Categories & What We Sell',
+        title: 'Dresses, Tops, Knit Sets, Denim & Men’s Wear',
+        sub: 'Fresh fashion curated for everyday style and special outings.'
       },
       {
-        tag: 'Scene 2 · Smart Categories',
-        title: 'Fresh Pieces & Multi-Angle Views',
-        sub: 'Tap any item to inspect details, add to cart, or search by photo.',
-        icon: '✦'
+        tag: 'Accessories & Lifestyle',
+        title: 'Bags, Footwear, Watches, Jewelry & Beauty',
+        sub: 'Complete outfits and beauty picks organized by category.'
       },
       {
-        tag: 'Scene 3 · Fast Dispatch & Tracking',
-        title: 'Reliable Delivery & Live Order Tracking',
-        sub: 'Smooth checkout with real-time order updates and instant tracking codes.',
-        icon: '📦'
+        tag: 'Fast Shopping & Order Tracking',
+        title: 'Quick Cart Checkout & Live Tracking',
+        sub: 'Order with ease and follow updates from dispatch to delivery.'
       }
     ];
 
@@ -1601,37 +1589,9 @@
       const tagEl = document.getElementById('demoSceneTag');
       const titleEl = document.getElementById('demoSceneTitle');
       const subEl = document.getElementById('demoSceneSub');
-      const visEl = document.getElementById('demoSceneVisual');
-      const barEl = document.getElementById('demoProgressBar');
-      const dots = document.querySelectorAll('.skf-demo-dot');
-
       if (tagEl) tagEl.textContent = scene.tag;
       if (titleEl) titleEl.textContent = scene.title;
       if (subEl) subEl.textContent = scene.sub;
-
-      if (visEl) {
-        const sampleProd = Array.isArray(allProducts) && allProducts.length
-          ? allProducts[idx % allProducts.length]
-          : null;
-        const sampleImg = sampleProd ? getOwnProductImage(sampleProd) : '';
-        if (sampleImg) {
-          visEl.innerHTML = `<img src="${sampleImg}" alt="Sekiflex demo" class="skf-demo-ken-burns w-full h-full object-cover object-top" />`;
-        } else {
-          visEl.innerHTML = `<span class="skf-demo-ken-burns font-editorial text-3xl font-extrabold text-amber-400">${scene.icon}</span>`;
-        }
-      }
-
-      if (barEl) {
-        barEl.classList.remove('skf-demo-progress-bar');
-        void barEl.offsetWidth;
-        barEl.classList.add('skf-demo-progress-bar');
-      }
-
-      dots.forEach((d, i) => {
-        d.className = i === (idx % DEMO_SCENES.length)
-          ? 'skf-demo-dot h-1.5 w-5 rounded-full bg-amber-400 transition-all'
-          : 'skf-demo-dot h-1.5 w-1.5 rounded-full bg-stone-600 transition-all';
-      });
     }
 
     function openWelcomeDemo() {
@@ -1640,11 +1600,18 @@
       demoSlideIndex = 0;
       updateDemoScene(demoSlideIndex);
       modal.classList.remove('hidden');
+
       if (demoSlideTimer) clearInterval(demoSlideTimer);
+      if (demoAutoCloseTimer) clearTimeout(demoAutoCloseTimer);
+
       demoSlideTimer = setInterval(() => {
         demoSlideIndex = (demoSlideIndex + 1) % DEMO_SCENES.length;
         updateDemoScene(demoSlideIndex);
-      }, 3400);
+      }, 1000);
+
+      demoAutoCloseTimer = setTimeout(() => {
+        dismissWelcomeDemo();
+      }, 3000);
     }
 
     function dismissWelcomeDemo() {
@@ -1653,6 +1620,10 @@
       if (demoSlideTimer) {
         clearInterval(demoSlideTimer);
         demoSlideTimer = null;
+      }
+      if (demoAutoCloseTimer) {
+        clearTimeout(demoAutoCloseTimer);
+        demoAutoCloseTimer = null;
       }
     }
 
@@ -1790,13 +1761,6 @@
         if (!steppedBack && !hasAnyOpenModalOrSubView()) {
           openExitConfirmModal();
         }
-      });
-
-      window.addEventListener('beforeunload', (e) => {
-        if (isConfirmedLeavingSekiflex) return;
-        e.preventDefault();
-        e.returnValue = 'Are you sure you want to leave Sekiflex Collections?';
-        return e.returnValue;
       });
     }
     const SEKIFLEX_INFO_PAGES = {
