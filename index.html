@@ -131,7 +131,7 @@
       align-items: center;
       gap: 3px;
       background: #0d0c0a;
-      color: #ffffff;
+      color: #fbbf24;
       border: 1.5px solid #fbbf24;
       border-radius: 9999px;
       padding: 3px 10px;
@@ -162,7 +162,7 @@
       font-family: 'Playfair Display', serif;
       font-size: 14px;
       font-weight: 800;
-      color: #ffffff;
+      color: #fbbf24;
       box-shadow: 0 0 14px rgba(251, 191, 36, 0.35), 0 4px 14px rgba(0, 0, 0, 0.5);
     }
 
@@ -240,7 +240,7 @@
       border-radius: 9999px;
       background: rgba(13, 12, 10, 0.72);
       border: 1px solid rgba(251, 191, 36, 0.6);
-      color: #ffffff;
+      color: #fbbf24;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -323,7 +323,7 @@
       font-size: 9.5px;
       font-weight: 700;
       line-height: 1.2;
-      color: #ffffff;
+      color: #fde68a;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -382,9 +382,9 @@
       <div class="w-11 h-11 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 flex items-center justify-center mx-auto text-lg font-extrabold">
         !
       </div>
-      <h3 class="font-editorial text-lg font-bold text-white">Leaving Sekiflex Collections?</h3>
+      <h3 class="font-editorial text-lg font-bold text-amber-300">Leaving Sekiflex Collections?</h3>
       <p class="text-xs text-stone-300 leading-relaxed">
-        Are you sure you want to leave <strong class="text-amber-300">Sekiflex Collections</strong>? Tap <strong>Yes, Leave</strong> to exit or <strong>Stay Here</strong> to keep shopping.
+        Are you sure you want to leave <strong class="text-amber-300">Sekiflex Collections</strong>? Tap <strong class="text-amber-300">Yes, Leave</strong> to exit or <strong class="text-amber-300">Stay Here</strong> to keep shopping.
       </p>
       <div class="grid grid-cols-2 gap-2.5 pt-1">
         <button type="button" onclick="cancelLeaveSekiflex()"
@@ -402,12 +402,12 @@
   <!-- REGISTER / SIGN IN MODAL -->
   <div id="customerAuthGate" class="fixed inset-0 z-[80] hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-[#12141a] border border-amber-400/35 rounded-3xl max-w-md w-full overflow-hidden shadow-2xl my-auto">
-      <div class="bg-gradient-to-r from-stone-950 via-[#181510] to-amber-950/80 text-white px-6 py-4 text-center space-y-1 relative border-b border-amber-400/20">
+      <div class="bg-gradient-to-r from-stone-950 via-[#181510] to-amber-950/80 text-amber-100 px-6 py-4 text-center space-y-1 relative border-b border-amber-400/20">
         <button type="button" onclick="closeAuthGate()" aria-label="Close sign in window"
-          class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-lg flex items-center justify-center">
+          class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-stone-900 hover:bg-stone-800 border border-amber-400/25 text-amber-300 font-bold text-lg flex items-center justify-center">
           &times;
         </button>
-        <h2 class="font-editorial text-xl font-bold tracking-wide">
+        <h2 class="font-editorial text-xl font-bold tracking-wide text-amber-100">
           Sekiflex <span class="text-amber-400 italic font-semibold">Collections</span>
         </h2>
         <p id="authSubtitle" class="text-xs text-stone-300 leading-relaxed">
@@ -422,7 +422,7 @@
             Register
           </button>
           <button type="button" id="tabSignInBtn" onclick="switchAuthView('signin')"
-            class="py-2 rounded-xl text-xs font-extrabold text-stone-400 hover:text-white transition">
+            class="py-2 rounded-xl text-xs font-extrabold text-stone-400 hover:text-amber-300 transition">
             Sign In
           </button>
         </div>
@@ -442,13 +442,13 @@
 
         <form id="customerSignUpForm" autocomplete="off" onsubmit="handleCustomerSignUp(event)" class="space-y-2.5">
           <input required id="regName" name="sekiflex_reg_fullname" autocomplete="new-password" type="text" placeholder="Your Full Name (e.g. Daniel Okafor)"
-            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
+            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
           <input required id="regEmail" name="sekiflex_reg_email" autocomplete="off" type="email" placeholder="Email Address"
-            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
+            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
           <input required id="regPhone" name="sekiflex_reg_phone" autocomplete="off" type="tel" placeholder="Phone / WhatsApp Number (e.g. 08012345678)"
-            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
+            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
           <input required id="regPassword" name="sekiflex_reg_pass" autocomplete="new-password" type="password" minlength="6" placeholder="Create Password (min. 6 characters)"
-            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
+            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
           <button type="submit" id="regSubmitBtn"
             class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-3 rounded-2xl text-sm transition shadow-xs">
             Register &amp; Go to Checkout →
@@ -464,7 +464,7 @@
           </label>
           <input required id="signupOtpCode" name="signupOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{6,8}"
             placeholder="000000"
-            class="w-full bg-stone-950 focus:bg-stone-900 border border-amber-400/60 rounded-2xl px-4 py-3 text-center font-mono text-lg tracking-[0.3em] font-bold text-white focus:outline-none focus:border-amber-400" />
+            class="w-full bg-stone-950 focus:bg-stone-900 border border-amber-400/60 rounded-2xl px-4 py-3 text-center font-mono text-lg tracking-[0.3em] font-bold text-amber-200 focus:outline-none focus:border-amber-400" />
           <button type="submit" id="verifyOtpBtn"
             class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-3 rounded-2xl text-sm transition shadow-xs">
             Verify &amp; Go to Checkout →
@@ -481,9 +481,9 @@
 
         <form id="customerSignInForm" onsubmit="handleCustomerSignIn(event)" class="hidden space-y-2.5">
           <input required id="loginEmail" type="email" placeholder="Customer Email Address"
-            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
+            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
           <input required id="loginPassword" type="password" placeholder="Password"
-            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
+            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
           <div class="text-right">
             <button type="button" onclick="switchAuthView('forgot')" class="text-xs font-bold text-amber-400 hover:underline">
               Forgot Password?
@@ -498,7 +498,7 @@
         <form id="forgotRequestForm" onsubmit="handleSendResetCode(event)" class="hidden space-y-3">
           <p class="text-xs text-stone-300 text-center">Enter your registered email to receive a password reset code.</p>
           <input required id="forgotEmail" type="email" placeholder="Registered Email Address"
-            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
+            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
           <button type="submit" id="sendResetBtn"
             class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-3 rounded-2xl text-sm transition shadow-xs">
             Send Reset Code →
@@ -514,9 +514,9 @@
           </div>
           <input required id="resetOtpCode" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]{6,8}"
             placeholder="6-digit reset code"
-            class="w-full bg-stone-950 focus:bg-stone-900 border border-amber-400/60 rounded-2xl px-4 py-2.5 text-center font-mono text-base tracking-[0.25em] font-bold text-white focus:outline-none focus:border-amber-400" />
+            class="w-full bg-stone-950 focus:bg-stone-900 border border-amber-400/60 rounded-2xl px-4 py-2.5 text-center font-mono text-base tracking-[0.25em] font-bold text-amber-200 focus:outline-none focus:border-amber-400" />
           <input required id="resetNewPassword" type="password" minlength="6" placeholder="New Password (min. 6 characters)"
-            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400" />
+            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none focus:border-amber-400" />
           <button type="submit" id="completeResetBtn"
             class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-3 rounded-2xl text-sm transition shadow-xs">
             Update Password &amp; Go to Checkout →
@@ -563,8 +563,8 @@
             </svg>
             <input id="storeSearchInput" type="search" enterkeyhint="search" oninput="handleSearchInput(false)"
               placeholder="Search Sekiflex Collections..."
-              class="w-full bg-[#19150f] focus:bg-[#221c14] border border-amber-400/25 focus:border-amber-400 rounded-full pl-10 pr-8 py-2 text-xs sm:text-sm text-white placeholder:text-stone-400 focus:outline-none transition" />
-            <button type="button" id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 text-stone-400 hover:text-white text-base font-bold">
+              class="w-full bg-[#19150f] focus:bg-[#221c14] border border-amber-400/25 focus:border-amber-400 rounded-full pl-10 pr-8 py-2 text-xs sm:text-sm text-amber-100 placeholder:text-stone-400 focus:outline-none transition" />
+            <button type="button" id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 text-stone-400 hover:text-amber-300 text-base font-bold">
               &times;
             </button>
           </div>
@@ -590,7 +590,7 @@
           <div class="flex items-center gap-2 min-w-0">
             <img id="pictureSearchPreviewImg" src="" alt="Uploaded search photo" loading="eager" decoding="sync" class="w-8 h-8 rounded-lg object-cover object-top border border-amber-400/40 shrink-0" />
             <div class="min-w-0">
-              <p class="font-bold text-white truncate">Photo Match</p>
+              <p class="font-bold text-amber-200 truncate">Photo Match</p>
               <p id="pictureSearchStatusText" class="text-[10px] text-amber-300 truncate">Showing closest products</p>
             </div>
           </div>
@@ -613,7 +613,7 @@
       <section id="heroCarouselSection" class="space-y-1.5">
         <div id="bannerCarousel" class="flex gap-2.5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar">
 
-          <div id="livePromoBannerCard" class="promo-slide skf-hero-slide hidden rounded-2xl bg-gradient-to-br from-[#33220a] via-[#1f160b] to-[#120e09] text-white p-3 flex items-center justify-between gap-2.5 border border-amber-400/50 shadow-lg overflow-hidden">
+          <div id="livePromoBannerCard" class="promo-slide skf-hero-slide hidden rounded-2xl bg-gradient-to-br from-[#33220a] via-[#1f160b] to-[#120e09] text-amber-100 p-3 flex items-center justify-between gap-2.5 border border-amber-400/50 shadow-lg overflow-hidden">
             <div class="space-y-1 flex-1 min-w-0 flex flex-col justify-between">
               <span class="inline-block text-[8px] font-extrabold uppercase tracking-widest bg-gradient-to-r from-amber-400 to-yellow-300 text-stone-950 px-2 py-0.5 rounded-full w-fit">
                 ✦ Featured Promo
@@ -626,7 +626,7 @@
             <img id="livePromoImg" src="" alt="" loading="eager" decoding="sync" onerror="this.classList.add('hidden')" class="hidden w-24 sm:w-28 h-24 sm:h-28 object-cover object-top rounded-xl border border-amber-400/50 shrink-0 shadow-md" />
           </div>
 
-          <div id="livePromoBanner2Card" class="promo-slide skf-hero-slide skf-full-announcement hidden rounded-2xl bg-gradient-to-br from-[#33220a] via-[#1f160b] to-[#120e09] text-white p-3.5 flex items-center justify-between gap-3 border border-amber-400/55 shadow-lg overflow-hidden">
+          <div id="livePromoBanner2Card" class="promo-slide skf-hero-slide skf-full-announcement hidden rounded-2xl bg-gradient-to-br from-[#33220a] via-[#1f160b] to-[#120e09] text-amber-100 p-3.5 flex items-center justify-between gap-3 border border-amber-400/55 shadow-lg overflow-hidden">
             <div class="space-y-1.5 flex-1 min-w-0 flex flex-col justify-between">
               <span class="inline-block text-[8px] font-extrabold uppercase tracking-widest bg-amber-500/25 text-amber-300 border border-amber-400/40 px-2 py-0.5 rounded-full w-fit">
                 ✦ Store Announcement
@@ -639,7 +639,7 @@
             <img id="livePromo2Img" src="" alt="" loading="eager" decoding="sync" onerror="this.classList.add('hidden')" class="hidden w-24 sm:w-28 h-24 sm:h-28 object-cover object-top rounded-xl border border-amber-400/50 shrink-0 shadow-md" />
           </div>
 
-          <div onclick="jumpToAllItems()" class="promo-slide skf-hero-slide cursor-pointer rounded-2xl bg-gradient-to-br from-[#33220a] via-[#1f160b] to-[#120e09] text-white p-3 flex items-center justify-between gap-2.5 border border-amber-400/50 shadow-lg overflow-hidden">
+          <div onclick="jumpToAllItems()" class="promo-slide skf-hero-slide cursor-pointer rounded-2xl bg-gradient-to-br from-[#33220a] via-[#1f160b] to-[#120e09] text-amber-100 p-3 flex items-center justify-between gap-2.5 border border-amber-400/50 shadow-lg overflow-hidden">
             <div class="space-y-1 flex-1 min-w-0">
               <span class="inline-block text-[8px] font-extrabold uppercase tracking-widest bg-gradient-to-r from-amber-400 to-yellow-300 text-stone-950 px-2 py-0.5 rounded-full">
                 ✦ Luxury Apparel
@@ -657,7 +657,7 @@
             </div>
           </div>
 
-          <div onclick="openSplitCategoryStore()" class="promo-slide skf-hero-slide cursor-pointer rounded-2xl bg-gradient-to-br from-[#33220a] via-[#1f160b] to-[#120e09] text-white p-3 flex items-center justify-between gap-2.5 border border-amber-400/50 shadow-lg overflow-hidden">
+          <div onclick="openSplitCategoryStore()" class="promo-slide skf-hero-slide cursor-pointer rounded-2xl bg-gradient-to-br from-[#33220a] via-[#1f160b] to-[#120e09] text-amber-100 p-3 flex items-center justify-between gap-2.5 border border-amber-400/50 shadow-lg overflow-hidden">
             <div class="space-y-1 flex-1 min-w-0">
               <span class="inline-block text-[8px] font-extrabold uppercase tracking-widest bg-amber-500/25 text-amber-300 border border-amber-400/40 px-2 py-0.5 rounded-full">
                 ✦ Complete The Look
@@ -676,7 +676,7 @@
           </div>
 
           <div onclick="window.location.href='track.html'" role="button" tabindex="0"
-            class="promo-slide skf-hero-slide cursor-pointer rounded-2xl bg-gradient-to-br from-[#33220a] via-[#1f160b] to-[#120e09] text-white p-3 flex items-center justify-between gap-2 border border-amber-400/50 hover:border-amber-300 transition shadow-lg overflow-hidden">
+            class="promo-slide skf-hero-slide cursor-pointer rounded-2xl bg-gradient-to-br from-[#33220a] via-[#1f160b] to-[#120e09] text-amber-100 p-3 flex items-center justify-between gap-2 border border-amber-400/50 hover:border-amber-300 transition shadow-lg overflow-hidden">
             <div class="space-y-1 flex-1 min-w-0">
               <span class="inline-block text-[8px] font-extrabold uppercase tracking-widest bg-gradient-to-r from-amber-400 to-yellow-300 text-stone-950 px-2 py-0.5 rounded-full">
                 SEKIFLEX FLEET
@@ -793,7 +793,7 @@
         <form onsubmit="submitSplitCategorySearch(event)" class="flex-1 flex items-center gap-1.5">
           <input id="splitCategorySearchInput" type="search" placeholder="Search Sekiflex Collections..."
             oninput="renderSplitCategoryPanel()"
-            class="w-full bg-[#19150f] border border-amber-400/35 focus:border-amber-400 rounded-full px-3.5 py-1.5 text-xs text-white placeholder:text-stone-400 focus:outline-none" />
+            class="w-full bg-[#19150f] border border-amber-400/35 focus:border-amber-400 rounded-full px-3.5 py-1.5 text-xs text-amber-100 placeholder:text-stone-400 focus:outline-none" />
           <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3 py-1.5 rounded-full shrink-0">
             Search
           </button>
@@ -806,7 +806,7 @@
         <div onclick="handleCategoryPromoBoxClick(0)" class="skf-cat-promo4-card">
           <div class="space-y-1 flex-1 min-w-0">
             <span class="text-[8px] font-extrabold uppercase tracking-wider text-amber-300 block">♛ Promo</span>
-            <p id="catPromoTitle0" class="font-editorial text-xs sm:text-sm font-extrabold text-white leading-tight line-clamp-2">New Arrivals</p>
+            <p id="catPromoTitle0" class="font-editorial text-xs sm:text-sm font-extrabold text-amber-100 leading-tight line-clamp-2">New Arrivals</p>
             <span class="skf-cat-promo4-pill">Shop Now →</span>
           </div>
           <div id="catSpotlightImg0" class="skf-cat-promo4-thumb flex items-center justify-center text-amber-400 font-editorial font-extrabold">SC</div>
@@ -815,7 +815,7 @@
         <div onclick="handleCategoryPromoBoxClick(1)" class="skf-cat-promo4-card">
           <div class="space-y-1 flex-1 min-w-0">
             <span class="text-[8px] font-extrabold uppercase tracking-wider text-amber-300 block">♛ Promo</span>
-            <p id="catPromoTitle1" class="font-editorial text-xs sm:text-sm font-extrabold text-white leading-tight line-clamp-2">Men's Wear</p>
+            <p id="catPromoTitle1" class="font-editorial text-xs sm:text-sm font-extrabold text-amber-100 leading-tight line-clamp-2">Men's Wear</p>
             <span class="skf-cat-promo4-pill">Shop Now →</span>
           </div>
           <div id="catSpotlightImg1" class="skf-cat-promo4-thumb flex items-center justify-center text-amber-400 font-editorial font-extrabold">♛</div>
@@ -824,7 +824,7 @@
         <div onclick="handleCategoryPromoBoxClick(2)" class="skf-cat-promo4-card skf-cat-promo4-tag-shape">
           <div class="space-y-1 flex-1 min-w-0">
             <span class="text-[8px] font-extrabold uppercase tracking-wider text-amber-300 block">♛ Promo</span>
-            <p id="catPromoTitle2" class="font-editorial text-xs sm:text-sm font-extrabold text-white leading-tight line-clamp-2">Best Deals</p>
+            <p id="catPromoTitle2" class="font-editorial text-xs sm:text-sm font-extrabold text-amber-100 leading-tight line-clamp-2">Best Deals</p>
             <span class="skf-cat-promo4-pill">Shop Now →</span>
           </div>
           <div id="catSpotlightImg2" class="skf-cat-promo4-thumb flex items-center justify-center text-amber-400 font-extrabold">✦</div>
@@ -833,7 +833,7 @@
         <div onclick="handleCategoryPromoBoxClick(3)" class="skf-cat-promo4-card">
           <div class="space-y-1 flex-1 min-w-0">
             <span class="text-[8px] font-extrabold uppercase tracking-wider text-amber-300 block">♛ Promo</span>
-            <p id="catPromoTitle3" class="font-editorial text-xs sm:text-sm font-extrabold text-white leading-tight line-clamp-2">Fashion for Everyone</p>
+            <p id="catPromoTitle3" class="font-editorial text-xs sm:text-sm font-extrabold text-amber-100 leading-tight line-clamp-2">Fashion for Everyone</p>
             <span class="skf-cat-promo4-pill">Shop Now →</span>
           </div>
           <div id="catSpotlightImg3" class="skf-cat-promo4-thumb flex items-center justify-center text-amber-400 font-extrabold">🛍️</div>
@@ -863,7 +863,7 @@
             class="bg-stone-900 hover:bg-stone-800 border border-amber-400/25 text-amber-300 text-xs font-bold px-3 py-1.5 rounded-full">
             ← Back
           </button>
-          <h1 class="font-editorial text-base font-bold text-white">My Account</h1>
+          <h1 class="font-editorial text-base font-bold text-amber-200">My Account</h1>
         </div>
         <button type="button" onclick="openStoreSettingsModal()"
           class="bg-stone-900 hover:bg-stone-800 border border-amber-400/30 text-amber-300 text-xs font-bold px-3 py-1.5 rounded-full">
@@ -1012,7 +1012,7 @@
             <span>Facebook</span>
           </a>
           <a href="https://www.tiktok.com/@sekiflex_collections?_r=1&_t=ZS-9BbSAFjxrZW" target="_blank" rel="noopener"
-            class="flex items-center justify-center gap-2 bg-[#1a1610] hover:bg-amber-500/15 border border-amber-400/35 text-white py-2.5 px-3 rounded-xl transition">
+            class="flex items-center justify-center gap-2 bg-[#1a1610] hover:bg-amber-500/15 border border-amber-400/35 text-amber-200 py-2.5 px-3 rounded-xl transition">
             <span class="text-amber-400 text-sm">♪</span>
             <span>TikTok</span>
           </a>
@@ -1042,7 +1042,7 @@
             class="bg-stone-900 hover:bg-stone-800 border border-amber-400/25 text-amber-300 text-xs font-bold px-3 py-1.5 rounded-full">
             ← Back
           </button>
-          <h1 id="cartDrawerHeading" class="font-editorial text-base font-bold text-white">Cart</h1>
+          <h1 id="cartDrawerHeading" class="font-editorial text-base font-bold text-amber-200">Cart</h1>
         </div>
         <button type="button" onclick="skfHandleKeepShopping(event)" class="text-xs font-bold text-amber-300 hover:underline">
           Keep Shopping
@@ -1090,18 +1090,18 @@
             Courier Delivery
           </button>
           <button type="button" id="btnPickupMode" onclick="setFulfillmentMode('pickup')"
-            class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:text-white transition">
+            class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:text-amber-300 transition">
             Store Pickup (Free)
           </button>
         </div>
 
-        <input required id="custName" name="sekiflex_order_recipient" autocomplete="off" type="text" placeholder="Recipient Full Name" class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
-        <input required id="custEmail" name="sekiflex_order_email" autocomplete="off" type="email" placeholder="Email Address (for tracking receipt)" class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
-        <input required id="custPhone" name="sekiflex_order_phone" autocomplete="off" type="tel" placeholder="Phone / WhatsApp Number" class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
+        <input required id="custName" name="sekiflex_order_recipient" autocomplete="off" type="text" placeholder="Recipient Full Name" class="w-full border border-stone-800 bg-[#12141a] text-amber-100 placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
+        <input required id="custEmail" name="sekiflex_order_email" autocomplete="off" type="email" placeholder="Email Address (for tracking receipt)" class="w-full border border-stone-800 bg-[#12141a] text-amber-100 placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
+        <input required id="custPhone" name="sekiflex_order_phone" autocomplete="off" type="tel" placeholder="Phone / WhatsApp Number" class="w-full border border-stone-800 bg-[#12141a] text-amber-100 placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
 
         <div id="deliveryFields" class="space-y-2">
           <div class="grid grid-cols-2 gap-2">
-            <select required id="custCountry" onchange="handleCountryChange()" class="w-full border border-stone-800 bg-[#12141a] text-white rounded-xl px-2.5 py-2.5 text-xs focus:outline-none focus:border-amber-400">
+            <select required id="custCountry" onchange="handleCountryChange()" class="w-full border border-stone-800 bg-[#12141a] text-amber-100 rounded-xl px-2.5 py-2.5 text-xs focus:outline-none focus:border-amber-400">
               <option value="Nigeria">Nigeria</option>
               <option value="United Kingdom">United Kingdom</option>
               <option value="United States">United States</option>
@@ -1109,15 +1109,15 @@
               <option value="Ghana">Ghana</option>
             </select>
 
-            <select required id="custStateSelect" onchange="updateShippingFee()" class="w-full border border-stone-800 bg-[#12141a] text-white rounded-xl px-2.5 py-2.5 text-xs focus:outline-none focus:border-amber-400">
+            <select required id="custStateSelect" onchange="updateShippingFee()" class="w-full border border-stone-800 bg-[#12141a] text-amber-100 rounded-xl px-2.5 py-2.5 text-xs focus:outline-none focus:border-amber-400">
               <option value="">Select State...</option>
             </select>
 
-            <input id="custStateText" oninput="updateShippingFee()" type="text" placeholder="State / Province" class="hidden w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
+            <input id="custStateText" oninput="updateShippingFee()" type="text" placeholder="State / Province" class="hidden w-full border border-stone-800 bg-[#12141a] text-amber-100 placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
           </div>
 
-          <input required id="custCity" type="text" placeholder="City" class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
-          <input required id="custAddress" type="text" placeholder="Full Street Delivery Address" class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
+          <input required id="custCity" type="text" placeholder="City" class="w-full border border-stone-800 bg-[#12141a] text-amber-100 placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
+          <input required id="custAddress" type="text" placeholder="Full Street Delivery Address" class="w-full border border-stone-800 bg-[#12141a] text-amber-100 placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
         </div>
 
         <div id="pickupInfoBox" class="hidden bg-amber-500/10 border border-amber-400/30 rounded-xl p-2.5 text-xs space-y-1">
@@ -1126,26 +1126,45 @@
           <p class="text-stone-400 text-[11px]">Mon–Sat: 7:30 AM – 9:00 PM &bull; Sun: 2:00 PM – 9:00 PM</p>
         </div>
 
-        <input id="custNotes" type="text" placeholder="Delivery/pickup note or size preference (optional)" class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
+        <input id="custNotes" type="text" placeholder="Delivery/pickup note or size preference (optional)" class="w-full border border-stone-800 bg-[#12141a] text-amber-100 placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
 
         <div class="bg-[#12141a] rounded-xl p-2.5 text-xs space-y-1 border border-stone-800">
-          <div class="flex justify-between text-stone-400"><span>Items Subtotal:</span><span id="subTotalText" class="font-semibold text-white">₦0</span></div>
-          <div class="flex justify-between text-stone-400"><span>Delivery (<span id="estDaysText">select state</span>):</span><span id="shipFeeText" class="font-semibold text-white">—</span></div>
-          <div class="flex justify-between font-bold text-sm border-t border-stone-800 pt-1"><span>Total to Pay:</span><span id="grandTotalText" class="text-amber-400">₦0</span></div>
+          <div class="flex justify-between text-stone-400"><span>Items Subtotal:</span><span id="subTotalText" class="font-semibold text-amber-200">₦0</span></div>
+          <div class="flex justify-between text-stone-400"><span>Delivery (<span id="estDaysText">select state</span>):</span><span id="shipFeeText" class="font-semibold text-amber-200">—</span></div>
+          <div class="flex justify-between font-bold text-sm border-t border-stone-800 pt-1"><span class="text-amber-200">Total to Pay:</span><span id="grandTotalText" class="text-amber-400">₦0</span></div>
         </div>
-        <div class="border border-amber-400/25 bg-[#12141a] rounded-xl p-2.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-[11px] font-bold text-amber-300">Instant Online Payment (Paystack)</p>
-            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-              Secured
+
+        <div class="border border-amber-400/30 bg-[#12141a] rounded-2xl p-3 space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-stone-800/80">
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-stone-400">Amount to Pay</p>
+              <p id="payBoxAmountText" class="text-base font-extrabold text-amber-400">₦0</p>
+            </div>
+            <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shrink-0">
+              🔒 Secured
             </span>
           </div>
 
-          <p class="text-[11px] text-stone-300 leading-relaxed">
-            Pay <span class="font-bold text-amber-400" id="payBoxAmountText">₦0</span> instantly on this page via Card, Bank Transfer, or USSD. Your payment confirms automatically without leaving the site.
-          </p>
+          <div id="akwaIbomPodBox" class="hidden space-y-2 pt-0.5">
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+              Akwa Ibom Courier Payment Option
+            </p>
+            <div class="grid grid-cols-2 gap-1.5 bg-stone-950 p-1 rounded-xl border border-stone-800">
+              <button type="button" id="btnPayOnlineMode" onclick="setPaymentMethodChoice('online')"
+                class="py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition">
+                Pay Online Now
+              </button>
+              <button type="button" id="btnPayPodMode" onclick="setPaymentMethodChoice('pod')"
+                class="py-2 px-2 rounded-lg text-[11px] font-bold text-amber-200/80 hover:text-amber-300 transition">
+                Pay on Delivery (Akwa Ibom)
+              </button>
+            </div>
+            <p id="podStatusNote" class="text-[11px] text-emerald-300 leading-snug">
+              Pay on Delivery is available for Akwa Ibom courier deliveries (Total: <strong id="podTotalAmountText" class="text-amber-300">₦0</strong>).
+            </p>
+          </div>
 
-          <label class="flex items-start gap-2 text-[11px] text-stone-300 cursor-pointer">
+          <label class="flex items-start gap-2 text-[11px] text-stone-300 cursor-pointer pt-0.5">
             <input required id="checkoutTermsCheck" type="checkbox" class="mt-0.5 accent-amber-500 shrink-0" />
             <span>
               I accept the <button type="button" onclick="event.preventDefault(); openInfoModal('terms');" class="underline font-bold text-amber-400">Terms &amp; Conditions</button>,
@@ -1156,12 +1175,11 @@
         </div>
 
         <button type="submit" id="submitBtn" class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-3 rounded-xl text-xs transition shadow-2xs">
-          Pay Now with Paystack →
+          Proceed to Payment →
         </button>
       </form>
     </div>
   </div>
-
   <!-- FULL-SCREEN PRODUCT DETAIL VIEW (WITH STAR RATING & COMMENT BOX) -->
   <div id="productDetailModal" onclick="if(event.target === this) closeProductDetailModal();" class="fixed inset-0 z-[75] hidden bg-[#0d0c0a] overflow-y-auto">
     <div class="min-h-screen w-full bg-[#14110c] text-stone-100 flex flex-col justify-between pb-24">
@@ -1169,7 +1187,7 @@
         <div class="relative bg-stone-950">
           <img id="detailModalImg" src="" alt="" loading="eager" decoding="sync" onerror="handleCatalogImgError(this, this.alt)" class="catalog-img-smooth w-full max-h-80 object-contain object-top mx-auto bg-stone-950" />
           <button type="button" onclick="closeProductDetailModal()"
-            class="absolute top-3 right-3 w-8 h-8 rounded-full bg-stone-900/90 hover:bg-stone-800 text-white font-bold text-base border border-white/15 flex items-center justify-center">
+            class="absolute top-3 right-3 w-8 h-8 rounded-full bg-stone-900/90 hover:bg-stone-800 text-amber-300 font-bold text-base border border-amber-400/25 flex items-center justify-center">
             &times;
           </button>
           <span id="detailModalCategory" class="hidden absolute bottom-3 left-3 bg-stone-950/90 text-amber-300 border border-amber-400/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full"></span>
@@ -1178,7 +1196,7 @@
         <div class="p-4 space-y-3.5 max-w-2xl mx-auto">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <h3 id="detailModalName" class="font-editorial text-lg font-bold text-white leading-snug"></h3>
+              <h3 id="detailModalName" class="font-editorial text-lg font-bold text-amber-100 leading-snug"></h3>
               <p id="detailModalStock" class="text-[11px] font-semibold text-emerald-400 mt-0.5"></p>
             </div>
             <div id="detailModalPriceBlock" class="text-right shrink-0"></div>
@@ -1211,7 +1229,7 @@
             <div class="flex items-center justify-between gap-2">
               <h4 class="font-editorial text-base font-bold text-amber-300">Product Ratings &amp; Reviews</h4>
               <span class="text-xs font-extrabold text-amber-400">
-                ★ <span id="detailAvgRatingText" class="text-white">5.0</span>
+                ★ <span id="detailAvgRatingText" class="text-amber-200">5.0</span>
                 <span id="detailReviewCountText" class="text-[11px] font-normal text-stone-400 ml-1">(0 reviews)</span>
               </span>
             </div>
@@ -1230,10 +1248,10 @@
               </div>
 
               <input id="detailReviewAuthorInput" type="text" placeholder="Your Name (shows with your review)"
-                class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400" />
+                class="w-full border border-stone-800 bg-[#12141a] text-amber-100 placeholder:text-stone-500 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400" />
 
               <textarea required id="detailReviewCommentInput" rows="2" placeholder="Write your comment or review for this product..."
-                class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400"></textarea>
+                class="w-full border border-stone-800 bg-[#12141a] text-amber-100 placeholder:text-stone-500 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400"></textarea>
 
               <button type="submit"
                 class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-2 rounded-xl text-xs transition">
@@ -1282,15 +1300,15 @@
 
   <!-- REVIEWS MODAL -->
   <div id="reviewsModal" onclick="if(event.target === this) closeReviewsModal();" class="fixed inset-0 z-[75] hidden bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 overflow-y-auto">
-    <div class="bg-[#12141a] text-white border border-amber-400/25 w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl my-auto max-h-[85vh] overflow-y-auto">
+    <div class="bg-[#12141a] text-amber-100 border border-amber-400/25 w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl my-auto max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2 border-b border-stone-800 pb-2.5">
         <div>
-          <h3 class="font-editorial text-lg font-bold text-white">Ratings &amp; Reviews</h3>
+          <h3 class="font-editorial text-lg font-bold text-amber-200">Ratings &amp; Reviews</h3>
           <p id="reviewCountText" class="text-[11px] text-stone-400">0 reviews</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="text-xs font-extrabold text-amber-400">★ <span id="avgRatingText" class="text-white">5.0</span></span>
-          <button type="button" onclick="closeReviewsModal()" class="w-7 h-7 rounded-full bg-stone-900 text-stone-400 hover:text-white font-bold text-base">&times;</button>
+          <span class="text-xs font-extrabold text-amber-400">★ <span id="avgRatingText" class="text-amber-200">5.0</span></span>
+          <button type="button" onclick="closeReviewsModal()" class="w-7 h-7 rounded-full bg-stone-900 text-stone-400 hover:text-amber-300 font-bold text-base">&times;</button>
         </div>
       </div>
 
@@ -1307,9 +1325,9 @@
           </div>
         </div>
         <input id="reviewAuthorInput" type="text" placeholder="Your Name (shows on your review)"
-          class="w-full border border-stone-800 bg-[#12141a] text-white rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400" />
+          class="w-full border border-stone-800 bg-[#12141a] text-amber-100 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400" />
         <textarea required id="reviewCommentInput" rows="2" placeholder="Write your review..."
-          class="w-full border border-stone-800 bg-[#12141a] text-white rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400"></textarea>
+          class="w-full border border-stone-800 bg-[#12141a] text-amber-100 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400"></textarea>
         <button type="submit"
           class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-2 rounded-xl text-xs transition">
           Post Review
@@ -1322,22 +1340,22 @@
 
   <!-- STORE SETTINGS MODAL -->
   <div id="storeSettingsModal" onclick="if(event.target === this) closeStoreSettingsModal();" class="fixed inset-0 z-[75] hidden bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 overflow-y-auto">
-    <div class="bg-[#12141a] text-white border border-amber-400/25 w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl my-auto">
+    <div class="bg-[#12141a] text-amber-100 border border-amber-400/25 w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl my-auto">
       <div class="flex items-center justify-between border-b border-stone-800 pb-2.5">
         <div>
-          <h3 class="font-editorial text-lg font-bold text-white">Account Settings</h3>
+          <h3 class="font-editorial text-lg font-bold text-amber-200">Account Settings</h3>
           <p class="text-[11px] text-stone-400">Password &amp; notification preferences</p>
         </div>
-        <button type="button" onclick="closeStoreSettingsModal()" class="w-7 h-7 rounded-full bg-stone-900 hover:bg-stone-800 text-stone-400 hover:text-white font-bold text-base">&times;</button>
+        <button type="button" onclick="closeStoreSettingsModal()" class="w-7 h-7 rounded-full bg-stone-900 hover:bg-stone-800 text-stone-400 hover:text-amber-300 font-bold text-base">&times;</button>
       </div>
 
       <form onsubmit="handleAccountPasswordChange(event)" class="bg-stone-950 border border-stone-800 rounded-2xl p-3 space-y-2">
         <p class="text-xs font-bold text-amber-300">Change Password</p>
         <p id="changePasswordMsg" class="hidden text-[11px] font-semibold p-2 rounded-xl"></p>
         <input required id="accountNewPassword" type="password" minlength="6" placeholder="New Password (min. 6 chars)"
-          class="w-full border border-stone-800 bg-[#12141a] text-white rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400" />
+          class="w-full border border-stone-800 bg-[#12141a] text-amber-100 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400" />
         <input required id="accountConfirmPassword" type="password" minlength="6" placeholder="Confirm New Password"
-          class="w-full border border-stone-800 bg-[#12141a] text-white rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400" />
+          class="w-full border border-stone-800 bg-[#12141a] text-amber-100 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400" />
         <button type="submit" id="saveNewPasswordBtn"
           class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 py-2 rounded-xl text-xs font-extrabold transition">
           Update Password
@@ -1351,7 +1369,7 @@
           class="w-4 h-4 accent-amber-500 rounded" />
       </label>
 
-      <button type="button" onclick="closeStoreSettingsModal()" class="w-full bg-stone-800 hover:bg-stone-700 text-white py-2.5 rounded-xl text-xs font-bold">
+      <button type="button" onclick="closeStoreSettingsModal()" class="w-full bg-stone-800 hover:bg-stone-700 text-amber-200 py-2.5 rounded-xl text-xs font-bold">
         Done
       </button>
     </div>
@@ -1359,10 +1377,10 @@
 
   <!-- INFO MODAL -->
   <div id="infoModal" onclick="if(event.target === this) this.classList.add('hidden');" class="fixed inset-0 z-[75] hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-[#12141a] text-white border border-amber-400/25 rounded-3xl max-w-md w-full p-5 space-y-3.5 shadow-2xl my-auto max-h-[85vh] overflow-y-auto">
+    <div class="bg-[#12141a] text-amber-100 border border-amber-400/25 rounded-3xl max-w-md w-full p-5 space-y-3.5 shadow-2xl my-auto max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-stone-800 pb-2.5">
         <h3 id="infoModalTitle" class="font-editorial text-lg font-bold text-amber-300">About Sekiflex Collections</h3>
-        <button type="button" onclick="document.getElementById('infoModal').classList.add('hidden')" class="w-7 h-7 rounded-full bg-stone-900 text-stone-400 hover:text-white font-bold">&times;</button>
+        <button type="button" onclick="document.getElementById('infoModal').classList.add('hidden')" class="w-7 h-7 rounded-full bg-stone-900 text-stone-400 hover:text-amber-300 font-bold">&times;</button>
       </div>
       <div id="infoModalBody" class="skf-policy-wrap text-xs text-stone-300 leading-relaxed"></div>
       <button type="button" onclick="document.getElementById('infoModal').classList.add('hidden')" class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 py-2.5 rounded-xl text-xs font-extrabold">
@@ -1373,13 +1391,13 @@
 
   <!-- Success Modal -->
   <div id="successModal" onclick="if(event.target === this) closeSuccessModalToStore();" class="fixed inset-0 z-[80] hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-[#12141a] text-white border border-amber-400/30 rounded-3xl max-w-sm w-full p-5 text-center space-y-3.5 shadow-2xl relative">
+    <div class="bg-[#12141a] text-amber-100 border border-amber-400/30 rounded-3xl max-w-sm w-full p-5 text-center space-y-3.5 shadow-2xl relative">
       <button type="button" onclick="closeSuccessModalToStore()" aria-label="Back to store"
-        class="absolute top-3.5 left-3.5 inline-flex items-center gap-1 text-xs font-bold text-stone-300 hover:text-white bg-stone-900 hover:bg-stone-800 px-3 py-1 rounded-full transition">
+        class="absolute top-3.5 left-3.5 inline-flex items-center gap-1 text-xs font-bold text-stone-300 hover:text-amber-300 bg-stone-900 hover:bg-stone-800 px-3 py-1 rounded-full transition">
         ← Back
       </button>
       <div class="w-11 h-11 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-400/30 flex items-center justify-center mx-auto text-xl font-bold mt-2">&#10003;</div>
-      <h2 class="font-editorial text-xl font-bold text-white">Order Submitted</h2>
+      <h2 class="font-editorial text-xl font-bold text-amber-200">Order Submitted</h2>
       <p class="text-xs font-semibold text-amber-300 leading-relaxed">
         Thank you for buying from Sekiflex Collections.
       </p>
@@ -1393,7 +1411,7 @@
         <div id="successProductLinksList" class="text-[11px] text-stone-200 space-y-1 break-all"></div>
       </div>
       <a id="orderWhatsappConfirmBtn" href="https://wa.me/2349069037617" target="_blank" rel="noopener"
-         class="block w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl text-xs font-bold transition">
+         class="block w-full bg-emerald-600 hover:bg-emerald-500 text-stone-950 font-extrabold py-2.5 rounded-xl text-xs transition">
         Send Receipt on WhatsApp
       </a>
       <div class="flex gap-2">
@@ -1409,7 +1427,7 @@
 
   <!-- FLOATING AI CIRCLE -->
   <button type="button" id="skfAiFloatingBtn" onclick="toggleSkfAiDrawer()" aria-label="Open AI Assistant" title="AI Assistant"
-    class="fixed bottom-24 right-3 z-40 w-12 h-12 rounded-full bg-gradient-to-tr from-rose-600 via-pink-500 to-amber-300 text-white font-black text-base shadow-[0_0_24px_rgba(244,63,94,0.85)] ring-2 ring-white flex items-center justify-center transition">
+    class="fixed bottom-24 right-3 z-40 w-12 h-12 rounded-full bg-gradient-to-tr from-rose-600 via-pink-500 to-amber-300 text-stone-950 font-black text-base shadow-[0_0_24px_rgba(244,63,94,0.85)] ring-2 ring-amber-300 flex items-center justify-center transition">
     AI
   </button>
 
@@ -1417,17 +1435,17 @@
   <div id="skfAiDrawer" class="hidden fixed inset-x-3 bottom-36 z-[85] max-w-md mx-auto bg-[#0f172a] border-2 border-rose-400 rounded-2xl p-4 shadow-[0_18px_45px_rgba(0,0,0,0.9)] space-y-3">
     <div class="flex items-center justify-between border-b border-slate-700 pb-2">
       <span class="text-xs font-extrabold text-rose-300">✦ Sekiflex AI Assistant</span>
-      <button type="button" onclick="toggleSkfAiDrawer()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-200 hover:text-white text-sm font-bold flex items-center justify-center">&times;</button>
+      <button type="button" onclick="toggleSkfAiDrawer()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-200 hover:text-amber-300 text-sm font-bold flex items-center justify-center">&times;</button>
     </div>
     <div id="skfAiMessages" class="space-y-2 max-h-56 overflow-y-auto text-xs">
-      <div class="bg-slate-800 border border-slate-600 rounded-xl p-2.5 text-white">
+      <div class="bg-slate-800 border border-slate-600 rounded-xl p-2.5 text-amber-100">
         Hi! Ask me to search items, check prices, explain delivery from Uyo, or open vendor onboarding.
       </div>
     </div>
     <form onsubmit="handleSkfAiPrompt(event)" class="flex gap-2">
       <input id="skfAiInput" type="text" required placeholder="Ask anything (e.g. jeans, delivery, vendor)..."
-        class="flex-1 bg-slate-950 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-rose-400" />
-      <button type="submit" class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold transition">Send</button>
+        class="flex-1 bg-slate-950 border border-slate-600 rounded-xl px-3 py-2 text-xs text-amber-100 placeholder:text-slate-400 focus:outline-none focus:border-rose-400" />
+      <button type="submit" class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-stone-950 text-xs font-extrabold transition">Send</button>
     </form>
   </div>
 
@@ -1477,7 +1495,7 @@
     let pictureSearchScores = null;
     let pictureSearchFileName = '';
     let fulfillmentMode = 'delivery';
-    let paymentOption = 'transfer';
+    let paymentOption = 'online';
     let currentShippingFee = 0;
     let currentEstDays = 'select state';
     let currentCustomer = JSON.parse(localStorage.getItem('sekiflex_local_customer_v1') || 'null');
@@ -2610,7 +2628,7 @@
                   <span class="font-mono font-bold text-xs text-amber-300">${code}</span>
                   <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${stPill.cls}">${stPill.text}</span>
                 </div>
-                <p class="text-xs font-extrabold text-white">₦${Number(ord.total_amount || 0).toLocaleString()}</p>
+                <p class="text-xs font-extrabold text-amber-300">₦${Number(ord.total_amount || 0).toLocaleString()}</p>
               </div>
               <span class="text-amber-400 font-bold text-sm shrink-0 pt-0.5">${isOpen ? '⌄' : '›'}</span>
             </div>
@@ -2654,11 +2672,11 @@
       } else if (ql.includes('how are you') || ql.includes('how r u') || ql.includes('how far')) {
         replyHtml = 'I am doing great, thank you! What item or info can I help you with today?';
       } else if (ql.includes('deliver') || ql.includes('ship') || ql.includes('uyo') || ql.includes('akwa ibom') || ql.includes('track')) {
-        replyHtml = 'We dispatch from Urua Ekpa, Uyo, Akwa Ibom State: Akwa Ibom courier delivery is ₦2,000, other states vary by zone, and Uyo Store Pickup is free. Use Track Order at the top to check any SC code.';
+        replyHtml = 'We dispatch from Urua Ekpa, Uyo, Akwa Ibom State: Akwa Ibom courier delivery is ₦2,000 (Pay on Delivery available for Akwa Ibom courier deliveries), other states vary by zone, and Uyo Store Pickup is free. Use Track Order at the top to check any SC code.';
       } else if (ql.includes('vendor') || ql.includes('marketplace') || ql.includes('sell')) {
         replyHtml = 'Tap <strong>Account</strong> at the bottom and select <strong>Open Marketplace Hub</strong> to open <a href="vendor.html" class="underline text-amber-300 font-bold">vendor.html</a>.';
-      } else if (ql.includes('pay') || ql.includes('card') || ql.includes('transfer') || ql.includes('ussd') || ql.includes('paystack')) {
-        replyHtml = 'At checkout, tap <strong>Pay Now with Paystack →</strong> to pay instantly by Card, Bank Transfer, or USSD with automatic payment confirmation.';
+      } else if (ql.includes('pay') || ql.includes('card') || ql.includes('transfer') || ql.includes('ussd') || ql.includes('delivery')) {
+        replyHtml = 'At checkout, you can pay securely online by Card, Bank Transfer, or USSD, or choose Pay on Delivery when Akwa Ibom courier delivery is selected.';
       } else if (ql.includes('refund') || ql.includes('return') || ql.includes('policy') || ql.includes('privacy') || ql.includes('terms')) {
         replyHtml = 'Open <strong>Account → Company &amp; Policies</strong> to read our full About, Privacy, Refund/Returns/Payment, and Terms &amp; Conditions.';
       } else {
@@ -2672,7 +2690,7 @@
             const safeId = String(m.id).replace(/'/g, "\\'");
             const safeName = String(m.name || 'Item').replace(/</g, '&lt;');
             return `<div class="flex items-center justify-between gap-2 pt-1.5 mt-1.5 border-t border-slate-700">
-              <span class="truncate text-white font-semibold">${safeName} — ₦${Number(m.base_price || 0).toLocaleString()}</span>
+              <span class="truncate text-amber-100 font-semibold">${safeName} — ₦${Number(m.base_price || 0).toLocaleString()}</span>
               <button type="button" onclick="toggleSkfAiDrawer(); openProductDetail('${safeId}');" class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold text-[10px] shrink-0">View</button>
             </div>`;
           }).join('');
@@ -3794,11 +3812,11 @@
         if (view === 'signup') {
           document.getElementById('customerSignUpForm')?.classList.remove('hidden');
           if (upBtn) upBtn.className = 'py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-stone-950 shadow-2xs transition';
-          if (inBtn) inBtn.className = 'py-2 rounded-xl text-xs font-extrabold text-stone-400 hover:text-white transition';
+          if (inBtn) inBtn.className = 'py-2 rounded-xl text-xs font-extrabold text-stone-400 hover:text-amber-300 transition';
         } else {
           document.getElementById('customerSignInForm')?.classList.remove('hidden');
           if (inBtn) inBtn.className = 'py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-stone-950 shadow-2xs transition';
-          if (upBtn) upBtn.className = 'py-2 rounded-xl text-xs font-extrabold text-stone-400 hover:text-white transition';
+          if (upBtn) upBtn.className = 'py-2 rounded-xl text-xs font-extrabold text-stone-400 hover:text-amber-300 transition';
         }
       } else {
         tabsRow?.classList.add('hidden');
@@ -4285,7 +4303,7 @@
       };
       const chosenGradient = colorMap[banner.banner_color] || colorMap[defaultColor] || colorMap.gold;
       const sizeClass = isFullAnnouncement ? 'skf-full-announcement p-3.5 gap-3' : 'p-3 gap-2.5';
-      cardEl.className = `promo-slide skf-hero-slide ${sizeClass} rounded-2xl bg-gradient-to-br ${chosenGradient} text-white flex items-center justify-between border border-amber-400/50 shadow-lg overflow-hidden`;
+      cardEl.className = `promo-slide skf-hero-slide ${sizeClass} rounded-2xl bg-gradient-to-br ${chosenGradient} text-amber-100 flex items-center justify-between border border-amber-400/50 shadow-lg overflow-hidden`;
       textEl.textContent = banner.banner_text;
       if (banner.banner_image_url) {
         imgEl.src = banner.banner_image_url;
@@ -4380,10 +4398,10 @@
       if (btnEl) {
         const orig = btnEl.textContent;
         btnEl.textContent = 'Copied!';
-        btnEl.classList.add('bg-emerald-500', 'text-white');
+        btnEl.classList.add('bg-emerald-500', 'text-stone-950');
         setTimeout(() => {
           btnEl.textContent = orig;
-          btnEl.classList.remove('bg-emerald-500', 'text-white');
+          btnEl.classList.remove('bg-emerald-500', 'text-stone-950');
         }, 1400);
       }
     }
@@ -4400,21 +4418,55 @@
       return country === 'nigeria' && state === 'akwa ibom';
     }
 
+    function setPaymentMethodChoice(choice) {
+      if (choice === 'pod' && !isAkwaIbomCourierSelected()) {
+        paymentOption = 'online';
+        syncPaymentOptionUi();
+        return;
+      }
+      paymentOption = choice === 'pod' ? 'pod' : 'online';
+      syncPaymentOptionUi();
+    }
+
     function syncPaymentOptionUi() {
+      const podBox = document.getElementById('akwaIbomPodBox');
+      const btnOnline = document.getElementById('btnPayOnlineMode');
+      const btnPod = document.getElementById('btnPayPodMode');
       const submitBtn = document.getElementById('submitBtn');
+      const podEligible = isAkwaIbomCourierSelected();
+
+      if (!podEligible && paymentOption === 'pod') {
+        paymentOption = 'online';
+      }
+
+      if (podBox) {
+        podBox.classList.toggle('hidden', !podEligible);
+      }
+
+      if (btnOnline && btnPod) {
+        if (podEligible && paymentOption === 'pod') {
+          btnPod.className = 'py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition';
+          btnOnline.className = 'py-2 px-2 rounded-lg text-[11px] font-bold text-amber-200/80 hover:text-amber-300 transition';
+        } else {
+          btnOnline.className = 'py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition';
+          btnPod.className = 'py-2 px-2 rounded-lg text-[11px] font-bold text-amber-200/80 hover:text-amber-300 transition';
+        }
+      }
+
       if (submitBtn && !submitBtn.disabled) {
-        submitBtn.textContent = 'Pay Now with Paystack →';
+        submitBtn.textContent = (podEligible && paymentOption === 'pod')
+          ? 'Confirm Pay on Delivery Order'
+          : 'Proceed to Payment →';
       }
     }
 
     function setPaymentOption(opt) {
-      paymentOption = 'transfer';
-      syncPaymentOptionUi();
+      setPaymentMethodChoice(opt === 'pod' ? 'pod' : 'online');
     }
 
     function setFulfillmentMode(mode) {
       fulfillmentMode = mode;
-      paymentOption = 'transfer';
+      if (mode !== 'delivery') paymentOption = 'online';
       const btnDel = document.getElementById('btnDeliveryMode');
       const btnPick = document.getElementById('btnPickupMode');
       const delFields = document.getElementById('deliveryFields');
@@ -4425,7 +4477,7 @@
 
       if (mode === 'pickup') {
         btnPick.className = 'py-1.5 px-2.5 rounded-lg text-xs font-bold bg-amber-500 text-stone-950 transition';
-        btnDel.className = 'py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:text-white transition';
+        btnDel.className = 'py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:text-amber-300 transition';
         delFields.classList.add('hidden');
         pickBox.classList.remove('hidden');
         countryEl.required = false;
@@ -4435,7 +4487,7 @@
         addrEl.required = false;
       } else {
         btnDel.className = 'py-1.5 px-2.5 rounded-lg text-xs font-bold bg-amber-500 text-stone-950 transition';
-        btnPick.className = 'py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:text-white transition';
+        btnPick.className = 'py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:text-amber-300 transition';
         delFields.classList.remove('hidden');
         pickBox.classList.add('hidden');
         countryEl.required = true;
@@ -4686,7 +4738,7 @@
               ${mediaInner}
             </div>
             <div class="p-1.5 bg-[#16130f]">
-              <p class="text-[11px] font-semibold text-white truncate">${p.name}</p>
+              <p class="text-[11px] font-semibold text-amber-100 truncate">${p.name}</p>
               ${priceDisplay}
             </div>
           </div>`;
@@ -4811,10 +4863,10 @@
       if (btnEl) {
         const originalText = btnEl.textContent.trim();
         btnEl.textContent = '✓';
-        btnEl.classList.add('bg-emerald-500', 'text-white');
+        btnEl.classList.add('bg-emerald-500', 'text-stone-950');
         setTimeout(() => {
           btnEl.textContent = originalText;
-          btnEl.classList.remove('bg-emerald-500', 'text-white');
+          btnEl.classList.remove('bg-emerald-500', 'text-stone-950');
         }, 700);
       }
 
@@ -4918,7 +4970,7 @@
                   : renderBrandedPlaceholderHtml(item.name)}
               </div>
               <div class="min-w-0 flex-1 space-y-1">
-                <p class="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug">${item.name}</p>
+                <p class="text-xs sm:text-sm font-bold text-amber-100 line-clamp-2 leading-snug">${item.name}</p>
                 <p class="text-sm text-amber-400 font-extrabold">₦${(item.price * item.qty).toLocaleString()}</p>
                 <p class="text-[10px] font-semibold text-emerald-400">In Stock • Sekiflex Express</p>
               </div>
@@ -4930,7 +4982,7 @@
               </button>
               <div class="flex items-center gap-2">
                 <button type="button" onclick="changeQty(${i}, -1)" class="w-7 h-7 bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-300 rounded-lg font-extrabold text-sm">-</button>
-                <span class="text-xs font-extrabold w-5 text-center text-white">${item.qty}</span>
+                <span class="text-xs font-extrabold w-5 text-center text-amber-100">${item.qty}</span>
                 <button type="button" onclick="changeQty(${i}, 1)" class="w-7 h-7 bg-amber-500 hover:bg-amber-400 text-stone-950 rounded-lg font-extrabold text-sm">+</button>
               </div>
             </div>
@@ -4984,6 +5036,135 @@
       }
     }
 
+    async function finalizeCompletedOrder({
+      tracking,
+      custName,
+      custPhone,
+      custEmail,
+      address,
+      city,
+      state,
+      country,
+      custNotes,
+      summary,
+      destination,
+      productLinksEntries,
+      productLinksText,
+      sub,
+      total,
+      orderStatus,
+      payStatus,
+      paymentMethodLabel,
+      paymentRefValue,
+      submitBtn,
+      originalBtnText
+    }) {
+      const orderRecord = {
+        id: 'ord_' + Date.now(),
+        tracking_number: tracking,
+        customer_name: custName,
+        customer_phone: custPhone,
+        customer_email: custEmail,
+        delivery_address: address,
+        city: city,
+        state: fulfillmentMode === 'pickup' ? 'Pickup (Uyo)' : state,
+        country: country,
+        fulfillment_mode: fulfillmentMode,
+        notes: custNotes,
+        package_description: summary,
+        destination,
+        product_links: productLinksEntries,
+        order_amount: sub,
+        delivery_amount: currentShippingFee,
+        total_amount: total,
+        status: orderStatus,
+        payment_status: payStatus,
+        payment_method: paymentMethodLabel,
+        payment_reference: paymentRefValue,
+        sender_ref: paymentRefValue,
+        courier_name: fulfillmentMode === 'pickup' ? 'Uyo HQ Pickup' : 'Sekiflex Dispatch',
+        estimate_delivery: currentEstDays || '1-3 business days',
+        created_at: new Date().toISOString()
+      };
+
+      customerOrdersHistory = JSON.parse(localStorage.getItem(CUSTOMER_ORDERS_KEY) || '[]');
+      if (!customerOrdersHistory.some(o => o.tracking_number === tracking)) {
+        customerOrdersHistory.unshift(orderRecord);
+        localStorage.setItem(CUSTOMER_ORDERS_KEY, JSON.stringify(customerOrdersHistory));
+      }
+      renderAccountOrderHistory();
+
+      try {
+        if (window.SekiflexStore && typeof window.SekiflexStore.createOrder === 'function') {
+          await window.SekiflexStore.createOrder(orderRecord);
+        } else {
+          await fetch('https://sekiflex-collections.vercel.app/api/send-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: 'new_order',
+              adminEmail: STORE_ADMIN_EMAIL,
+              customerEmail: custEmail,
+              customerName: custName,
+              customerPhone: custPhone,
+              trackingNumber: tracking,
+              items: summary,
+              totalAmount: total,
+              status: orderStatus,
+              paymentStatus: payStatus,
+              paymentReference: paymentRefValue,
+              destination
+            })
+          });
+        }
+      } catch (err) {
+        console.warn('Order save/email note:', err);
+      }
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification('Sekiflex Collections Order Placed', {
+            body: `Tracking ${tracking} • ₦${total.toLocaleString()} • ${custName}`
+          });
+        } catch (nErr) {}
+      }
+
+      const waOrderText = encodeURIComponent(
+        `Hello Sekiflex Collections! I have placed an order.\nTracking Code: ${tracking}\nStatus: ${orderStatus} (${payStatus})\nName: ${custName}\nPhone: ${custPhone}\nItems: ${summary}\nProduct Links:\n${productLinksText}\nMethod: ${fulfillmentMode === 'pickup' ? 'Walk-In Store Pickup (Urua Ekpa, Uyo)' : destination}\nTotal Amount (incl. shipping): ₦${total.toLocaleString()}\nPayment Option: ${paymentMethodLabel}` + (paymentRefValue ? `\nReference: ${paymentRefValue}` : '')
+      );
+      document.getElementById('orderWhatsappConfirmBtn').href = `https://wa.me/${STORE_WHATSAPP_NUMBER}?text=${waOrderText}`;
+
+      const linksBox = document.getElementById('successProductLinksBox');
+      const linksList = document.getElementById('successProductLinksList');
+      if (linksBox && linksList && productLinksEntries.length) {
+        linksList.innerHTML = productLinksEntries.map(x => `
+          <div class="flex items-center justify-between gap-2">
+            <span class="truncate font-semibold text-amber-100">${x.name}</span>
+            <button type="button" onclick="navigator.clipboard.writeText('${x.url.replace(/'/g, "\\'")}'); alert('Product link copied!');"
+              class="text-[10px] font-extrabold text-amber-300 hover:underline shrink-0">Copy Link</button>
+          </div>
+          <a href="${x.url}" class="block text-[10px] text-amber-400/90 underline truncate">${x.url}</a>
+        `).join('');
+        linksBox.classList.remove('hidden');
+      }
+
+      cart = [];
+      saveCart();
+      document.getElementById('checkoutForm').reset();
+      prefillCustomerCheckout();
+      paymentOption = 'online';
+      setFulfillmentMode('delivery');
+      toggleCart(false);
+      applyStatusBadgeStyle(document.getElementById('successOrderStatusBadge'), `${orderStatus} • ${payStatus}`);
+      document.getElementById('newTrackingCode').textContent = tracking;
+      document.getElementById('trackNowLink').href = `track.html?tracking=${tracking}`;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalBtnText;
+      }
+      openSuccessModalWithHistory();
+    }
+
     async function placeOrder(e) {
       e.preventDefault();
       if (!cart.length) return alert('Add at least one item to your cart first.');
@@ -5010,21 +5191,12 @@
         destination = `${address}, ${city}, ${state}, ${country}`;
       }
 
-      if (typeof PaystackPop === 'undefined') {
-        return alert('Payment gateway failed to load. Please refresh the page and try again.');
-      }
-
+      const isPod = paymentOption === 'pod' && isAkwaIbomCourierSelected();
       const submitBtn = document.getElementById('submitBtn');
-      const originalBtnText = submitBtn ? submitBtn.textContent : 'Pay Now with Paystack →';
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Opening Paystack...';
-      }
+      const originalBtnText = isPod ? 'Confirm Pay on Delivery Order' : 'Proceed to Payment →';
 
       const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
       const total = sub + currentShippingFee;
-      const amountInKobo = Math.round(total * 100);
-      const paystackRef = 'SKF-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7).toUpperCase();
       const tracking = 'SC-2026-' + Math.random().toString(36).substring(2, 8).toUpperCase();
       const summary = cart.map(i => `${i.qty}x ${i.name}`).join('; ');
       const productLinksEntries = cart.map(i => ({ id: i.id, name: i.name, url: getProductShareUrl(i.id) }));
@@ -5034,12 +5206,55 @@
       const custPhone = document.getElementById('custPhone').value.trim() || currentCustomer?.phone || '';
       const custNotes = (document.getElementById('custNotes')?.value || '').trim();
 
+      if (isPod) {
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Submitting Order...';
+        }
+        await finalizeCompletedOrder({
+          tracking,
+          custName,
+          custPhone,
+          custEmail,
+          address,
+          city,
+          state,
+          country,
+          custNotes,
+          summary,
+          destination,
+          productLinksEntries,
+          productLinksText,
+          sub,
+          total,
+          orderStatus: 'Order processing',
+          payStatus: 'Pay on delivery (pending)',
+          paymentMethodLabel: 'Payment on Delivery (Akwa Ibom)',
+          paymentRefValue: '',
+          submitBtn,
+          originalBtnText
+        });
+        return;
+      }
+
+      if (typeof PaystackPop === 'undefined') {
+        return alert('Payment service could not load. Please refresh the page and try again.');
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Opening Payment...';
+      }
+
+      const amountInKobo = Math.round(total * 100);
+      const txRef = 'SKF-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+
       const handler = PaystackPop.setup({
         key: PAYSTACK_PUBLIC_KEY,
         email: custEmail,
         amount: amountInKobo,
         currency: 'NGN',
-        ref: paystackRef,
+        ref: txRef,
         metadata: {
           custom_fields: [
             { display_name: 'Customer Name', variable_name: 'customer_name', value: custName },
@@ -5076,114 +5291,32 @@
                 throw new Error(verifyData?.message || 'Payment could not be verified.');
               }
 
-              const verifiedRef = verifyData.reference || response.reference || paystackRef;
-              const paymentChannel = 'Paystack (' + (verifyData.channel || 'Online') + ')';
-              const orderStatus = 'Paid & Confirmed';
-              const payStatus = 'Paid';
+              const verifiedRef = verifyData.reference || response.reference || txRef;
+              const channelName = verifyData.channel ? `Online (${verifyData.channel})` : 'Online Payment';
 
-              const orderRecord = {
-                id: 'ord_' + Date.now(),
-                tracking_number: tracking,
-                customer_name: custName,
-                customer_phone: custPhone,
-                customer_email: custEmail,
-                delivery_address: address,
-                city: city,
-                state: fulfillmentMode === 'pickup' ? 'Pickup (Uyo)' : state,
-                country: country,
-                fulfillment_mode: fulfillmentMode,
-                notes: custNotes,
-                package_description: summary,
+              await finalizeCompletedOrder({
+                tracking,
+                custName,
+                custPhone,
+                custEmail,
+                address,
+                city,
+                state,
+                country,
+                custNotes,
+                summary,
                 destination,
-                product_links: productLinksEntries,
-                order_amount: sub,
-                delivery_amount: currentShippingFee,
-                total_amount: total,
-                status: orderStatus,
-                payment_status: payStatus,
-                payment_method: paymentChannel,
-                payment_reference: verifiedRef,
-                sender_ref: verifiedRef,
-                courier_name: fulfillmentMode === 'pickup' ? 'Uyo HQ Pickup' : 'Sekiflex Dispatch',
-                estimate_delivery: currentEstDays || '1-3 business days',
-                created_at: new Date().toISOString()
-              };
-              customerOrdersHistory = JSON.parse(localStorage.getItem(CUSTOMER_ORDERS_KEY) || '[]');
-              if (!customerOrdersHistory.some(o => o.tracking_number === tracking)) {
-                customerOrdersHistory.unshift(orderRecord);
-                localStorage.setItem(CUSTOMER_ORDERS_KEY, JSON.stringify(customerOrdersHistory));
-              }
-              renderAccountOrderHistory();
-
-              try {
-                if (window.SekiflexStore && typeof window.SekiflexStore.createOrder === 'function') {
-                  await window.SekiflexStore.createOrder(orderRecord);
-                } else {
-                  await fetch('https://sekiflex-collections.vercel.app/api/send-email', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                      type: 'new_order',
-                      adminEmail: STORE_ADMIN_EMAIL,
-                      customerEmail: custEmail,
-                      customerName: custName,
-                      customerPhone: custPhone,
-                      trackingNumber: tracking,
-                      items: summary,
-                      totalAmount: total,
-                      status: orderStatus,
-                      paymentStatus: payStatus,
-                      paymentReference: orderRecord.payment_reference,
-                      destination
-                    })
-                  });
-                }
-              } catch (err) {
-                console.warn('Order save/email note:', err);
-              }
-
-              if ('Notification' in window && Notification.permission === 'granted') {
-                try {
-                  new Notification('Sekiflex Collections Order Placed', {
-                    body: `Tracking ${tracking} • ₦${total.toLocaleString()} • ${custName}`
-                  });
-                } catch (nErr) {}
-              }
-
-              const waOrderText = encodeURIComponent(
-                `Hello Sekiflex Collections! I have placed and paid for an order.\nTracking Code: ${tracking}\nStatus: ${orderStatus} (${payStatus})\nName: ${custName}\nPhone: ${custPhone}\nItems: ${summary}\nProduct Links:\n${productLinksText}\nMethod: ${fulfillmentMode === 'pickup' ? 'Walk-In Store Pickup (Urua Ekpa, Uyo)' : destination}\nTotal Amount (incl. shipping): ₦${total.toLocaleString()}\nPayment Method: ${orderRecord.payment_method}\nPaystack Ref: ${orderRecord.payment_reference}`
-              );
-              document.getElementById('orderWhatsappConfirmBtn').href = `https://wa.me/${STORE_WHATSAPP_NUMBER}?text=${waOrderText}`;
-
-              const linksBox = document.getElementById('successProductLinksBox');
-              const linksList = document.getElementById('successProductLinksList');
-              if (linksBox && linksList && productLinksEntries.length) {
-                linksList.innerHTML = productLinksEntries.map(x => `
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="truncate font-semibold text-white">${x.name}</span>
-                    <button type="button" onclick="navigator.clipboard.writeText('${x.url.replace(/'/g, "\\'")}'); alert('Product link copied!');"
-                      class="text-[10px] font-extrabold text-amber-300 hover:underline shrink-0">Copy Link</button>
-                  </div>
-                  <a href="${x.url}" class="block text-[10px] text-amber-400/90 underline truncate">${x.url}</a>
-                `).join('');
-                linksBox.classList.remove('hidden');
-              }
-
-              cart = [];
-              saveCart();
-              document.getElementById('checkoutForm').reset();
-              prefillCustomerCheckout();
-              paymentOption = 'transfer';
-              setFulfillmentMode('delivery');
-              toggleCart(false);
-              applyStatusBadgeStyle(document.getElementById('successOrderStatusBadge'), `${orderStatus} • ${payStatus}`);
-              document.getElementById('newTrackingCode').textContent = tracking;
-              document.getElementById('trackNowLink').href = `track.html?tracking=${tracking}`;
-              if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Pay Now with Paystack →';
-              }
-              openSuccessModalWithHistory();
+                productLinksEntries,
+                productLinksText,
+                sub,
+                total,
+                orderStatus: 'Paid & Confirmed',
+                payStatus: 'Paid',
+                paymentMethodLabel: channelName,
+                paymentRefValue: verifiedRef,
+                submitBtn,
+                originalBtnText
+              });
             } catch (err) {
               alert(err?.message || 'Payment verification failed. Contact support with reference: ' + response.reference);
               if (submitBtn) {
