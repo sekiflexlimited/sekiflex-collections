@@ -1,561 +1,205 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#17191d">
-  <title>Track your order | SEKIFLEX COLLECTIONS</title>
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f59e0b" />
+  <title>Track Order | Sekiflex Collections</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./data/store-client.js"></script>
   <style>
-    .tiny-top-back {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 11px;
-      font-weight: 600;
-      color: #f5c451;
-      text-decoration: none;
-      margin-bottom: 14px;
-      opacity: 0.9;
-      transition: opacity 0.2s ease;
+    body {
+      background-color: #0d0c0a;
+      background-image: radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.2) 0%, rgba(20, 16, 11, 0.96) 50%, #080706 100%);
+      font-family: 'Plus Jakarta Sans', sans-serif;
     }
-    .tiny-top-back:hover {
-      opacity: 1;
-      text-decoration: underline;
-    }
-    .order-card {
-      margin-top: 20px;
-      background: #1f2229;
-      border: 1px solid rgba(245, 196, 81, 0.35);
-      border-radius: 16px;
-      padding: 18px;
-      text-align: left;
-      color: #f4f4f5;
-      font-size: 14px;
-      line-height: 1.6;
-    }
-    .badge-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .status-pill {
-      display: inline-block;
-      font-weight: 800;
-      font-size: 12px;
-      padding: 5px 12px;
-      border-radius: 999px;
-    }
-    .pill-yellow { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
-    .pill-green  { background: #dcfce7; color: #166534; border: 1px solid #22c55e; }
-    .pill-red    { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
-
-    .note-box {
-      margin: 12px 0;
-      padding: 12px 14px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 1.5;
-    }
-    .note-yellow { background: #fef3c7; color: #78350f; border-left: 5px solid #f59e0b; }
-
-    .order-row {
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 8px 0;
-    }
-    .order-label {
-      color: #a1a1aa;
-      font-size: 12px;
-      display: block;
-    }
-
-    .admin-status-box {
-      margin-top: 14px;
-      padding: 14px;
-      border-radius: 12px;
-      background: #14171d;
-      border: 1px solid rgba(245, 196, 81, 0.3);
-    }
-    .admin-status-box label {
-      display: block;
-      font-size: 12px;
-      color: #f5c451;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-    .admin-status-box input,
-    .admin-status-box select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: #0d0f13;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #ffffff;
-      font-size: 13px;
-      margin-bottom: 10px;
-      box-sizing: border-box;
-    }
-    .admin-update-btn {
-      width: 100%;
-      padding: 10px 14px;
-      border-radius: 999px;
-      border: none;
-      background: #f5c451;
-      color: #17191d;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .wa-support-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 10px;
-      padding: 11px 18px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, #22c55e, #16a34a);
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 800;
-      text-decoration: none;
-      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
-      transition: transform 0.2s ease, opacity 0.2s ease;
-    }
-    .wa-support-btn:hover {
-      transform: translateY(-1px);
-      opacity: 0.95;
-    }
-    .site-footer {
-      margin-top: 32px;
-      padding: 20px 16px;
-      text-align: center;
-      border-top: 1px solid rgba(245, 196, 81, 0.14);
-      color: #a1a1aa;
-      font-size: 12px;
-    }
-    .site-footer p {
-      margin: 0 0 4px;
-      letter-spacing: 0.04em;
-    }
-    .site-footer strong {
-      color: #f5c451;
-    }
-    .site-footer small {
-      font-size: 11px;
-      opacity: 0.75;
-    }
+    .font-editorial { font-family: 'Playfair Display', serif; }
   </style>
 </head>
+<body class="text-stone-100 min-h-screen flex flex-col justify-between p-4">
 
-<body class="subpage">
+  <main class="max-w-lg w-full mx-auto space-y-4 pt-2">
+    <header class="flex items-center justify-between gap-2">
+      <a href="index.html"
+        class="bg-stone-900 hover:bg-stone-800 border border-amber-400/30 text-amber-300 text-xs font-bold px-3.5 py-2 rounded-full transition">
+        ← Back to Shop
+      </a>
+      <span class="font-editorial text-base font-bold text-amber-300">Sekiflex Collections</span>
+    </header>
 
-  <header class="site-header">
-    <a class="brand" href="index.html">
-      <span class="brand-mark">S</span>
-      <span>
-        <strong>SEKIFLEX</strong>
-        <small>COLLECTIONS</small>
-      </span>
-    </a>
-
-    <nav class="main-nav">
-      <a href="index.html">Shop Online</a>
-    </nav>
-  </header>
-
-  <main class="subpage-main">
-
-    <a class="tiny-top-back" href="index.html">← Back to Sekiflex Collections</a>
-
-    <p class="eyebrow">SEKIFLEX COLLECTIONS · ORDER SERVICES</p>
-
-    <h1>Track your <em>order.</em></h1>
-
-    <p class="sublead">
-      Enter your SC tracking reference and the last four digits of your registered phone number to view your delivery and payment progress.
-    </p>
-
-    <form class="tracking-form" id="tracking-form">
-
-      <label for="tracking-number">Your SC tracking number</label>
-      <div class="tracking-input-row">
-        <input
-          id="tracking-number"
-          name="tracking-number"
-          placeholder="e.g. SC-2026-9M4K82"
-          autocomplete="off"
-          required
-        >
+    <div class="bg-[#15120d] border border-amber-400/35 rounded-3xl p-5 space-y-4 shadow-2xl">
+      <div class="text-center space-y-1">
+        <span class="inline-block text-[10px] font-extrabold uppercase tracking-widest px-3 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
+          Live Order Tracking
+        </span>
+        <h1 class="font-editorial text-xl font-bold text-white">Track Your Package</h1>
+        <p class="text-xs text-stone-400">Enter your Sekiflex tracking code (e.g. SC-2026-XXXXXX)</p>
       </div>
 
-      <label for="phone-last4">Last 4 digits of your registered phone number</label>
-      <input
-        id="phone-last4"
-        name="phone-last4"
-        type="text"
-        inputmode="numeric"
-        maxlength="4"
-        pattern="[0-9]{4}"
-        placeholder="e.g. 4829"
-        required
-      >
+      <form onsubmit="handleTrackSearch(event)" class="flex gap-2">
+        <input id="trackingInput" type="text" required placeholder="Enter SC-2026-XXXXXX..."
+          class="flex-1 bg-stone-950 border border-stone-800 focus:border-amber-400 rounded-2xl px-4 py-3 text-sm font-mono uppercase text-white placeholder:text-stone-500 focus:outline-none" />
+        <button type="submit"
+          class="bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold px-5 py-3 rounded-2xl text-xs transition shrink-0">
+          Track
+        </button>
+      </form>
 
-      <button class="btn btn-gold" id="trackSubmitBtn" type="submit">
-        Track order →
-      </button>
+      <p id="trackErrorBox" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/75 border border-rose-500/40 rounded-2xl p-3 text-center"></p>
 
-      <small>
-        Enter both details exactly as provided when you placed your order.
-      </small>
+      <!-- ORDER RESULT CARD (CUSTOMER VIEW ONLY — NO ADMIN CONTROLS) -->
+      <div id="orderResultCard" class="hidden space-y-3 pt-1">
+        <div class="bg-[#0f0c08] border border-amber-400/25 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-800 pb-2.5">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Tracking Number</p>
+              <p id="resTrackingCode" class="font-mono text-base font-extrabold text-amber-300"></p>
+            </div>
+            <span id="resStatusBadge" class="text-xs font-extrabold px-3 py-1 rounded-full border"></span>
+          </div>
 
-      <p class="form-message" id="tracking-message" role="status"></p>
-      <div id="tracking-result" aria-live="polite"></div>
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <p class="text-[10px] uppercase tracking-wider text-stone-400">Customer</p>
+              <p id="resCustomerName" class="font-bold text-white text-sm"></p>
+            </div>
+            <div>
+              <p class="text-[10px] uppercase tracking-wider text-stone-400">Items Ordered</p>
+              <p id="resItems" class="font-semibold text-stone-200"></p>
+            </div>
+            <div>
+              <p class="text-[10px] uppercase tracking-wider text-stone-400">Delivery / Pickup Method</p>
+              <p id="resDestination" class="font-semibold text-stone-200"></p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <p class="text-[10px] uppercase tracking-wider text-stone-400">Courier &amp; Estimate</p>
+                <p id="resCourier" class="font-semibold text-stone-200"></p>
+              </div>
+              <div>
+                <p class="text-[10px] uppercase tracking-wider text-stone-400">Payment Status</p>
+                <p id="resPayment" class="font-bold text-amber-300"></p>
+              </div>
+            </div>
+            <div>
+              <p class="text-[10px] uppercase tracking-wider text-stone-400">Total Amount</p>
+              <p id="resTotal" class="font-extrabold text-amber-400 text-base"></p>
+            </div>
+            <div id="resNoteBox" class="hidden bg-amber-500/10 border border-amber-400/30 rounded-xl p-2.5">
+              <p class="text-[10px] font-bold uppercase text-amber-300">Dispatch Update Note</p>
+              <p id="resNoteText" class="text-xs text-amber-100 mt-0.5"></p>
+            </div>
+          </div>
+        </div>
 
-    </form>
-
+        <a id="trackWhatsappHelpBtn" href="https://wa.me/2349069037617" target="_blank" rel="noopener"
+          class="block w-full bg-emerald-600 hover:bg-emerald-500 text-white text-center font-extrabold py-3.5 rounded-2xl text-xs transition shadow-lg">
+          💬 Need Help With This Order? Chat on WhatsApp
+        </a>
+      </div>
+    </div>
   </main>
 
-  <footer class="site-footer">
-    <p>Powered by <strong>SEKIFLEX LIMITED</strong></p>
-    <small>© <span id="year"></span> Sekiflex Limited. All rights reserved.</small>
+  <footer class="pt-6 pb-2 text-center text-xs text-stone-500">
+    Powered by <span class="text-amber-400/80 font-semibold">SEKIFLEX LIMITED</span>
   </footer>
 
-  <script src="./data/store-client.js"></script>
   <script>
-    document.getElementById('year').textContent = new Date().getFullYear();
-
-    const trackNumInput = document.getElementById('tracking-number');
-    const phoneLast4Input = document.getElementById('phone-last4');
-    const CUSTOMER_ORDERS_KEY = 'sekiflex_customer_orders_v1';
-    const ADMIN_PASS_KEY = '1465884925Ab!';
-    const STORE_ADMIN_EMAIL = 'Sekiflexcollections@gmail.com';
-    const GH_PROXY_URL = 'https://sekiflex-collections.vercel.app/api/github';
-    const EMAIL_PROXY_URL = 'https://sekiflex-collections.vercel.app/api/send-email';
-    const ORDERS_PATH = 'data/orders.json';
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const prefillCode = urlParams.get('tracking');
-    if (prefillCode && trackNumInput) {
-      trackNumInput.value = prefillCode.trim().toUpperCase();
+    function getBadgeClasses(statusText) {
+      const low = String(statusText || '').toLowerCase();
+      if (low.includes('cancel') || low.includes('delay')) {
+        return 'bg-rose-950 text-rose-300 border-rose-500/50';
+      }
+      if ((low.includes('deliver') && !low.includes('out for')) || low.includes('confirm') || low.includes('ready for collection')) {
+        return 'bg-emerald-950 text-emerald-300 border-emerald-500/50';
+      }
+      if (low.includes('transit') || low.includes('out for delivery')) {
+        return 'bg-sky-950 text-sky-300 border-sky-500/50';
+      }
+      return 'bg-amber-950 text-amber-300 border-amber-400/50';
     }
 
-    function getStatusClass(text) {
-      const val = String(text || '').toLowerCase();
-      if (val.includes('return') || val.includes('cancel') || val.includes('delay') || val.includes('attempt')) {
-        return 'pill-red';
-      }
-      if (val.includes('confirm') || val.includes('arrive') || val.includes('deliver') || val.includes('received') || val.includes('ready for collection')) {
-        return 'pill-green';
-      }
-      return 'pill-yellow';
-    }
+    async function lookupOrder(codeInput) {
+      const code = String(codeInput || '').trim().toUpperCase();
+      const errEl = document.getElementById('trackErrorBox');
+      const cardEl = document.getElementById('orderResultCard');
+      errEl.classList.add('hidden');
+      cardEl.classList.add('hidden');
 
-    function readLocalOrders() {
+      if (!code) return;
+
+      let orders = [];
       try {
-        const parsed = JSON.parse(localStorage.getItem(CUSTOMER_ORDERS_KEY) || '[]');
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function writeLocalOrders(list) {
-      try {
-        localStorage.setItem(CUSTOMER_ORDERS_KEY, JSON.stringify(list));
+        const res = await fetch(`./data/orders.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const remote = await res.json();
+          if (Array.isArray(remote)) orders = remote;
+        }
       } catch {}
-    }
 
-    async function fetchOrdersFromGitHub() {
-      const localOrders = readLocalOrders();
       try {
-        const res = await fetch(`./${ORDERS_PATH}?t=${Date.now()}`, { cache: 'no-store' });
-        const remoteOrders = res.ok ? await res.json() : [];
-        const combined = [
-          ...localOrders,
-          ...(Array.isArray(remoteOrders) ? remoteOrders : [])
-        ];
-        const seen = new Set();
-        return combined.filter(item => {
-          const code = String(item?.tracking_number || '').trim().toUpperCase();
-          if (!code || seen.has(code)) return false;
-          seen.add(code);
-          return true;
-        });
-      } catch {
-        return localOrders;
-      }
-    }
-
-    window.updateOrderStatusFromTrackPage = async function (trackingCode) {
-      const passEl = document.getElementById('trackAdminPassInput');
-      const statusEl = document.getElementById('trackAdminStatusSelect');
-      const noteEl = document.getElementById('trackAdminNoteInput');
-      const btn = document.getElementById('trackAdminSaveBtn');
-      const msgEl = document.getElementById('tracking-message');
-
-      const enteredPass = (passEl?.value || '').trim();
-      if (enteredPass !== ADMIN_PASS_KEY) {
-        if (msgEl) {
-          msgEl.style.color = '#f87171';
-          msgEl.textContent = 'Incorrect admin password to update order status.';
+        const local = JSON.parse(localStorage.getItem('sekiflex_customer_orders_v1') || '[]');
+        if (Array.isArray(local)) {
+          local.forEach(lo => {
+            if (!orders.some(ro => String(ro.tracking_number || '').toUpperCase() === String(lo.tracking_number || '').toUpperCase())) {
+              orders.push(lo);
+            }
+          });
         }
+      } catch {}
+
+      const match = orders.find(o => String(o.tracking_number || '').trim().toUpperCase() === code);
+      if (!match) {
+        errEl.textContent = `No order found for tracking code "${code}". Please check the code and try again.`;
+        errEl.classList.remove('hidden');
         return;
       }
 
-      const newStatus = statusEl?.value || 'Order processing';
-      const newNote = (noteEl?.value || '').trim();
+      const status = match.status || 'Order processing';
+      const total = Number(match.total_amount || 0) || (Number(match.order_amount || 0) + Number(match.delivery_amount || 0));
 
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Updating Status...';
+      document.getElementById('resTrackingCode').textContent = code;
+      const badge = document.getElementById('resStatusBadge');
+      badge.textContent = status;
+      badge.className = `text-xs font-extrabold px-3 py-1 rounded-full border ${getBadgeClasses(status)}`;
+
+      document.getElementById('resCustomerName').textContent = match.customer_name || 'Customer';
+      document.getElementById('resItems').textContent = match.package_description || '—';
+      document.getElementById('resDestination').textContent = match.destination || '—';
+      document.getElementById('resCourier').textContent = `${match.courier_name || 'Sekiflex Dispatch'} (${match.estimate_delivery || '1-3 business days'})`;
+      document.getElementById('resPayment').textContent = match.payment_status || 'Awaiting payment';
+      document.getElementById('resTotal').textContent = `₦${total.toLocaleString()}`;
+
+      const noteBox = document.getElementById('resNoteBox');
+      if (match.custom_note) {
+        document.getElementById('resNoteText').textContent = match.custom_note;
+        noteBox.classList.remove('hidden');
+      } else {
+        noteBox.classList.add('hidden');
       }
 
-      try {
-        const localList = readLocalOrders();
-        const updatedLocal = localList.map(o => String(o.tracking_number || '').toUpperCase() === trackingCode
-          ? { ...o, status: newStatus, custom_note: newNote || o.custom_note || '' }
-          : o
-        );
-        writeLocalOrders(updatedLocal);
-
-        const ghRes = await fetch(GH_PROXY_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            adminPass: ADMIN_PASS_KEY,
-            path: `contents/${ORDERS_PATH}?ref=main&t=${Date.now()}`,
-            method: 'GET',
-            body: null
-          })
-        });
-        const ghData = await ghRes.json().catch(() => ({}));
-        let remoteList = [];
-        if (ghData && ghData.content) {
-          const clean = String(ghData.content).replace(/\s+/g, '');
-          const bin = atob(clean);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          remoteList = JSON.parse(new TextDecoder().decode(bytes));
-        }
-        if (!Array.isArray(remoteList)) remoteList = [];
-
-        let targetOrder = remoteList.find(o => String(o.tracking_number || '').toUpperCase() === trackingCode)
-          || updatedLocal.find(o => String(o.tracking_number || '').toUpperCase() === trackingCode)
-          || { tracking_number: trackingCode };
-
-        targetOrder = { ...targetOrder, status: newStatus, custom_note: newNote || targetOrder.custom_note || '' };
-
-        const existsInRemote = remoteList.some(o => String(o.tracking_number || '').toUpperCase() === trackingCode);
-        if (existsInRemote) {
-          remoteList = remoteList.map(o => String(o.tracking_number || '').toUpperCase() === trackingCode ? targetOrder : o);
-        } else {
-          remoteList.unshift(targetOrder);
-        }
-
-        const jsonStr = JSON.stringify(remoteList, null, 2);
-        const encBytes = new TextEncoder().encode(jsonStr);
-        let encBin = '';
-        for (let i = 0; i < encBytes.length; i++) encBin += String.fromCharCode(encBytes[i]);
-        const putBody = {
-          message: `Update ${trackingCode} status to ${newStatus}`,
-          content: btoa(encBin),
-          branch: 'main'
-        };
-        if (ghData && ghData.sha) putBody.sha = ghData.sha;
-
-        await fetch(GH_PROXY_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            adminPass: ADMIN_PASS_KEY,
-            path: `contents/${ORDERS_PATH}`,
-            method: 'PUT',
-            body: putBody
-          })
-        });
-
-        await fetch(EMAIL_PROXY_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'status_update',
-            adminEmail: STORE_ADMIN_EMAIL,
-            customerEmail: targetOrder.customer_email || '',
-            customerName: targetOrder.customer_name || 'Valued Customer',
-            customerPhone: targetOrder.customer_phone || '',
-            trackingNumber: trackingCode,
-            items: targetOrder.package_description || '',
-            totalAmount: Number(targetOrder.order_amount || 0) + Number(targetOrder.delivery_amount || 0),
-            status: newStatus,
-            paymentStatus: targetOrder.payment_status || '',
-            destination: targetOrder.destination || '',
-            customNote: newNote || targetOrder.custom_note || ''
-          })
-        }).catch(() => {});
-
-        if (msgEl) {
-          msgEl.style.color = '#34d399';
-          msgEl.textContent = `Updated ${trackingCode} to "${newStatus}" and sent notification.`;
-        }
-        document.getElementById('tracking-form')?.requestSubmit();
-      } catch (err) {
-        if (msgEl) {
-          msgEl.style.color = '#f87171';
-          msgEl.textContent = 'Update error: ' + (err.message || 'Failed');
-        }
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = 'Save Status & Notify';
-        }
-      }
-    };
-
-    function renderAdminStatusControls(trackingCode, currentStatus, currentNote) {
-      const safeCode = String(trackingCode || '').replace(/'/g, "\\'");
-      const safeNote = String(currentNote || '').replace(/"/g, '&quot;');
-      const options = [
-        'Order processing',
-        'Payment confirmed',
-        'Dispatched',
-        'In transit',
-        'Arrived at destination hub',
-        'Out for delivery',
-        'Delivered',
-        'Delayed',
-        'Cancelled'
-      ];
-      return `
-        <div class="admin-status-box">
-          <label for="trackAdminPassInput">Admin Status Update (Enter Admin Password)</label>
-          <input id="trackAdminPassInput" type="password" placeholder="Admin password">
-          <label for="trackAdminStatusSelect">New Order Status</label>
-          <select id="trackAdminStatusSelect">
-            ${options.map(opt => `<option value="${opt}" ${opt === currentStatus ? 'selected' : ''}>${opt}</option>`).join('')}
-          </select>
-          <label for="trackAdminNoteInput">Optional Note</label>
-          <input id="trackAdminNoteInput" type="text" value="${safeNote}" placeholder="Optional dispatch note">
-          <button type="button" id="trackAdminSaveBtn" class="admin-update-btn" onclick="updateOrderStatusFromTrackPage('${safeCode}')">
-            Save Status &amp; Notify
-          </button>
-        </div>
-      `;
+      const waMsg = encodeURIComponent(`Hello Sekiflex Collections, I need help with my order (${code}) — Status: ${status}.`);
+      document.getElementById('trackWhatsappHelpBtn').href = `https://wa.me/2349069037617?text=${waMsg}`;
+      cardEl.classList.remove('hidden');
     }
 
-    document.getElementById('tracking-form').addEventListener('submit', async function (e) {
+    function handleTrackSearch(e) {
       e.preventDefault();
-      const rawCode = trackNumInput.value.trim().toUpperCase();
-      const last4 = phoneLast4Input.value.trim();
-      const msgEl = document.getElementById('tracking-message');
-      const resEl = document.getElementById('tracking-result');
-      const btn = document.getElementById('trackSubmitBtn');
+      const val = document.getElementById('trackingInput').value.trim();
+      if (val) lookupOrder(val);
+    }
 
-      msgEl.textContent = '';
-      resEl.innerHTML = '';
-
-      if (!/^SC-[A-Z0-9-]+$/i.test(rawCode)) {
-        msgEl.style.color = '#f87171';
-        msgEl.textContent = 'Please enter a valid SC tracking number (e.g. SC-2026-9M4K82).';
-        return;
+    (function initTrackFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get('tracking');
+      if (q) {
+        document.getElementById('trackingInput').value = q.toUpperCase();
+        lookupOrder(q);
       }
-
-      if (!/^\d{4}$/.test(last4)) {
-        msgEl.style.color = '#f87171';
-        msgEl.textContent = 'Please enter the last 4 digits of your phone number.';
-        return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = 'Checking Order...';
-      const orders = await fetchOrdersFromGitHub();
-      btn.disabled = false;
-      btn.textContent = 'Track order →';
-
-      const matched = orders.find(o => String(o.tracking_number || '').trim().toUpperCase() === rawCode);
-      const orderWaHref = `https://wa.me/2349069037617?text=${encodeURIComponent(`Hello Sekiflex Collections, please check order ${rawCode} (phone ending in ${last4}).`)}`;
-
-      if (matched) {
-        const digitsOnly = String(matched.customer_phone || '').replace(/\D/g, '');
-        if (digitsOnly && !digitsOnly.endsWith(last4)) {
-          msgEl.style.color = '#f87171';
-          msgEl.textContent = 'Phone digits do not match this tracking number.';
-          return;
-        }
-
-        const orderStatus = matched.status || 'Order processing';
-        const paymentStatus = matched.payment_status || 'Awaiting payment';
-        const totalPaid = Number(matched.order_amount || 0) + Number(matched.delivery_amount || 0);
-
-        resEl.innerHTML = `
-          <div class="order-card">
-            <div class="badge-group">
-              <span class="status-pill ${getStatusClass(orderStatus)}">Order: ${orderStatus}</span>
-              <span class="status-pill ${getStatusClass(paymentStatus)}">Payment: ${paymentStatus}</span>
-            </div>
-            <div style="font-weight:700; font-size:16px; color:#f5c451;">${matched.tracking_number}</div>
-            <div class="order-row">
-              <span class="order-label">Customer</span>
-              <strong>${matched.customer_name || 'Customer'}</strong>
-            </div>
-            <div class="order-row">
-              <span class="order-label">Items Ordered</span>
-              ${matched.package_description || 'Sekiflex Store Order'}
-            </div>
-            <div class="order-row">
-              <span class="order-label">Delivery / Pickup Method</span>
-              ${matched.destination || 'Uyo HQ Pickup'}
-            </div>
-            <div class="order-row">
-              <span class="order-label">Courier &amp; Estimate</span>
-              ${matched.courier_name || 'Sekiflex Dispatch'} (${matched.estimate_delivery || 'Confirmed'})
-            </div>
-            ${matched.custom_note ? `
-            <div class="note-box note-yellow">
-              ${matched.custom_note}
-            </div>` : ''}
-            ${totalPaid > 0 ? `
-            <div class="order-row">
-              <span class="order-label">Total Amount</span>
-              <strong>₦${totalPaid.toLocaleString()}</strong>
-            </div>` : ''}
-            ${renderAdminStatusControls(matched.tracking_number, orderStatus, matched.custom_note || '')}
-            <div style="margin-top: 14px; text-align: center;">
-              <a href="${orderWaHref}" target="_blank" rel="noopener" class="wa-support-btn">
-                💬 Need Help With This Order? Chat on WhatsApp
-              </a>
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      resEl.innerHTML = `
-        <div class="order-card">
-          <div class="badge-group">
-            <span class="status-pill pill-yellow">Tracking Reference: ${rawCode}</span>
-            <span class="status-pill pill-green">Phone Verified (••••${last4})</span>
-          </div>
-          <div class="note-box note-yellow">
-            No published record yet in <code>data/orders.json</code> for <strong>${rawCode}</strong>. Tap below to get your live status directly from Sekiflex Support on WhatsApp.
-          </div>
-          ${renderAdminStatusControls(rawCode, 'Order processing', '')}
-          <div style="margin-top: 12px; text-align: center;">
-            <a href="${orderWaHref}" target="_blank" rel="noopener" class="wa-support-btn">
-              💬 Check Live Status on WhatsApp
-            </a>
-          </div>
-        </div>
-      `;
-    });
+    })();
   </script>
 </body>
 </html>
