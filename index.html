@@ -826,14 +826,19 @@
         </button>
       </div>
 
-      <!-- TOGGLEABLE ORDER HISTORY CARD -->
+      <!-- ORDER & LIVE TRACKING TOGGLE BOX -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
           <button type="button" onclick="toggleOrderHistoryBox()"
             class="flex items-center gap-2 text-left text-xs font-extrabold text-amber-300 hover:text-amber-200">
-            <span>📜</span>
-            <span id="orderHistoryToggleLabel">Show My Order History (Tap to Toggle)</span>
+            <span>📦</span>
+            <span id="orderHistoryToggleLabel">Order &amp; Live Tracking (Tap to Toggle)</span>
           </button>
+          <a href="track.html"
+            class="inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-stone-950 text-[10px] font-extrabold px-3 py-1.5 rounded-full transition">
+            <span>Live Tracking</span>
+            <span>→</span>
+          </a>
         </div>
         <div id="accountOrderHistoryBox" class="hidden space-y-2 text-xs pt-1 border-t border-stone-800/80"></div>
       </div>
@@ -877,7 +882,7 @@
           <button type="button" onclick="openInfoModal('orders')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5 transition">
             <span class="flex items-center gap-3 text-xs font-bold text-stone-100">
               <span>📦</span>
-              <span>Orders &amp; Live Tracking</span>
+              <span>Order &amp; Live Tracking</span>
             </span>
             <span class="text-amber-400 font-bold">›</span>
           </button>
@@ -1463,8 +1468,8 @@
         html: `<span class="skf-policy-badge">Website &amp; Mobile App Support</span><p>Reach us via Live Chat or WhatsApp for order, payment, delivery, or tracking help.</p><div class="skf-policy-tagline">Sekiflex Collections – Your Satisfaction Is Our Priority.</div>`
       },
       orders: {
-        title: 'Orders & Live Tracking – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Real-Time Order Tracking</span><p>Use your tracking code on <a href="track.html" class="underline font-bold text-amber-300">Track Order</a> to check live status updates.</p><div class="skf-policy-tagline">Sekiflex Collections – Shop with Confidence. Track with Ease.</div>`
+        title: 'Order & Live Tracking – Sekiflex Collections',
+        html: `<span class="skf-policy-badge">Real-Time Order Tracking</span><p>Use your tracking code on <a href="track.html" class="underline font-bold text-amber-300">Order &amp; Live Tracking</a> to check live status updates.</p><div class="skf-policy-tagline">Sekiflex Collections – Shop with Confidence. Track with Ease.</div>`
       },
       inbox: {
         title: 'Inbox & Promotional Alerts – Sekiflex Collections',
@@ -1496,8 +1501,8 @@
       box.classList.toggle('hidden', !opening);
       if (label) {
         label.textContent = opening
-          ? 'Hide My Order History (Tap to Close)'
-          : `Show My Order History (${customerOrdersHistory.length})`;
+          ? 'Hide Order & Live Tracking (Tap to Close)'
+          : `Order & Live Tracking (${customerOrdersHistory.length})`;
       }
       if (opening) renderAccountOrderHistory();
     }
@@ -1506,11 +1511,11 @@
       const box = document.getElementById('accountOrderHistoryBox');
       const label = document.getElementById('orderHistoryToggleLabel');
       if (label && box && box.classList.contains('hidden')) {
-        label.textContent = `Show My Order History (${customerOrdersHistory.length})`;
+        label.textContent = `Order & Live Tracking (${customerOrdersHistory.length})`;
       }
       if (!box) return;
       if (!Array.isArray(customerOrdersHistory) || !customerOrdersHistory.length) {
-        box.innerHTML = '<p class="text-stone-400 text-xs">No orders recorded yet on this device. Once you check out, your tracking codes appear here.</p>';
+        box.innerHTML = `<div class="flex items-center justify-between gap-2 text-stone-400 text-xs"><span>No orders recorded yet on this device.</span><a href="track.html" class="px-2.5 py-1 rounded-lg bg-amber-500 text-stone-950 font-extrabold text-[10px] shrink-0">Live Tracking →</a></div>`;
         return;
       }
       box.innerHTML = customerOrdersHistory.slice(0, 10).map(ord => `
@@ -1522,63 +1527,10 @@
           </div>
           <a href="track.html?tracking=${encodeURIComponent(ord.tracking_number)}"
             class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-stone-950 font-extrabold text-[10px] shrink-0">
-            Track
+            Live Tracking
           </a>
         </div>
       `).join('');
-    }
-
-    async function publishOrderToGithubOrdersJson(orderRecord) {
-      const ordersPath = 'data/orders.json';
-      const proxyUrl = 'https://sekiflex-collections.vercel.app/api/github';
-      const adminPass = '1465884925Ab!';
-      try {
-        const res = await fetch(proxyUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            adminPass,
-            path: `contents/${ordersPath}?ref=main&t=${Date.now()}`,
-            method: 'GET',
-            body: null
-          })
-        });
-        const existingData = await res.json().catch(() => ({}));
-        let list = [];
-        if (existingData && existingData.content) {
-          const clean = String(existingData.content).replace(/\s+/g, '');
-          const bin = atob(clean);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          list = JSON.parse(new TextDecoder().decode(bytes));
-        }
-        if (!Array.isArray(list)) list = [];
-        list.unshift(orderRecord);
-
-        const jsonStr = JSON.stringify(list, null, 2);
-        const encBytes = new TextEncoder().encode(jsonStr);
-        let encBin = '';
-        for (let i = 0; i < encBytes.length; i++) encBin += String.fromCharCode(encBytes[i]);
-        const putBody = {
-          message: `Customer order: ${orderRecord.tracking_number}`,
-          content: btoa(encBin),
-          branch: 'main'
-        };
-        if (existingData && existingData.sha) putBody.sha = existingData.sha;
-
-        await fetch(proxyUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            adminPass,
-            path: `contents/${ordersPath}`,
-            method: 'PUT',
-            body: putBody
-          })
-        });
-      } catch (err) {
-        console.warn('GitHub orders.json sync note:', err);
-      }
     }
 
     window.toggleSkfAiDrawer = function () {
@@ -3370,6 +3322,12 @@
         if (!paidBank || !senderRef) return alert('Please select the Sekiflex bank account you transferred to and enter the sender name/reference.');
       }
 
+      const submitBtn = document.getElementById('submitBtn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting Order...';
+      }
+
       const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
       const total = sub + currentShippingFee;
       const tracking = 'SC-2026-' + Math.random().toString(36).substring(2, 8).toUpperCase();
@@ -3402,31 +3360,37 @@
         created_at: new Date().toISOString()
       };
 
-      customerOrdersHistory.unshift(orderRecord);
-      localStorage.setItem(CUSTOMER_ORDERS_KEY, JSON.stringify(customerOrdersHistory));
+      customerOrdersHistory = JSON.parse(localStorage.getItem(CUSTOMER_ORDERS_KEY) || '[]');
+      if (!customerOrdersHistory.some(o => o.tracking_number === tracking)) {
+        customerOrdersHistory.unshift(orderRecord);
+        localStorage.setItem(CUSTOMER_ORDERS_KEY, JSON.stringify(customerOrdersHistory));
+      }
       renderAccountOrderHistory();
-      await publishOrderToGithubOrdersJson(orderRecord);
 
       try {
-        await fetch('https://sekiflex-collections.vercel.app/api/send-email', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'new_order',
-            adminEmail: STORE_ADMIN_EMAIL,
-            customerEmail: custEmail,
-            customerName: custName,
-            customerPhone: custPhone,
-            trackingNumber: tracking,
-            items: summary,
-            totalAmount: total,
-            status: orderStatus,
-            paymentStatus: payStatus,
-            destination
-          })
-        });
-      } catch (mailErr) {
-        console.warn('Order email alert note:', mailErr);
+        if (window.SekiflexStore && typeof window.SekiflexStore.createOrder === 'function') {
+          await window.SekiflexStore.createOrder(orderRecord);
+        } else {
+          await fetch('https://sekiflex-collections.vercel.app/api/send-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: 'new_order',
+              adminEmail: STORE_ADMIN_EMAIL,
+              customerEmail: custEmail,
+              customerName: custName,
+              customerPhone: custPhone,
+              trackingNumber: tracking,
+              items: summary,
+              totalAmount: total,
+              status: orderStatus,
+              paymentStatus: payStatus,
+              destination
+            })
+          });
+        }
+      } catch (err) {
+        console.warn('Order save/email note:', err);
       }
 
       if ('Notification' in window && Notification.permission === 'granted') {
@@ -3435,10 +3399,6 @@
             body: `Tracking ${tracking} • ₦${total.toLocaleString()} • ${custName}`
           });
         } catch (nErr) {}
-      }
-
-      if (window.SekiflexStore && typeof window.SekiflexStore.createOrder === 'function') {
-        try { await window.SekiflexStore.createOrder(orderRecord); } catch (err) { console.warn('Store order sync note:', err); }
       }
 
       const waOrderText = encodeURIComponent(
@@ -3470,6 +3430,10 @@
       applyStatusBadgeStyle(document.getElementById('successOrderStatusBadge'), `${orderStatus} • ${payStatus}`);
       document.getElementById('newTrackingCode').textContent = tracking;
       document.getElementById('trackNowLink').href = `track.html?tracking=${tracking}`;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'I Have Paid — Confirm Order';
+      }
       openSuccessModalWithHistory();
     }
 
