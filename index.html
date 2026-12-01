@@ -1133,88 +1133,32 @@
           <div class="flex justify-between text-stone-400"><span>Delivery (<span id="estDaysText">select state</span>):</span><span id="shipFeeText" class="font-semibold text-white">—</span></div>
           <div class="flex justify-between font-bold text-sm border-t border-stone-800 pt-1"><span>Total to Pay:</span><span id="grandTotalText" class="text-amber-400">₦0</span></div>
         </div>
-
         <div class="border border-amber-400/25 bg-[#12141a] rounded-xl p-2.5 space-y-2.5">
-          <p class="text-[11px] font-bold text-amber-300">Select Payment Option:</p>
-
-          <div class="grid grid-cols-2 gap-1.5 bg-stone-950 p-1 rounded-xl border border-stone-800">
-            <button type="button" id="btnPayTransfer" onclick="setPaymentOption('transfer')"
-              class="py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition">
-              Bank Transfer
-            </button>
-            <button type="button" id="btnPayOnDelivery" onclick="setPaymentOption('pod')"
-              class="py-2 px-2 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition">
-              Pay on Delivery
-            </button>
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-[11px] font-bold text-amber-300">Instant Online Payment (Paystack)</p>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+              Secured
+            </span>
           </div>
 
-          <p id="podAvailabilityHint" class="text-[10px] font-semibold text-rose-400">
-            Payment on Delivery is available for Akwa Ibom courier deliveries only (shipping included in total).
+          <p class="text-[11px] text-stone-300 leading-relaxed">
+            Pay <span class="font-bold text-amber-400" id="payBoxAmountText">₦0</span> instantly on this page via Card, Bank Transfer, or USSD. Your payment confirms automatically without leaving the site.
           </p>
-
-          <div id="bankTransferFields" class="space-y-2">
-            <p class="text-[11px] text-stone-300">Transfer <span class="font-bold text-amber-400" id="payBoxAmountText">₦0</span> to:</p>
-
-            <div class="bg-stone-950 border border-stone-800 rounded-xl p-2 flex items-center justify-between gap-2">
-              <div class="text-xs">
-                <p class="font-bold text-white">Stanbic IBTC</p>
-                <p class="font-mono font-bold text-xs text-amber-400">0084620625</p>
-                <p class="text-[10px] text-stone-400">Sekiflex Collections</p>
-              </div>
-              <button type="button" onclick="copyAcct('0084620625', 'Stanbic IBTC', this)"
-                class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0 transition">
-                Copy
-              </button>
-            </div>
-
-            <div class="bg-stone-950 border border-stone-800 rounded-xl p-2 flex items-center justify-between gap-2">
-              <div class="text-xs">
-                <p class="font-bold text-white">OPay</p>
-                <p class="font-mono font-bold text-xs text-amber-400">9163755234</p>
-                <p class="text-[10px] text-stone-400">Sekiflex Collections</p>
-              </div>
-              <button type="button" onclick="copyAcct('9163755234', 'OPay', this)"
-                class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0 transition">
-                Copy
-              </button>
-            </div>
-
-            <select required id="paidBankSelect" class="w-full border border-stone-800 bg-stone-950 text-white rounded-xl px-2.5 py-2.5 text-xs focus:outline-none focus:border-amber-400">
-              <option value="">Select Account You Transferred To...</option>
-              <option value="Stanbic IBTC (0084620625)">Paid to Stanbic IBTC — 0084620625</option>
-              <option value="OPay (9163755234)">Paid to OPay — 9163755234</option>
-            </select>
-
-            <input required id="senderRefInput" type="text" placeholder="Sender Account Name or Transfer Reference" class="w-full border border-stone-800 bg-stone-950 text-white placeholder:text-stone-500 rounded-xl px-2.5 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
-          </div>
-
-          <div id="podInfoFields" class="hidden bg-amber-500/10 border border-amber-400/35 rounded-xl p-2.5 space-y-1 text-xs">
-            <p class="font-extrabold text-amber-300">Payment on Delivery — Akwa Ibom State</p>
-            <p class="text-[11px] text-stone-200">
-              Total to pay upon delivery (items + shipping): <strong id="podTotalAmountText" class="text-amber-300">₦0</strong>
-            </p>
-            <p class="text-[10px] text-stone-300">
-              Please keep your phone reachable and have the full total ready when our dispatch rider arrives in Akwa Ibom.
-            </p>
-          </div>
 
           <label class="flex items-start gap-2 text-[11px] text-stone-300 cursor-pointer">
             <input required id="checkoutTermsCheck" type="checkbox" class="mt-0.5 accent-amber-500 shrink-0" />
             <span>
-              I accept the <button type="button" onclick="event.preventDefault(); openInfoModal('terms');" class="underline font-bold text-amber-400">Terms &amp; Conditions</button> and
-              <button type="button" onclick="event.preventDefault(); openInfoModal('refund');" class="underline font-bold text-amber-400">Refund, Returns &amp; Payment Policy</button> before placing this order.
+              I accept the <button type="button" onclick="event.preventDefault(); openInfoModal('terms');" class="underline font-bold text-amber-400">Terms &amp; Conditions</button>,
+              <button type="button" onclick="event.preventDefault(); openInfoModal('refund');" class="underline font-bold text-amber-400">Refund, Returns &amp; Payment Policy</button>, and
+              <button type="button" onclick="event.preventDefault(); openInfoModal('privacy');" class="underline font-bold text-amber-400">Privacy Policy</button>.
             </span>
-          </label>
-
-          <label class="flex items-start gap-2 text-[11px] text-stone-300 cursor-pointer">
-            <input required id="paymentConfirmCheck" type="checkbox" class="mt-0.5 accent-amber-500" />
-            <span id="paymentConfirmLabel">I have completed the bank transfer and accept the <button type="button" onclick="event.preventDefault(); openInfoModal('privacy');" class="underline font-semibold text-amber-400">Privacy Policy</button> &amp; <button type="button" onclick="event.preventDefault(); openInfoModal('terms');" class="underline font-semibold text-amber-400">Terms</button>.</span>
           </label>
         </div>
 
         <button type="submit" id="submitBtn" class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-3 rounded-xl text-xs transition shadow-2xs">
-          I Have Paid — Confirm Order
+          Pay Now with Paystack →
         </button>
+>
       </form>
     </div>
   </div>
