@@ -69,17 +69,41 @@
       100% { transform: scale(1) translateY(0px); }
     }
 
-    @keyframes skfDemoBarFill {
+    @keyframes skfDemoBarFill10s {
       0% { width: 0%; }
       100% { width: 100%; }
     }
 
+    @keyframes skfCartCatchBounce {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.32) translateY(-4px); }
+      70% { transform: scale(0.92); }
+      100% { transform: scale(1); }
+    }
+
     .skf-demo-ken-burns {
-      animation: skfDemoKenBurns 3s ease-in-out infinite;
+      animation: skfDemoKenBurns 3.3s ease-in-out infinite;
     }
 
     .skf-demo-progress-bar {
-      animation: skfDemoBarFill 3s linear forwards;
+      animation: skfDemoBarFill10s 10s linear forwards;
+    }
+
+    .skf-cart-catch {
+      animation: skfCartCatchBounce 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .skf-fly-to-cart-item {
+      position: fixed;
+      z-index: 99;
+      pointer-events: none;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid #fbbf24;
+      box-shadow: 0 12px 28px rgba(245, 158, 11, 0.45);
+      background: #18140e;
+      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.62s ease-in;
+      will-change: transform, opacity;
     }
 
     .skf-cat-promo4-grid {
@@ -370,14 +394,14 @@
 </head>
 <body class="sekiflex-luxury-bg text-stone-100 antialiased pb-24">
 
-  <!-- 3-SECOND AUTO-DISMISSING CATEGORY DEMO WELCOME ON OPEN (NO PHOTOS) -->
+  <!-- 10-SECOND AUTO-DISMISSING CATEGORY DEMO WELCOME ON OPEN (NO PHOTOS) -->
   <div id="skfDemoWelcomeModal" class="fixed inset-0 z-[90] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-gradient-to-b from-[#1d160c] via-[#120f0a] to-[#0c0a07] border-2 border-amber-400/55 rounded-3xl overflow-hidden shadow-2xl">
       <div class="px-4 py-2.5 bg-black/45 border-b border-amber-400/20 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
           <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">
-            ✦ Welcome · Auto-closes in 3s
+            ✦ Welcome · Auto-closes in 10s
           </span>
         </div>
         <button type="button" onclick="dismissWelcomeDemo()" class="text-[11px] font-extrabold text-stone-300 hover:text-white px-2.5 py-0.5 rounded-full bg-stone-900 border border-stone-700">
@@ -400,10 +424,10 @@
             What We Sell &amp; Categories
           </p>
           <p id="demoSceneTitle" class="font-editorial text-sm sm:text-base font-bold text-white leading-snug">
-            Apparel, Dresses, Tops, Sets, Denim &amp; Men's Wear
+            Dresses, Tops, Knit Sets, Denim &amp; Men’s Wear
           </p>
           <p id="demoSceneSub" class="text-[11px] text-stone-300 leading-relaxed">
-            Plus Bags, Footwear, Jewelry, Watches, Beauty &amp; Everyday Essentials.
+            Plus Bags, Footwear, Watches, Jewelry &amp; Beauty Essentials.
           </p>
 
           <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[10px] font-bold text-amber-200">
@@ -1322,7 +1346,7 @@
 
       <button type="button" id="navCartBtn" onclick="switchBottomTab('cart')"
         class="relative flex flex-col items-center justify-center gap-1 text-stone-400 hover:text-amber-300 font-semibold text-[11px] transition">
-        <div class="relative">
+        <div id="skfCartIconWrap" class="relative">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
           <span id="cartCount" class="absolute -top-1.5 -right-2.5 bg-amber-500 text-stone-950 text-[9px] font-extrabold min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center">0</span>
         </div>
@@ -1426,15 +1450,6 @@
         Close
       </button>
     </div>
-  </div>
-
-  <!-- Added-to-Bag Toast Notification -->
-  <div id="bagToast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 hidden bg-[#12141a] text-white px-4 py-2 rounded-full shadow-2xl border border-amber-400/35 flex items-center gap-3 text-xs whitespace-nowrap">
-    <span class="text-emerald-400 font-bold">&#10003;</span>
-    <span id="bagToastText">Added to cart</span>
-    <button type="button" onclick="hideBagToast(); openCartReview();" class="bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold px-3 py-1 rounded-full text-[11px] transition">
-      View Cart
-    </button>
   </div>
 
   <!-- Success Modal -->
@@ -1541,7 +1556,6 @@
     let paymentOption = 'transfer';
     let currentShippingFee = 0;
     let currentEstDays = 'select state';
-    let toastTimer = null;
     let currentCustomer = JSON.parse(localStorage.getItem('sekiflex_local_customer_v1') || 'null');
     let returnToCheckoutAfterAuth = false;
     let pendingResetEmail = '';
@@ -1558,7 +1572,7 @@
     let screenIdleTimer = null;
 
     /* ============================================================
-       3-SECOND CATEGORY DEMO + STEP-BY-STEP BACK & EXIT GUARD
+       10-SECOND CATEGORY DEMO + STEP-BY-STEP BACK & EXIT GUARD
        ============================================================ */
     let demoSlideTimer = null;
     let demoAutoCloseTimer = null;
@@ -1607,11 +1621,11 @@
       demoSlideTimer = setInterval(() => {
         demoSlideIndex = (demoSlideIndex + 1) % DEMO_SCENES.length;
         updateDemoScene(demoSlideIndex);
-      }, 1000);
+      }, 3300);
 
       demoAutoCloseTimer = setTimeout(() => {
         dismissWelcomeDemo();
-      }, 3000);
+      }, 10000);
     }
 
     function dismissWelcomeDemo() {
@@ -4013,17 +4027,60 @@
       }).join('');
     }
 
-    function showBagToast(itemName) {
-      const toast = document.getElementById('bagToast');
-      const totalItems = cart.reduce((s, i) => s + i.qty, 0);
-      document.getElementById('bagToastText').textContent = `${itemName} added (${totalItems} in cart)`;
-      toast.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(hideBagToast, 3000);
-    }
+    function animateItemTossIntoCart(prod, sourceEl) {
+      const cartIconWrap = document.getElementById('skfCartIconWrap') || document.getElementById('navCartBtn');
+      if (!cartIconWrap) return;
 
-    function hideBagToast() {
-      document.getElementById('bagToast').classList.add('hidden');
+      const targetRect = cartIconWrap.getBoundingClientRect();
+      const targetX = targetRect.left + targetRect.width / 2 - 22;
+      const targetY = targetRect.top + targetRect.height / 2 - 22;
+
+      let startX = window.innerWidth / 2 - 24;
+      let startY = window.innerHeight / 2 - 24;
+      if (sourceEl && typeof sourceEl.getBoundingClientRect === 'function') {
+        const cardEl = sourceEl.closest('[data-product-id]') || sourceEl;
+        const imgEl = cardEl.querySelector('img');
+        const rect = (imgEl || cardEl).getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          startX = rect.left + rect.width / 2 - 24;
+          startY = rect.top + rect.height / 2 - 24;
+        }
+      }
+
+      const flyer = document.createElement('div');
+      flyer.className = 'skf-fly-to-cart-item';
+      flyer.style.width = '48px';
+      flyer.style.height = '48px';
+      flyer.style.left = `${startX}px`;
+      flyer.style.top = `${startY}px`;
+      flyer.style.opacity = '1';
+      flyer.style.transform = 'translate3d(0, 0, 0) scale(1) rotate(0deg)';
+
+      const imgSrc = getOwnProductImage(prod);
+      if (imgSrc) {
+        flyer.innerHTML = `<img src="${imgSrc}" alt="" class="w-full h-full object-cover object-top" />`;
+      } else {
+        flyer.innerHTML = `<div class="w-full h-full flex items-center justify-center text-amber-300 font-extrabold text-sm">SC</div>`;
+      }
+
+      document.body.appendChild(flyer);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const dx = targetX - startX;
+          const dy = targetY - startY;
+          flyer.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(0.35) rotate(-18deg)`;
+          flyer.style.opacity = '0.25';
+        });
+      });
+
+      setTimeout(() => {
+        flyer.remove();
+        cartIconWrap.classList.remove('skf-cart-catch');
+        void cartIconWrap.offsetWidth;
+        cartIconWrap.classList.add('skf-cart-catch');
+        setTimeout(() => cartIconWrap.classList.remove('skf-cart-catch'), 480);
+      }, 640);
     }
 
     function addToCart(productId, btnEl) {
@@ -4042,10 +4099,10 @@
         setTimeout(() => {
           btnEl.textContent = originalText;
           btnEl.classList.remove('bg-emerald-500', 'text-white');
-        }, 900);
+        }, 700);
       }
 
-      showBagToast(prod.name);
+      animateItemTossIntoCart(prod, btnEl);
     }
 
     function removeFromCart(idx) {
