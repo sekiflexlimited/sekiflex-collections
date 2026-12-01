@@ -3,12 +3,16 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
-  if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') return res.status(405).json({ message: 'Method not allowed' });
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+  if (req.method !== 'POST') {
+    return res.status(405).json({ message: 'Method not allowed' });
+  }
 
-  const apiKey = String(process.env.RESEND_API_KEY || '').trim();
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
   if (!apiKey) {
-    return res.status(500).json({ message: 'RESEND_API_KEY is missing in Vercel Environment Variables' });
+    return res.status(500).json({ message: 'Missing RESEND_API_KEY in Vercel environment' });
   }
 
   const {
@@ -19,6 +23,7 @@ export default async function handler(req, res) {
     customerPhone = '',
     trackingNumber = '',
     items = '',
+    productLinks = [],
     totalAmount = 0,
     status = 'Order processing',
     paymentStatus = '',
@@ -26,71 +31,229 @@ export default async function handler(req, res) {
     customNote = ''
   } = req.body || {};
 
-  const safeTotal = Number(totalAmount || 0).toLocaleString();
-  const isStatusUpdate = type === 'status_update';
-  const subject = isStatusUpdate
-    ? `Sekiflex Collections Order ${trackingNumber} — ${status}`
-    : `Sekiflex Collections Order Confirmation — ${trackingNumber}`;
+  const fromAddress = 'Sekiflex Collections <orders@send.sekiflexcollections.com>';
+  const safeTracking = String(trackingNumber || '').trim() || 'SC-2026-ORDER';
+  const safeCustomerName = String(customerName || 'Valued Customer').trim();
+  const safeCustomerPhone = String(customerPhone || 'Not provided').trim();
+  const safeCustomerEmail = String(customerEmail || '').trim();
+  const safeAdminEmail = String(adminEmail || 'Sekiflexcollections@gmail.com').trim();
+  const safeItems = String(items || 'Sekiflex Collections Order').trim();
+  const safeDestination = String(destination || 'Sekiflex Collections Fulfillment').trim();
+  const safeNote = String(customNote || '').trim();
+  const formattedAmount = `₦${Number(totalAmount || 0).toLocaleString()}`;
 
-  const htmlBody = `
-    <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;background:#12100c;color:#faf6ee;border:1px solid #f59e0b;border-radius:16px;overflow:hidden;">
-      <div style="background:#1c160d;padding:20px;text-align:center;border-bottom:1px solid rgba(245,158,11,0.3);">
-        <h2 style="margin:0;color:#fbbf24;font-size:20px;">Sekiflex Collections</h2>
-        <p style="margin:4px 0 0;color:#d6d3d1;font-size:12px;">${isStatusUpdate ? 'Live Order Status Update' : 'Order Confirmation & Receipt'}</p>
-      </div>
-      <div style="padding:20px;font-size:14px;line-height:1.6;">
-        <p>Hello <strong>${customerName}</strong>,</p>
-        <p>${isStatusUpdate
-          ? `Your Sekiflex Collections order status has been updated to <strong style="color:#fbbf24;">${status}</strong>.`
-          : `Thank you for shopping with <strong>Sekiflex Collections</strong>! We have received your order and it is currently <strong style="color:#fbbf24;">${status}</strong>.`}</p>
-        <div style="background:#1b1711;border:1px solid rgba(245,158,11,0.35);border-radius:12px;padding:14px;margin:14px 0;">
-          <p style="margin:4px 0;"><strong>Tracking Code:</strong> <span style="color:#fbbf24;font-family:monospace;">${trackingNumber}</span></p>
-          <p style="margin:4px 0;"><strong>Status:</strong> ${status}${paymentStatus ? ` (${paymentStatus})` : ''}</p>
-          <p style="margin:4px 0;"><strong>Items:</strong> ${items}</p>
-          <p style="margin:4px 0;"><strong>Total Amount:</strong> ₦${safeTotal}</p>
-          <p style="margin:4px 0;"><strong>Customer Phone:</strong> ${customerPhone}</p>
-          <p style="margin:4px 0;"><strong>Delivery / Pickup:</strong> ${destination}</p>
-          ${customNote ? `<p style="margin:8px 0 0;color:#fde68a;"><strong>Dispatch Note:</strong> ${customNote}</p>` : ''}
+  const getBadgeTheme = (labelText) => {
+    const low = String(labelText || '').toLowerCase();
+    if (low.includes('cancel') || low.includes('delay') || low.includes('fail') || low.includes('return')) {
+      return {
+        bg: '#450a0a',
+        text: '#fca5a5',
+        border: '#ef4444'
+      };
+    }
+    if (
+      low.includes('deliver') && !low.includes('out for') ||
+      low.includes('payment confirmed') ||
+      low.includes('paid') ||
+      low.includes('packed') ||
+      low.includes('out for delivery') ||
+      low.includes('ready for collection') ||
+      low.includes('confirm')
+    ) {
+      return {
+        bg: '#064e3b',
+        text: '#6ee7b7',
+        border: '#10b981'
+      };
+    }
+    return {
+      bg: '#422006',
+      text: '#fde047',
+      border: '#facc15'
+    };
+  };
+
+  const orderBadge = getBadgeTheme(status);
+  const payBadge = getBadgeTheme(paymentStatus || 'Pending');
+
+  const buildProductLinksHtml = () => {
+    const list = Array.isArray(productLinks) ? productLinks : [];
+    if (!list.length) {
+      return `<p style="margin:6px 0 0;font-size:13px;color:#e7e5e4;"><strong>Items Bought:</strong> ${escapeHtml(safeItems)}</p>`;
+    }
+    const rows = list.map((item) => {
+      const name = escapeHtml(item?.name || 'Sekiflex Item');
+      const url = String(item?.url || 'https://sekiflexcollections.com').trim();
+      const safeUrl = escapeHtml(url);
+      return `
+        <li style="margin:6px 0;padding:8px 10px;background:#1c1710;border:1px solid rgba(251,191,36,0.22);border-radius:10px;">
+          <div style="font-size:13px;font-weight:700;color:#fef3c7;">${name}</div>
+          <a href="${safeUrl}" target="_blank" rel="noopener" style="font-size:12px;color:#fbbf24;text-decoration:underline;word-break:break-all;">View Product on Sekiflex Collections →</a>
+        </li>
+      `;
+    }).join('');
+
+    return `
+      <div style="margin-top:12px;">
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#fbbf24;margin-bottom:6px;">
+          Ordered Items &amp; Product Links
         </div>
-        <p style="text-align:center;margin:20px 0;">
-          <a href="https://sekiflexcollections.com/track.html?tracking=${encodeURIComponent(trackingNumber)}"
-             style="display:inline-block;background:#f59e0b;color:#0d0c0a;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:999px;">
-            Track Your Order →
-          </a>
-        </p>
+        <ul style="list-style:none;padding:0;margin:0;">${rows}</ul>
+      </div>
+    `;
+  };
+
+  const trackUrl = `https://sekiflexcollections.com/track.html?tracking=${encodeURIComponent(safeTracking)}`;
+  const adminUrl = `https://sekiflexcollections.com/store-admin.html`;
+
+  const customerSubject = type === 'status_update'
+    ? `Sekiflex Order Update (${status}) — ${safeTracking}`
+    : `Sekiflex Collections Order Confirmation — ${safeTracking}`;
+
+  const customerHeadline = type === 'status_update'
+    ? 'Order Status Update'
+    : 'Order Confirmation & Receipt';
+
+  const customerIntro = type === 'status_update'
+    ? `Hello <strong>${escapeHtml(safeCustomerName)}</strong>, your order status has been updated by our dispatch team.`
+    : `Hello <strong>${escapeHtml(safeCustomerName)}</strong>, thank you for shopping with <strong>Sekiflex Collections</strong>! Your order has been received.`;
+
+  const customerHtml = `
+    <div style="background:#0d0c0a;padding:20px;font-family:'Segoe UI',Arial,sans-serif;color:#f5f5f4;">
+      <div style="max-width:560px;margin:0 auto;background:#16120c;border:1px solid rgba(251,191,36,0.4);border-radius:18px;overflow:hidden;">
+        <div style="background:linear-gradient(135deg,#2b1d09 0%,#14100a 100%);padding:20px 22px;border-bottom:1px solid rgba(251,191,36,0.3);text-align:center;">
+          <div style="font-size:20px;font-weight:800;color:#fbbf24;letter-spacing:0.02em;">Sekiflex Collections</div>
+          <div style="font-size:12px;color:#d6d3d1;margin-top:4px;">${escapeHtml(customerHeadline)}</div>
+        </div>
+
+        <div style="padding:20px 22px;">
+          <p style="margin:0 0 14px;font-size:14px;line-height:1.55;color:#f5f5f4;">${customerIntro}</p>
+
+          <div style="margin-bottom:14px;">
+            <span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800;background:${orderBadge.bg};color:${orderBadge.text};border:1px solid ${orderBadge.border};margin-right:6px;">
+              Order: ${escapeHtml(status)}
+            </span>
+            ${paymentStatus ? `
+              <span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800;background:${payBadge.bg};color:${payBadge.text};border:1px solid ${payBadge.border};">
+                Payment: ${escapeHtml(paymentStatus)}
+              </span>
+            ` : ''}
+          </div>
+
+          <div style="background:#0f0c08;border:1px solid rgba(251,191,36,0.25);border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.65;">
+            <div><strong style="color:#fbbf24;">Tracking Code:</strong> <span style="font-family:monospace;font-weight:800;color:#ffffff;">${escapeHtml(safeTracking)}</span></div>
+            <div><strong style="color:#fbbf24;">Items:</strong> <span style="color:#e7e5e4;">${escapeHtml(safeItems)}</span></div>
+            <div><strong style="color:#fbbf24;">Total Amount:</strong> <span style="font-weight:800;color:#fbbf24;">${escapeHtml(formattedAmount)}</span></div>
+            <div><strong style="color:#fbbf24;">Delivery / Pickup:</strong> <span style="color:#e7e5e4;">${escapeHtml(safeDestination)}</span></div>
+            ${safeNote ? `<div><strong style="color:#fbbf24;">Dispatch Note:</strong> <span style="color:#fde68a;">${escapeHtml(safeNote)}</span></div>` : ''}
+          </div>
+
+          ${buildProductLinksHtml()}
+
+          <div style="margin-top:18px;text-align:center;">
+            <a href="${escapeHtml(trackUrl)}" target="_blank" rel="noopener" style="display:inline-block;background:#f59e0b;color:#0d0c0a;font-weight:800;font-size:13px;text-decoration:none;padding:11px 22px;border-radius:12px;">
+              Track Your Order Live →
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   `;
 
-  const sendOne = async (toAddr, customSubj) => {
-    if (!toAddr || !String(toAddr).includes('@')) return null;
-    const r = await fetch('https://api.resend.com/emails', {
+  const adminSubject = type === 'status_update'
+    ? `[DISPATCH LOG] ${safeTracking} → ${status} (${safeCustomerName})`
+    : `[NEW ORDER ALERT] ${safeCustomerName} • ${safeTracking} (${formattedAmount})`;
+
+  const adminLeadText = type === 'status_update'
+    ? `Order <strong>${escapeHtml(safeTracking)}</strong> for <strong>${escapeHtml(safeCustomerName)}</strong> has been updated to <strong>${escapeHtml(status)}</strong>.`
+    : `A customer just placed a new order on <strong>Sekiflex Collections</strong>. Review the order details below and visit Dispatch Admin to update its status.`;
+
+  const adminHtml = `
+    <div style="background:#0d0c0a;padding:20px;font-family:'Segoe UI',Arial,sans-serif;color:#f5f5f4;">
+      <div style="max-width:560px;margin:0 auto;background:#16120c;border:1px solid rgba(251,191,36,0.45);border-radius:18px;overflow:hidden;">
+        <div style="background:#261a08;padding:18px 22px;border-bottom:1px solid rgba(251,191,36,0.3);">
+          <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#fbbf24;">Sekiflex Admin Notification</div>
+          <div style="font-size:18px;font-weight:800;color:#ffffff;margin-top:4px;">${type === 'status_update' ? 'Order Status Updated' : 'New Customer Order Placed'}</div>
+        </div>
+
+        <div style="padding:20px 22px;">
+          <p style="margin:0 0 14px;font-size:13.5px;line-height:1.55;color:#e7e5e4;">${adminLeadText}</p>
+
+          <div style="margin-bottom:14px;">
+            <span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800;background:${orderBadge.bg};color:${orderBadge.text};border:1px solid ${orderBadge.border};">
+              Status: ${escapeHtml(status)}
+            </span>
+          </div>
+
+          <div style="background:#0f0c08;border:1px solid rgba(251,191,36,0.25);border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.7;">
+            <div><strong style="color:#fbbf24;">Customer Name:</strong> ${escapeHtml(safeCustomerName)}</div>
+            <div><strong style="color:#fbbf24;">Phone Number:</strong> ${escapeHtml(safeCustomerPhone)}</div>
+            ${safeCustomerEmail ? `<div><strong style="color:#fbbf24;">Customer Email:</strong> ${escapeHtml(safeCustomerEmail)}</div>` : ''}
+            <div><strong style="color:#fbbf24;">Tracking Number:</strong> <span style="font-family:monospace;font-weight:800;color:#ffffff;">${escapeHtml(safeTracking)}</span></div>
+            <div><strong style="color:#fbbf24;">Items:</strong> ${escapeHtml(safeItems)}</div>
+            <div><strong style="color:#fbbf24;">Total Amount:</strong> <strong style="color:#fbbf24;">${escapeHtml(formattedAmount)}</strong></div>
+            <div><strong style="color:#fbbf24;">Payment Status:</strong> ${escapeHtml(paymentStatus || 'Pending')}</div>
+            <div><strong style="color:#fbbf24;">Destination:</strong> ${escapeHtml(safeDestination)}</div>
+            ${safeNote ? `<div><strong style="color:#fbbf24;">Dispatch Note:</strong> ${escapeHtml(safeNote)}</div>` : ''}
+          </div>
+
+          <div style="margin-top:18px;text-align:center;">
+            <a href="${escapeHtml(adminUrl)}" target="_blank" rel="noopener" style="display:inline-block;background:#f59e0b;color:#0d0c0a;font-weight:800;font-size:13px;text-decoration:none;padding:12px 22px;border-radius:12px;">
+              Visit Dispatch Admin to Update Status →
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const sendViaResend = async ({ to, subject, html }) => {
+    const resp = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        from: 'Sekiflex Collections <orders@send.sekiflexcollections.com>',
-        to: [String(toAddr).trim()],
-        subject: customSubj,
-        html: htmlBody
+        from: fromAddress,
+        to: [to],
+        subject,
+        html
       })
     });
-    const data = await r.json().catch(() => ({}));
-    return { ok: r.ok, status: r.status, data };
+    const data = await resp.json().catch(() => ({}));
+    return { ok: resp.ok, status: resp.status, data };
   };
 
   try {
     const results = {};
-    if (adminEmail) {
-      results.admin = await sendOne(adminEmail, `[ADMIN ALERT] ${subject}`);
+
+    if (safeAdminEmail) {
+      results.admin = await sendViaResend({
+        to: safeAdminEmail,
+        subject: adminSubject,
+        html: adminHtml
+      });
     }
-    if (customerEmail && customerEmail.toLowerCase() !== String(adminEmail).toLowerCase()) {
-      results.customer = await sendOne(customerEmail, subject);
+
+    if (safeCustomerEmail && safeCustomerEmail.toLowerCase() !== safeAdminEmail.toLowerCase()) {
+      results.customer = await sendViaResend({
+        to: safeCustomerEmail,
+        subject: customerSubject,
+        html: customerHtml
+      });
     }
+
     return res.status(200).json({ ok: true, results });
   } catch (err) {
-    return res.status(500).json({ message: err.message || 'Failed to send email' });
+    return res.status(500).json({ ok: false, message: err.message || 'Email delivery failed' });
   }
+}
+
+function escapeHtml(val) {
+  return String(val || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
