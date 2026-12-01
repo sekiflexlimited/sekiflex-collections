@@ -137,33 +137,39 @@
   };
 
   window.SekiflexStore.createOrder = async function (orderRecord) {
-    const local = getLocalOrders().filter(o => o.tracking_number !== orderRecord.tracking_number);
-    local.unshift(orderRecord);
+    const links = Array.isArray(orderRecord.product_links)
+      ? orderRecord.product_links
+      : (Array.isArray(orderRecord.productLinks) ? orderRecord.productLinks : []);
+    const normalized = { ...orderRecord, product_links: links };
+
+    const local = getLocalOrders().filter(o => o.tracking_number !== normalized.tracking_number);
+    local.unshift(normalized);
     saveLocalOrders(local);
 
     try {
       const { orders, sha } = await readGithubOrdersFile();
-      const filtered = orders.filter(o => o.tracking_number !== orderRecord.tracking_number);
-      filtered.unshift(orderRecord);
-      await writeGithubOrdersFile(filtered, sha, `New order ${orderRecord.tracking_number}`);
+      const filtered = orders.filter(o => o.tracking_number !== normalized.tracking_number);
+      filtered.unshift(normalized);
+      await writeGithubOrdersFile(filtered, sha, `New order ${normalized.tracking_number}`);
     } catch (e) {
       console.warn('GitHub order write error:', e);
     }
 
     await triggerOrderEmail({
       type: 'new_order',
-      customerEmail: orderRecord.customer_email || '',
-      customerName: orderRecord.customer_name || 'Valued Customer',
-      customerPhone: orderRecord.customer_phone || '',
-      trackingNumber: orderRecord.tracking_number,
-      items: orderRecord.package_description || '',
-      totalAmount: Number(orderRecord.total_amount || 0) || (Number(orderRecord.order_amount || 0) + Number(orderRecord.delivery_amount || 0)),
-      status: orderRecord.status || 'Order processing',
-      paymentStatus: orderRecord.payment_status || 'Awaiting payment',
-      destination: orderRecord.destination || ''
+      customerEmail: normalized.customer_email || '',
+      customerName: normalized.customer_name || 'Valued Customer',
+      customerPhone: normalized.customer_phone || '',
+      trackingNumber: normalized.tracking_number,
+      items: normalized.package_description || '',
+      productLinks: links,
+      totalAmount: Number(normalized.total_amount || 0) || (Number(normalized.order_amount || 0) + Number(normalized.delivery_amount || 0)),
+      status: normalized.status || 'Order processing',
+      paymentStatus: normalized.payment_status || 'Awaiting payment',
+      destination: normalized.destination || ''
     });
 
-    return orderRecord;
+    return normalized;
   };
 
   window.SekiflexStore.updateOrder = async function (trackingNumber, updates) {
@@ -174,6 +180,9 @@
       || { tracking_number: code };
 
     target = { ...target, ...updates, updated_at: new Date().toISOString() };
+    const links = Array.isArray(target.product_links)
+      ? target.product_links
+      : (Array.isArray(target.productLinks) ? target.productLinks : []);
 
     const nextRemote = orders.some(o => String(o.tracking_number || '').toUpperCase() === code)
       ? orders.map(o => String(o.tracking_number || '').toUpperCase() === code ? target : o)
@@ -192,6 +201,7 @@
       customerPhone: target.customer_phone || '',
       trackingNumber: code,
       items: target.package_description || '',
+      productLinks: links,
       totalAmount: Number(target.total_amount || 0) || (Number(target.order_amount || 0) + Number(target.delivery_amount || 0)),
       status: target.status || 'Order processing',
       paymentStatus: target.payment_status || '',
