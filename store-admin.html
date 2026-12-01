@@ -144,7 +144,96 @@
       </form>
     </section>
 
-    <!-- 2. COLLAPSIBLE BANNERS, HERO VIDEO & FREE SHIPPING -->
+    <!-- 2. PROMO CODE GENERATOR & MANAGER (PLACED AFTER ADD PRODUCT) -->
+    <section id="skfPromoAdminSection" class="bg-[#12100c] border border-amber-400/35 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-800 pb-3">
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">DISCOUNT &amp; VOUCHER CONTROL</p>
+          <h2 class="font-editorial text-lg font-bold text-white">Promo Code Generator</h2>
+        </div>
+        <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
+          Unique Codes
+        </span>
+      </div>
+
+      <form onsubmit="skfCreatePromoCode(event)" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="skfPromoCodeInput" class="block text-xs font-bold text-amber-300">Promo Code</label>
+            <div class="flex gap-1.5">
+              <input id="skfPromoCodeInput" type="text" required placeholder="e.g. SKF-8492-K7M2"
+                class="flex-1 bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold uppercase text-white placeholder:text-stone-500 focus:outline-none" />
+              <button type="button" onclick="skfGenerateUniqueCodeIntoInput()"
+                class="bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-300 text-xs font-extrabold px-3.5 py-2.5 rounded-xl shrink-0 transition">
+                Generate
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label for="skfPromoUsageMode" class="block text-xs font-bold text-amber-300">Usage Limit</label>
+            <select id="skfPromoUsageMode" onchange="skfToggleMaxUsesField()"
+              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none">
+              <option value="single">Single Use Only (1 Time Only)</option>
+              <option value="multi">Multiple Uses (Custom Max Uses)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="skfMultiUseWrap" class="hidden space-y-1">
+          <label for="skfPromoMaxUses" class="block text-xs font-bold text-amber-300">Maximum Uses Allowed</label>
+          <input id="skfPromoMaxUses" type="number" min="2" value="5"
+            class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="space-y-1">
+            <label for="skfPromoDiscountType" class="block text-xs font-bold text-amber-300">Discount Type</label>
+            <select id="skfPromoDiscountType"
+              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none">
+              <option value="percent">Percentage (% Off)</option>
+              <option value="fixed">Fixed Amount (₦ Off)</option>
+            </select>
+          </div>
+
+          <div class="space-y-1">
+            <label for="skfPromoDiscountValue" class="block text-xs font-bold text-amber-300">Discount Value</label>
+            <input id="skfPromoDiscountValue" type="number" min="1" required placeholder="e.g. 10 or 2000"
+              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-stone-500 focus:outline-none" />
+          </div>
+
+          <div class="space-y-1">
+            <label for="skfPromoMinSpend" class="block text-xs font-bold text-amber-300">Minimum Purchase Amount (₦)</label>
+            <input id="skfPromoMinSpend" type="number" min="0" value="0" placeholder="0 = any order amount"
+              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-stone-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label for="skfPromoExpiryDate" class="block text-xs font-bold text-amber-300">Expiry Date (Optional)</label>
+          <input id="skfPromoExpiryDate" type="date"
+            class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none" />
+        </div>
+
+        <p id="skfPromoAdminStatus" class="hidden text-xs font-semibold p-2.5 rounded-xl"></p>
+
+        <button type="submit"
+          class="w-full bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 font-extrabold py-2.5 rounded-xl text-xs transition shadow">
+          Save &amp; Activate Promo Code
+        </button>
+      </form>
+
+      <div class="space-y-2 pt-2 border-t border-stone-800">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Generated Promo Codes</h3>
+          <button type="button" onclick="skfRenderPromoAdminList()" class="text-[11px] font-bold text-amber-400 hover:underline">
+            Refresh List
+          </button>
+        </div>
+        <div id="skfPromoCodesList" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+    <!-- 3. COLLAPSIBLE BANNERS, HERO VIDEO & FREE SHIPPING -->
     <section class="bg-[#12100c] border border-amber-400/35 rounded-2xl overflow-hidden shadow-xl">
       <div class="px-4 py-3.5 flex items-center justify-between gap-2 flex-wrap">
         <button type="button" onclick="toggleSectionPanel('bannersPanelBody', 'bannersToggleBtn')"
@@ -224,7 +313,7 @@
       </div>
     </section>
 
-    <!-- 3. COLLAPSIBLE COUNTRY & STATE SHIPPING RATES -->
+    <!-- 4. COLLAPSIBLE COUNTRY & STATE SHIPPING RATES -->
     <section class="bg-[#12100c] border border-amber-400/35 rounded-2xl overflow-hidden shadow-xl">
       <div class="px-4 py-3.5 flex items-center justify-between gap-2">
         <div>
@@ -257,7 +346,7 @@
       </div>
     </section>
 
-    <!-- 4. COLLAPSIBLE STORE PRODUCTS CATALOG -->
+    <!-- 5. COLLAPSIBLE STORE PRODUCTS CATALOG -->
     <section class="bg-[#12100c] border border-amber-400/35 rounded-2xl overflow-hidden shadow-xl">
       <div class="px-4 py-3.5 flex items-center justify-between gap-2">
         <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
@@ -288,10 +377,12 @@
     const STORE_ADMIN_PASS = '1465884925Ab!';
     const PRODUCTS_FILE = 'data/products.json';
     const CONFIG_FILE = 'data/store-config.json';
+    const PROMO_CODES_FILE = 'data/promo-codes.json';
     const PRODUCTS_CACHE_KEY = 'sekiflex_products_cache';
     const CATS_CACHE_KEY = 'sekiflex_cats_cache';
     const ZONES_CACHE_KEY = 'sekiflex_zones_cache';
     const FREE_SHIP_KEY = 'sekiflex_free_shipping_v1';
+    const PROMO_CODES_CACHE_KEY = 'sekiflex_promo_codes_v1';
 
     const CATEGORY_RULES = [
       { name: 'Dresses', keywords: ['dress', 'gown', 'bodycon', 'maxi', 'midi', 'mini dress', 'jumpsuit', 'romper'] },
@@ -344,6 +435,243 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    /* ============================================================
+       PROMO CODE GENERATOR & MANAGER
+       ============================================================ */
+    function skfReadPromoCodes() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(PROMO_CODES_CACHE_KEY) || '[]');
+        return Array.isArray(raw) ? raw : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function skfWritePromoCodes(list) {
+      localStorage.setItem(PROMO_CODES_CACHE_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+    }
+
+    function skfToggleMaxUsesField() {
+      const mode = document.getElementById('skfPromoUsageMode')?.value || 'single';
+      const wrap = document.getElementById('skfMultiUseWrap');
+      if (wrap) wrap.classList.toggle('hidden', mode !== 'multi');
+    }
+
+    function skfShowPromoStatus(msg, isOk = true) {
+      const el = document.getElementById('skfPromoAdminStatus');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `text-xs font-semibold p-2.5 rounded-xl ${
+        isOk
+          ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-500/35'
+          : 'bg-rose-950/80 text-rose-300 border border-rose-500/35'
+      }`;
+      el.classList.remove('hidden');
+    }
+
+    function skfGenerateUniqueCodeIntoInput() {
+      const existingSet = new Set(
+        skfReadPromoCodes().map(item => String(item.code || '').trim().toUpperCase())
+      );
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let candidate = '';
+      let guard = 0;
+
+      do {
+        let p1 = '';
+        let p2 = '';
+        for (let i = 0; i < 4; i++) {
+          p1 += chars.charAt(Math.floor(Math.random() * chars.length));
+          p2 += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        candidate = `SKF-${p1}-${p2}`;
+        guard += 1;
+      } while (existingSet.has(candidate) && guard < 200);
+
+      const input = document.getElementById('skfPromoCodeInput');
+      if (input) {
+        input.value = candidate;
+        input.focus();
+      }
+    }
+
+    async function skfSyncPromoCodesToGithub(list) {
+      try {
+        const { sha } = await readGithubFile(PROMO_CODES_FILE, { promos: [] });
+        await writeGithubFile(
+          PROMO_CODES_FILE,
+          { promos: list, updated_at: new Date().toISOString() },
+          sha,
+          'Update Sekiflex promo codes'
+        );
+      } catch {}
+    }
+
+    async function skfLoadPromoCodesFromGithub() {
+      try {
+        const res = await fetch(`./${PROMO_CODES_FILE}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const payload = await res.json().catch(() => null);
+        const remoteList = Array.isArray(payload?.promos) ? payload.promos : (Array.isArray(payload) ? payload : null);
+        if (!remoteList) return;
+
+        const localList = skfReadPromoCodes();
+        const merged = new Map();
+
+        remoteList.forEach(p => {
+          if (!p?.code) return;
+          const k = String(p.code).trim().toUpperCase();
+          merged.set(k, { ...p, code: k });
+        });
+
+        localList.forEach(p => {
+          if (!p?.code) return;
+          const k = String(p.code).trim().toUpperCase();
+          const prev = merged.get(k);
+          const maxUses = Math.max(1, Number(p.maxUses ?? prev?.maxUses ?? 1));
+          const usedCount = Math.max(Number(p.usedCount || 0), Number(prev?.usedCount || 0));
+          merged.set(k, {
+            ...(prev || {}),
+            ...p,
+            code: k,
+            maxUses,
+            usedCount,
+            active: (p.active !== false) && (usedCount < maxUses)
+          });
+        });
+
+        const finalList = Array.from(merged.values());
+        skfWritePromoCodes(finalList);
+        skfRenderPromoAdminList();
+      } catch {}
+    }
+
+    async function skfCreatePromoCode(e) {
+      e.preventDefault();
+      const codeInput = document.getElementById('skfPromoCodeInput');
+      const usageMode = document.getElementById('skfPromoUsageMode')?.value || 'single';
+      const maxUsesInput = Number(document.getElementById('skfPromoMaxUses')?.value || 5);
+      const discountType = document.getElementById('skfPromoDiscountType')?.value || 'percent';
+      const discountValue = Number(document.getElementById('skfPromoDiscountValue')?.value || 0);
+      const minPurchase = Math.max(0, Number(document.getElementById('skfPromoMinSpend')?.value || 0));
+      const expiresAt = (document.getElementById('skfPromoExpiryDate')?.value || '').trim();
+
+      const cleanCode = String(codeInput?.value || '').trim().toUpperCase().replace(/\s+/g, '');
+      if (!cleanCode) {
+        return skfShowPromoStatus('Please enter or generate a promo code.', false);
+      }
+      if (Number.isNaN(discountValue) || discountValue <= 0) {
+        return skfShowPromoStatus('Please enter a discount value greater than 0.', false);
+      }
+      if (discountType === 'percent' && discountValue > 90) {
+        return skfShowPromoStatus('Percentage discount cannot exceed 90%.', false);
+      }
+
+      const currentList = skfReadPromoCodes();
+      if (currentList.some(item => String(item.code || '').trim().toUpperCase() === cleanCode)) {
+        return skfShowPromoStatus(`Code "${cleanCode}" already exists. Click Generate for a unique code or enter another.`, false);
+      }
+
+      const maxUses = usageMode === 'single' ? 1 : Math.max(2, maxUsesInput);
+      const newPromo = {
+        code: cleanCode,
+        singleUse: usageMode === 'single',
+        maxUses,
+        usedCount: 0,
+        discountType,
+        discountValue,
+        minPurchase,
+        expiresAt,
+        active: true,
+        createdAt: new Date().toISOString()
+      };
+
+      const nextList = [newPromo, ...currentList];
+      skfWritePromoCodes(nextList);
+      skfRenderPromoAdminList();
+      await skfSyncPromoCodesToGithub(nextList);
+
+      skfShowPromoStatus(
+        `Created ${cleanCode} (${usageMode === 'single' ? 'Single Use / 1 time' : `${maxUses} uses`}, min spend ₦${minPurchase.toLocaleString()}).`,
+        true
+      );
+      if (codeInput) codeInput.value = '';
+    }
+
+    function skfCopyPromoCode(code) {
+      const clean = String(code || '').trim();
+      if (!clean) return;
+      navigator.clipboard?.writeText(clean).catch(() => {});
+      skfShowPromoStatus(`Copied promo code: ${clean}`, true);
+    }
+
+    async function skfDeletePromoCode(code) {
+      const clean = String(code || '').trim().toUpperCase();
+      const nextList = skfReadPromoCodes().filter(item => String(item.code || '').trim().toUpperCase() !== clean);
+      skfWritePromoCodes(nextList);
+      skfRenderPromoAdminList();
+      await skfSyncPromoCodesToGithub(nextList);
+      skfShowPromoStatus(`Deleted promo code ${clean}.`, true);
+    }
+
+    function skfRenderPromoAdminList() {
+      const box = document.getElementById('skfPromoCodesList');
+      if (!box) return;
+      const list = skfReadPromoCodes();
+      if (!list.length) {
+        box.innerHTML = '<p class="text-stone-500 text-xs py-2">No promo codes created yet.</p>';
+        return;
+      }
+
+      const nowMs = Date.now();
+      box.innerHTML = list.map(p => {
+        const code = String(p.code || '').trim().toUpperCase();
+        const safeCode = code.replace(/'/g, "\\'");
+        const used = Number(p.usedCount || 0);
+        const max = Math.max(1, Number(p.maxUses || 1));
+        const isUsedUp = used >= max || p.active === false;
+        const isExpired = Boolean(p.expiresAt) && nowMs > new Date(`${p.expiresAt}T23:59:59`).getTime();
+        const discLabel = p.discountType === 'percent'
+          ? `${Number(p.discountValue || 0)}% Off`
+          : `₦${Number(p.discountValue || 0).toLocaleString()} Off`;
+        const minLabel = Number(p.minPurchase || 0) > 0
+          ? `Min order: ₦${Number(p.minPurchase).toLocaleString()}`
+          : 'No min order';
+        const usageLabel = p.singleUse ? `Single Use (${used}/${max})` : `Multi Use (${used}/${max})`;
+        const expLabel = p.expiresAt ? `Expires: ${p.expiresAt}` : 'No expiry';
+
+        let badge = '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">Active</span>';
+        if (isExpired) {
+          badge = '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/30">Expired</span>';
+        } else if (isUsedUp) {
+          badge = '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">Used</span>';
+        }
+
+        return `
+          <div class="bg-[#18140e] border border-amber-400/25 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-mono font-extrabold text-amber-300">${escapeHtml(code)}</span>
+                ${badge}
+                <span class="text-emerald-300 font-bold">${escapeHtml(discLabel)}</span>
+              </div>
+              <p class="text-[11px] text-stone-400">${escapeHtml(minLabel)} &bull; ${escapeHtml(usageLabel)} &bull; ${escapeHtml(expLabel)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="skfCopyPromoCode('${safeCode}')"
+                class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 font-bold text-[11px]">
+                Copy
+              </button>
+              <button type="button" onclick="skfDeletePromoCode('${safeCode}')"
+                class="px-2 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 border border-rose-500/35 text-rose-300 font-bold text-[11px]">
+                &times;
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function normalizeCategoryKey(label) {
@@ -1044,6 +1372,8 @@
     updateFreeShippingButtonUi();
     renderSelectedPhotosPreview();
     updateLiveAutoCategoryHint();
+    skfRenderPromoAdminList();
+    skfLoadPromoCodesFromGithub();
     loadStoreProducts(false);
   </script>
 </body>
