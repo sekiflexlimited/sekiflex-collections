@@ -42,7 +42,6 @@
 </head>
 <body class="text-stone-100 min-h-screen flex flex-col justify-between">
 
-  <!-- TOP HEADER BAR -->
   <header class="sticky top-0 z-30 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/35 px-4 py-3">
     <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
       <button type="button" onclick="handleHubBack()" class="flex items-center gap-3 text-left">
@@ -62,7 +61,6 @@
   </header>
 
   <main class="my-auto max-w-lg w-full mx-auto px-4 py-6 space-y-4">
-    <!-- LOGIN VIEW (MATCHING LUXURY STAFF SIGN-IN CARD) -->
     <section id="hubLoginSection" class="space-y-4">
       <div class="space-y-1">
         <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-amber-400">
@@ -71,7 +69,7 @@
         <h1 class="font-editorial text-4xl font-bold text-white tracking-tight">
           Staff login<span class="text-amber-400">.</span>
         </h1>
-        <p class="text-xs text-stone-400">Restricted to authorized administrator only.</p>
+        <p class="text-xs text-stone-400">Session stays unlocked for 15 minutes per login.</p>
       </div>
 
       <form id="hubLoginForm" autocomplete="off" onsubmit="unlockSekiflexHub(event)"
@@ -86,7 +84,6 @@
               Email address
             </label>
             <input id="hubEmailInput" name="sekiflex_hub_email" type="email" autocomplete="off" value="" required
-              placeholder=""
               class="w-full bg-[#1d1912] border border-amber-400/65 focus:border-amber-300 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
           </div>
 
@@ -95,7 +92,6 @@
               Password
             </label>
             <input id="hubPassInput" name="sekiflex_hub_pass" type="password" autocomplete="new-password" required
-              placeholder=""
               class="w-full bg-[#1d1912] border border-stone-700/80 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
           </div>
 
@@ -107,12 +103,11 @@
       </form>
     </section>
 
-    <!-- UNLOCKED HUB VIEW -->
     <section id="hubUnlockedSection" class="hidden bg-[#12100c] border border-amber-400/35 rounded-3xl p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between gap-2">
         <span class="inline-flex items-center gap-2 text-xs font-extrabold text-emerald-300">
           <span class="live-blink-dot"></span>
-          <span>Admin Session Active</span>
+          <span id="hubSessionTimerLabel">Admin Session (15m)</span>
         </span>
         <div class="flex items-center gap-3 text-xs">
           <button type="button" onclick="refreshVisitorStats(true)" class="font-bold text-amber-300 hover:underline">
@@ -124,7 +119,6 @@
         </div>
       </div>
 
-      <!-- LIVE SHOP VISITORS: TODAY, TOTAL, CURRENTLY -->
       <div class="bg-[#0c0a07] border border-amber-400/30 rounded-2xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
           <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
@@ -152,7 +146,6 @@
         </div>
       </div>
 
-      <!-- COMPACT SIDE-BY-SIDE CARDS: CARGO DISPATCH & STORE -->
       <div class="grid grid-cols-2 gap-2.5">
         <a href="store-admin.html"
           class="rounded-2xl bg-gradient-to-br from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 p-3.5 transition flex flex-col justify-between min-h-[96px]">
@@ -188,23 +181,16 @@
   <script>
     const HUB_ADMIN_EMAIL = 'sekiflexcollections@gmail.com';
     const HUB_ADMIN_PASS = '1465884925Ab!';
-    const SHARED_UNLOCK_KEY = 'sekiflex_admin_session_v1';
+    const HUB_SESSION_EXP_KEY = 'sekiflex_hub_session_exp_v1';
+    const HUB_SESSION_MS = 15 * 60 * 1000;
     const GH_PROXY_URL = 'https://sekiflex-collections.vercel.app/api/github';
     const VISITORS_FILE = 'data/visitors.json';
     const LOCAL_VISITOR_KEY = 'sekiflex_local_visitor_stats_v1';
     let visitorPollTimer = null;
+    let timerTick = null;
 
     function handleHubBack() {
-      const unlocked = document.getElementById('hubUnlockedSection');
-      if (unlocked && !unlocked.classList.contains('hidden')) {
-        window.location.href = 'index.html';
-        return;
-      }
-      if (document.referrer && document.referrer.includes(window.location.hostname) && window.history.length > 1) {
-        window.history.back();
-      } else {
-        window.location.href = 'index.html';
-      }
+      window.location.href = 'index.html';
     }
 
     function decodeUtf8Base64(b64) {
@@ -217,10 +203,7 @@
 
     function getTodayKey() {
       const d = new Date();
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      return `${yyyy}-${mm}-${dd}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
     function computeVisitorCounts(rawObj) {
@@ -287,23 +270,36 @@
       }
     }
 
-    function isHubSessionActive() {
-      return sessionStorage.getItem('sekiflex_hub_unlocked') === '1'
-        || sessionStorage.getItem('sekiflex_dispatch_unlocked') === '1'
-        || localStorage.getItem(SHARED_UNLOCK_KEY) === '1';
+    function getRemainingSessionMs() {
+      const exp = Number(localStorage.getItem(HUB_SESSION_EXP_KEY) || '0');
+      return exp - Date.now();
+    }
+
+    function updateSessionTimerText() {
+      const rem = getRemainingSessionMs();
+      const lbl = document.getElementById('hubSessionTimerLabel');
+      if (rem <= 0) {
+        lockSekiflexHub();
+        return;
+      }
+      if (lbl) {
+        const mins = Math.floor(rem / 60000);
+        const secs = Math.floor((rem % 60000) / 1000);
+        lbl.textContent = `Unlocked (${mins}:${String(secs).padStart(2, '0')} left)`;
+      }
     }
 
     function syncUnlockedState(showPanel) {
       document.getElementById('hubLoginSection')?.classList.toggle('hidden', showPanel);
       document.getElementById('hubUnlockedSection')?.classList.toggle('hidden', !showPanel);
       if (showPanel) {
+        updateSessionTimerText();
         refreshVisitorStats(false);
-        if (!visitorPollTimer) {
-          visitorPollTimer = setInterval(() => refreshVisitorStats(false), 15000);
-        }
-      } else if (visitorPollTimer) {
-        clearInterval(visitorPollTimer);
-        visitorPollTimer = null;
+        if (!visitorPollTimer) visitorPollTimer = setInterval(() => refreshVisitorStats(false), 15000);
+        if (!timerTick) timerTick = setInterval(updateSessionTimerText, 1000);
+      } else {
+        if (visitorPollTimer) { clearInterval(visitorPollTimer); visitorPollTimer = null; }
+        if (timerTick) { clearInterval(timerTick); timerTick = null; }
       }
     }
 
@@ -320,16 +316,12 @@
       }
 
       errEl.classList.add('hidden');
-      sessionStorage.setItem('sekiflex_hub_unlocked', '1');
-      sessionStorage.setItem('sekiflex_dispatch_unlocked', '1');
-      localStorage.setItem(SHARED_UNLOCK_KEY, '1');
+      localStorage.setItem(HUB_SESSION_EXP_KEY, String(Date.now() + HUB_SESSION_MS));
       syncUnlockedState(true);
     }
 
     function lockSekiflexHub() {
-      sessionStorage.removeItem('sekiflex_hub_unlocked');
-      sessionStorage.removeItem('sekiflex_dispatch_unlocked');
-      localStorage.removeItem(SHARED_UNLOCK_KEY);
+      localStorage.removeItem(HUB_SESSION_EXP_KEY);
       syncUnlockedState(false);
       const emailEl = document.getElementById('hubEmailInput');
       const passEl = document.getElementById('hubPassInput');
@@ -337,10 +329,11 @@
       if (passEl) passEl.value = '';
     }
 
-    if (isHubSessionActive()) {
-      sessionStorage.setItem('sekiflex_hub_unlocked', '1');
-      sessionStorage.setItem('sekiflex_dispatch_unlocked', '1');
+    if (getRemainingSessionMs() > 0) {
       syncUnlockedState(true);
+    } else {
+      localStorage.removeItem(HUB_SESSION_EXP_KEY);
+      syncUnlockedState(false);
     }
   </script>
 </body>
