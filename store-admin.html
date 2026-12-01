@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f59e0b" />
-  <title>Sekiflex Collections | Admin &amp; Dispatch Portal</title>
+  <title>Sekiflex Collections | Corporate Admin &amp; Dispatch</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,15 +14,15 @@
     .font-editorial { font-family: 'Playfair Display', serif; }
     body.sekiflex-luxury-bg {
       background-color: #0d0c0a;
-      background-image: radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.25) 0%, rgba(22, 18, 13, 0.96) 46%, #080706 100%);
+      background-image: radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.22) 0%, rgba(20, 16, 12, 0.96) 46%, #080706 100%);
       background-attachment: fixed;
     }
-    .luxury-glass-card {
-      background: linear-gradient(160deg, rgba(31, 25, 17, 0.94) 0%, rgba(18, 15, 11, 0.97) 100%);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(251, 191, 36, 0.16);
+    .corp-card {
+      background: linear-gradient(165deg, rgba(28, 22, 15, 0.96) 0%, rgba(15, 13, 10, 0.98) 100%);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(251, 191, 36, 0.16);
     }
     .skf-input {
-      background-color: #120f0b;
+      background-color: #110e0a;
       border: 1px solid rgba(251, 191, 36, 0.25);
       color: #faf6ee;
     }
@@ -32,176 +32,177 @@
 </head>
 <body class="sekiflex-luxury-bg text-stone-100 min-h-screen antialiased pb-16">
 
-  <!-- 1. PASSWORD-ONLY LUXURY LOGIN SCREEN -->
+  <!-- ON-SCREEN POP-UP NOTIFICATION BANNER -->
+  <div id="skfPopupBanner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[90] w-[92%] max-w-lg rounded-2xl bg-[#18130c] border-2 border-amber-400 shadow-2xl p-3.5 flex items-start justify-between gap-3">
+    <div class="space-y-0.5 min-w-0">
+      <p id="skfPopupTitle" class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Notification</p>
+      <p id="skfPopupBody" class="text-xs text-stone-100 leading-snug"></p>
+    </div>
+    <button type="button" onclick="dismissPopupBanner()" class="text-stone-400 hover:text-white font-bold text-base leading-none shrink-0">&times;</button>
+  </div>
+
+  <!-- 1. LOGIN SCREEN -->
   <div id="loginBox" class="min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-md luxury-glass-card border border-amber-400/35 rounded-3xl p-7 sm:p-8 text-center space-y-5">
-      <div class="w-24 h-24 mx-auto rounded-full bg-gradient-to-br from-amber-500/25 via-[#241a0d] to-stone-950 border-2 border-amber-400 shadow-[0_0_25px_rgba(245,158,11,0.35)] flex flex-col items-center justify-center overflow-hidden">
+    <div class="w-full max-w-md corp-card border border-amber-400/35 rounded-3xl p-7 text-center space-y-5">
+      <div class="w-24 h-24 mx-auto rounded-full bg-[#1c160e] border-2 border-amber-400 overflow-hidden flex items-center justify-center shadow-lg">
         <img src="https://sekiflexcollections.com/icon-512.png" alt="Sekiflex Collections" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-cover" />
-        <span class="hidden font-editorial text-3xl font-extrabold text-amber-400">SC</span>
+        <span class="hidden font-editorial text-2xl font-extrabold text-amber-400">SC</span>
       </div>
-
       <div class="space-y-1">
-        <p class="text-[10px] font-extrabold uppercase tracking-[0.25em] text-amber-400">Sekiflex Limited</p>
-        <h1 class="font-editorial text-2xl sm:text-3xl font-bold text-white">
-          Sekiflex <span class="text-amber-400 italic font-semibold">Collections</span>
-        </h1>
-        <p class="text-xs text-stone-300">Enter your admin password to unlock Store &amp; Dispatch</p>
+        <p class="text-[10px] font-extrabold uppercase tracking-[0.25em] text-amber-400">Sekiflex Limited • Executive Suite</p>
+        <h1 class="font-editorial text-2xl font-bold text-white">Sekiflex <span class="text-amber-400 italic">Collections</span></h1>
+        <p class="text-xs text-stone-400">Sign in to manage catalog, dispatch, order history &amp; alerts</p>
       </div>
-
       <form id="loginForm" class="space-y-3.5 text-left">
-        <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-300/90 mb-1.5">Admin Password</label>
-          <input id="adminPassInput" type="password" required placeholder="••••••••••••"
-            class="w-full skf-input rounded-2xl px-4 py-3 text-sm tracking-wider" />
-        </div>
-        <button id="loginBtn" type="submit"
-          class="w-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-stone-950 py-3 rounded-2xl text-sm font-extrabold shadow-lg transition">
-          Unlock Portal →
+        <input id="adminPassInput" type="password" required placeholder="Enter admin password" class="w-full skf-input rounded-2xl px-4 py-3 text-sm" />
+        <button id="loginBtn" type="submit" class="w-full bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 py-3 rounded-2xl text-sm font-extrabold transition">
+          Access Command Hub →
         </button>
         <p id="loginErr" class="text-rose-300 bg-rose-950/60 border border-rose-500/30 rounded-xl px-3 py-2 text-xs font-semibold text-center hidden"></p>
       </form>
     </div>
   </div>
 
-  <!-- 2. PORTAL LAUNCHER HUB -->
+  <!-- 2. CORPORATE PORTAL HUB + LIVE METRICS BAR -->
   <div id="portalHubBox" class="hidden min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-2xl luxury-glass-card border border-amber-400/35 rounded-3xl p-6 sm:p-8 space-y-6">
-      <div class="text-center space-y-2.5">
-        <div class="w-28 h-28 mx-auto rounded-full bg-gradient-to-br from-amber-500/30 via-[#281d0e] to-stone-950 border-2 border-amber-400 shadow-[0_0_30px_rgba(245,158,11,0.45)] flex flex-col items-center justify-center overflow-hidden">
-          <img src="https://sekiflexcollections.com/icon-512.png" alt="Sekiflex Collections Logo" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-cover" />
-          <div class="hidden text-center">
-            <span class="font-editorial text-3xl font-extrabold text-amber-400 block leading-none">SC</span>
-            <span class="text-[8px] font-extrabold tracking-widest text-amber-200 uppercase">Sekiflex</span>
-          </div>
-        </div>
+    <div class="w-full max-w-3xl corp-card border border-amber-400/35 rounded-3xl p-6 sm:p-8 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/15 pb-4">
         <div>
-          <p class="text-[10px] font-extrabold uppercase tracking-[0.25em] text-amber-400">Management &amp; Logistics Hub</p>
-          <h1 class="font-editorial text-2xl sm:text-3xl font-bold text-white">
-            Sekiflex <span class="text-amber-400 italic font-semibold">Collections</span>
-          </h1>
-          <p class="text-xs text-stone-300 mt-0.5">Choose a portal below to continue</p>
+          <p class="text-[10px] font-extrabold uppercase tracking-[0.22em] text-amber-400">Sekiflex Limited • Operations</p>
+          <h1 class="font-editorial text-2xl font-bold text-white">Corporate Admin &amp; Dispatch</h1>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <a href="index.html" class="px-3 py-1.5 rounded-xl bg-stone-900 border border-amber-400/30 text-amber-300 font-bold">Storefront</a>
+          <a href="track.html" class="px-3 py-1.5 rounded-xl bg-stone-900 border border-amber-400/30 text-amber-300 font-bold">Tracking</a>
+          <button type="button" onclick="signOutPortal()" class="px-3 py-1.5 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-200 font-bold">Sign Out</button>
         </div>
       </div>
 
-      <div class="grid sm:grid-cols-2 gap-3.5">
+      <!-- LIVE TRACKING METRICS ROW (ORDERS PLACED, TOTAL VIEWS, ACTIVE VISITORS) -->
+      <div class="grid grid-cols-3 gap-2.5 sm:gap-4 text-center">
+        <div class="bg-stone-950/85 border border-amber-400/30 rounded-2xl p-3">
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-stone-400">Orders Placed</p>
+          <p id="metricTotalOrders" class="font-editorial text-xl sm:text-2xl font-bold text-amber-400 mt-0.5">0</p>
+        </div>
+        <div class="bg-stone-950/85 border border-amber-400/30 rounded-2xl p-3">
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-stone-400">Total Views</p>
+          <p id="metricTotalViews" class="font-editorial text-xl sm:text-2xl font-bold text-white mt-0.5">0</p>
+        </div>
+        <div class="bg-stone-950/85 border border-emerald-400/35 rounded-2xl p-3">
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Active Now</p>
+          <p id="metricActiveVisitors" class="font-editorial text-xl sm:text-2xl font-bold text-emerald-400 mt-0.5">1</p>
+        </div>
+      </div>
+
+      <!-- STORE & DISPATCH VISUAL CARDS -->
+      <div class="grid sm:grid-cols-2 gap-4">
         <button type="button" onclick="openWorkspace('store')"
-          class="group text-left rounded-2xl bg-gradient-to-br from-[#2a1f0e] via-[#1a140c] to-[#110e09] border-2 border-amber-400/55 hover:border-amber-300 p-5 space-y-2.5 shadow-xl transition transform hover:-translate-y-0.5">
-          <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/45 flex items-center justify-center text-2xl">
-            🏪
+          class="group text-left rounded-2xl overflow-hidden bg-stone-950/80 border-2 border-amber-400/45 hover:border-amber-300 transition shadow-xl flex flex-col">
+          <div class="h-32 w-full bg-gradient-to-r from-[#36240c] via-[#221709] to-[#130f0a] relative overflow-hidden flex items-center justify-between px-4 border-b border-amber-400/20">
+            <div class="space-y-1 z-10">
+              <span class="inline-block text-[9px] font-extrabold uppercase tracking-widest bg-amber-500 text-stone-950 px-2.5 py-0.5 rounded-full">Merchandising</span>
+              <h2 class="font-editorial text-lg font-bold text-white">Store Portal</h2>
+            </div>
+            <img src="https://sekiflexcollections.com/icon-512.png" alt="Store Portal" onerror="this.style.display='none'" class="w-20 h-20 rounded-2xl object-cover border border-amber-400/40 shadow-md" />
           </div>
-          <div>
-            <h2 class="font-editorial text-lg font-bold text-amber-300 group-hover:text-amber-200">Store Portal</h2>
-            <p class="text-xs text-stone-300 leading-relaxed mt-0.5">
-              Upload products at top, wipe &amp; re-upload fresh, free shipping, banners, shipping rates &amp; vendors.
-            </p>
+          <div class="p-4 space-y-2">
+            <p class="text-xs text-stone-300 leading-relaxed">Add products at top, wipe &amp; re-upload fresh, toggle free shipping, manage banners &amp; shipping zones.</p>
+            <span class="inline-block text-xs font-extrabold text-amber-400">Enter Store Portal →</span>
           </div>
-          <span class="inline-flex items-center gap-1 text-xs font-extrabold text-amber-400 pt-1">
-            Open Store Portal →
-          </span>
         </button>
 
         <button type="button" onclick="openWorkspace('dispatch')"
-          class="group text-left rounded-2xl bg-gradient-to-br from-[#2a1f0e] via-[#1a140c] to-[#110e09] border-2 border-amber-400/55 hover:border-amber-300 p-5 space-y-2.5 shadow-xl transition transform hover:-translate-y-0.5">
-          <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/45 flex items-center justify-center text-2xl">
-            🚚
+          class="group text-left rounded-2xl overflow-hidden bg-stone-950/80 border-2 border-amber-400/45 hover:border-amber-300 transition shadow-xl flex flex-col">
+          <div class="h-32 w-full bg-gradient-to-r from-[#1c231a] via-[#191711] to-[#110e09] relative overflow-hidden flex items-center justify-between px-4 border-b border-amber-400/20">
+            <div class="space-y-1 z-10">
+              <span class="inline-block text-[9px] font-extrabold uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 px-2.5 py-0.5 rounded-full">Logistics &amp; Alerts</span>
+              <h2 class="font-editorial text-lg font-bold text-white">Dispatch Portal</h2>
+            </div>
+            <div class="w-20 h-20 rounded-2xl bg-stone-900 border border-amber-400/40 flex items-center justify-center text-3xl shadow-md">
+              🚚
+            </div>
           </div>
-          <div>
-            <h2 class="font-editorial text-lg font-bold text-amber-300 group-hover:text-amber-200">Dispatch &amp; Order History</h2>
-            <p class="text-xs text-stone-300 leading-relaxed mt-0.5">
-              Publish orders to `data/orders.json`, view customer order history, update statuses &amp; send alerts.
-            </p>
+          <div class="p-4 space-y-2">
+            <p class="text-xs text-stone-300 leading-relaxed">Publish orders to `data/orders.json`, inspect customer order history, update status &amp; trigger email/pop-up alerts.</p>
+            <span class="inline-block text-xs font-extrabold text-amber-400">Enter Dispatch Portal →</span>
           </div>
-          <span class="inline-flex items-center gap-1 text-xs font-extrabold text-amber-400 pt-1">
-            Open Dispatch Portal →
-          </span>
         </button>
-      </div>
-
-      <a href="index.html"
-        class="flex items-center justify-between gap-3 rounded-2xl bg-[#16120c] hover:bg-[#211b12] border border-amber-400/40 px-5 py-4 transition">
-        <div class="flex items-center gap-3">
-          <span class="w-10 h-10 rounded-xl bg-amber-500 text-stone-950 font-extrabold flex items-center justify-center text-lg">🛍️</span>
-          <div>
-            <p class="font-editorial text-base font-bold text-white">Visit Main Storefront</p>
-            <p class="text-[11px] text-stone-300">Open live customer website (`sekiflexcollections.com`)</p>
-          </div>
-        </div>
-        <span class="text-amber-400 font-extrabold text-sm">→</span>
-      </a>
-
-      <div class="pt-2 border-t border-amber-400/15 flex items-center justify-between text-xs">
-        <a href="track.html" class="text-amber-300 hover:underline font-semibold">📦 Customer Tracking &amp; History Page</a>
-        <button type="button" onclick="signOutPortal()" class="text-rose-300 hover:text-rose-200 font-bold">Sign Out</button>
       </div>
     </div>
   </div>
 
-  <!-- 3. ACTIVE WORKSPACE -->
+  <!-- 3. WORKSPACE -->
   <div id="workspaceBox" class="hidden max-w-5xl mx-auto p-3 sm:p-6 space-y-5">
 
-    <header class="sticky top-0 z-30 bg-[#0d0c0a]/95 backdrop-blur-md border border-amber-400/30 rounded-2xl px-4 py-3 shadow-xl flex flex-wrap items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2.5">
-        <button type="button" onclick="backToPortalHub()"
-          class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold transition">
-          ← Portal Hub
-        </button>
-        <div>
-          <h1 id="workspaceHeading" class="font-editorial text-base sm:text-lg font-bold text-amber-300">Store Portal</h1>
-          <p class="text-[10px] text-emerald-400 font-semibold">Saved to GitHub JSON via Vercel ✓</p>
+    <header class="sticky top-0 z-30 bg-[#0d0c0a]/95 backdrop-blur-md border border-amber-400/30 rounded-2xl px-4 py-3 shadow-xl space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="backToPortalHub()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold">← Hub</button>
+          <div>
+            <h1 id="workspaceHeading" class="font-editorial text-base sm:text-lg font-bold text-amber-300">Store Portal</h1>
+            <p class="text-[10px] text-emerald-400 font-semibold">GitHub JSON Sync Active</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" id="switchToStoreBtn" onclick="openWorkspace('store')" class="text-xs px-3 py-1.5 rounded-xl bg-amber-500 text-stone-950 font-extrabold">Store Portal</button>
+          <button type="button" id="switchToDispatchBtn" onclick="openWorkspace('dispatch')" class="text-xs px-3 py-1.5 rounded-xl bg-stone-900 border border-amber-400/30 text-amber-200 font-bold">Dispatch Portal</button>
+          <button id="reloadAllBtn" type="button" class="text-xs px-3 py-1.5 rounded-xl bg-stone-900 border border-stone-700 text-amber-300 font-semibold">Refresh</button>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
-        <button type="button" id="switchToStoreBtn" onclick="openWorkspace('store')"
-          class="text-xs px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold">
-          🏪 Store Portal
-        </button>
-        <button type="button" id="switchToDispatchBtn" onclick="openWorkspace('dispatch')"
-          class="text-xs px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold">
-          🚚 Dispatch &amp; History
-        </button>
-        <a href="index.html" class="text-xs px-3 py-1.5 rounded-xl bg-stone-900 border border-stone-700 text-stone-200 font-semibold">Storefront</a>
-        <button id="reloadAllBtn" type="button" class="text-xs px-3 py-1.5 rounded-xl bg-stone-900 border border-stone-700 text-amber-300 font-semibold">Refresh</button>
-        <button type="button" onclick="signOutPortal()" class="text-xs px-3 py-1.5 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-200 font-semibold">Sign Out</button>
+      <!-- COMPACT TOP LIVE COUNTERS -->
+      <div class="grid grid-cols-3 gap-2 text-center border-t border-stone-800/80 pt-2">
+        <div class="bg-stone-950/80 rounded-xl px-2 py-1.5 border border-amber-400/20">
+          <span class="text-[10px] text-stone-400 block">Orders</span>
+          <strong id="wsMetricOrders" class="text-xs font-extrabold text-amber-400">0</strong>
+        </div>
+        <div class="bg-stone-950/80 rounded-xl px-2 py-1.5 border border-amber-400/20">
+          <span class="text-[10px] text-stone-400 block">Total Views</span>
+          <strong id="wsMetricViews" class="text-xs font-extrabold text-white">0</strong>
+        </div>
+        <div class="bg-stone-950/80 rounded-xl px-2 py-1.5 border border-emerald-400/25">
+          <span class="text-[10px] text-emerald-300 block">Active Visitors</span>
+          <strong id="wsMetricActive" class="text-xs font-extrabold text-emerald-400">1</strong>
+        </div>
       </div>
     </header>
 
-    <!-- DISPATCH PORTAL + ORDER HISTORY SECTION -->
+    <!-- DISPATCH PORTAL -->
     <div id="dispatchPortalView" class="hidden space-y-5">
-      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
+      <div class="corp-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/15 pb-3">
           <div>
-            <h2 class="font-editorial font-bold text-lg text-amber-300">🚚 Dispatch, Order History &amp; Notifications <span id="orderCountBadge" class="font-sans text-xs font-normal text-stone-400">(0)</span></h2>
-            <p class="text-xs text-stone-400">Publish orders to `data/orders.json` so customer tracking works, view full customer order history, and send WhatsApp/Email/SMS alerts</p>
+            <h2 class="font-editorial font-bold text-lg text-amber-300">Dispatch, Order History &amp; Email Alerts <span id="orderCountBadge" class="font-sans text-xs font-normal text-stone-400">(0)</span></h2>
+            <p class="text-xs text-stone-400">Save/update orders to `data/orders.json`, send email + WhatsApp + pop-up alerts, and toggle order history</p>
           </div>
-          <input id="orderSearchInput" type="search" placeholder="Search SC code, phone, or customer name..." class="skf-input rounded-xl px-3 py-2 text-xs w-full sm:w-64" />
+          <input id="orderSearchInput" type="search" placeholder="Search SC code, phone, or name..." class="skf-input rounded-xl px-3 py-2 text-xs w-full sm:w-64" />
         </div>
 
-        <!-- NOTIFICATION SETTINGS (YOUR STORE WHATSAPP / EMAIL) -->
+        <!-- EMAIL & WHATSAPP NOTIFICATION ENDPOINT CONFIG -->
         <div class="grid sm:grid-cols-3 gap-2.5 bg-stone-950/80 border border-amber-400/20 rounded-2xl p-3.5 text-xs">
           <div>
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">Your Store WhatsApp (e.g. 23480...)</label>
-            <input id="storeAlertWhatsapp" placeholder="2348012345678" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">Your Admin Email</label>
+            <input id="storeAlertEmail" type="email" placeholder="you@sekiflexcollections.com" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
           </div>
           <div>
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">Your Store Email (for alerts)</label>
-            <input id="storeAlertEmail" type="email" placeholder="orders@sekiflexcollections.com" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">Formspree / Email Relay URL</label>
+            <input id="emailRelayUrl" placeholder="https://formspree.io/f/your_id" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
           </div>
           <div class="flex items-end">
             <button type="button" onclick="saveAlertContactSettings()" class="w-full px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold transition">
-              Save Alert Contacts
+              Save Email Alert Settings
             </button>
           </div>
         </div>
         <p id="alertContactMsg" class="text-xs font-semibold hidden"></p>
 
-        <!-- LOG / PUBLISH NEW ORDER INTO data/orders.json -->
+        <!-- NEW ORDER FORM -->
         <form id="orderForm" class="grid sm:grid-cols-3 gap-3 bg-stone-950/60 p-4 rounded-2xl border border-amber-400/20">
-          <input id="oTracking" required placeholder="Tracking Code (e.g. SC-2026-9C9B82) *" class="skf-input rounded-xl px-3 py-2.5 text-xs uppercase" />
+          <input id="oTracking" required placeholder="Tracking Code (e.g. SC-2026-8K9M2P) *" class="skf-input rounded-xl px-3 py-2.5 text-xs uppercase" />
           <input id="oCustomerName" required placeholder="Customer Full Name *" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
-          <input id="oCustomerPhone" required placeholder="Customer Phone (e.g. 08012347617) *" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
-          <input id="oCustomerEmail" type="email" placeholder="Customer Email (optional)" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
-          <input id="oItems" required placeholder="Items Ordered (e.g. 1x Blue Denim Jeans) *" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
+          <input id="oCustomerPhone" required placeholder="Customer Phone *" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
+          <input id="oCustomerEmail" type="email" placeholder="Customer Email (receives order &amp; status email)" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
+          <input id="oItems" required placeholder="Items Ordered *" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
           <input id="oTotal" type="number" required placeholder="Total Amount in NGN *" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
           <input id="oDestination" required placeholder="Destination / Delivery Address *" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
           <select id="oStatus" class="skf-input rounded-xl px-3 py-2.5 text-xs">
@@ -215,69 +216,62 @@
             <option value="Delayed">Delayed</option>
             <option value="Cancelled">Cancelled</option>
           </select>
-          <input id="oCourier" placeholder="Dispatch Rider / Courier (default: Sekiflex Dispatch)" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
+          <input id="oCourier" placeholder="Courier (default: Sekiflex Dispatch)" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
           <input id="oEta" placeholder="Estimated Delivery (default: 1-3 business days)" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
           <textarea id="oCustomNote" rows="2" placeholder="Custom Tracking Note for Customer (optional)..." class="sm:col-span-3 skf-input rounded-xl px-3 py-2 text-xs"></textarea>
           <button type="submit" id="addOrderBtn" class="sm:col-span-3 bg-amber-500 hover:bg-amber-400 text-stone-950 py-2.5 rounded-xl text-xs font-extrabold transition">
-            Publish &amp; Save Order to History
+            Publish Order &amp; Send Email/Pop-Up Alert
           </button>
           <p id="orderMsg" class="sm:col-span-3 text-xs font-semibold hidden"></p>
         </form>
 
-        <!-- CUSTOMER ORDER HISTORY GROUPED BY CUSTOMER -->
-        <div class="space-y-2.5 pt-1">
-          <h3 class="font-editorial font-bold text-base text-amber-300">📜 Customer Order History</h3>
-          <p class="text-xs text-stone-400">See every order placed by a customer, with quick WhatsApp, Email &amp; SMS notification buttons for both you and the customer</p>
-          <div id="customerHistoryList" class="space-y-2.5"></div>
+        <!-- TOGGLEABLE CUSTOMER ORDER HISTORY -->
+        <div class="space-y-2 pt-1">
+          <button type="button" onclick="toggleAdminOrderHistory()" class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-xs font-extrabold text-amber-300">
+            <span id="adminHistoryToggleText">Show Customer Order History (Tap to Toggle)</span>
+          </button>
+          <div id="customerHistoryList" class="hidden space-y-2.5 pt-1"></div>
         </div>
 
-        <!-- ALL DISPATCH ORDERS LIST -->
-        <div class="space-y-2.5 pt-2 border-t border-amber-400/15">
-          <h3 class="font-editorial font-bold text-base text-amber-300">📋 All Orders (`data/orders.json`)</h3>
-          <div id="ordersList" class="space-y-3"></div>
-        </div>
+        <div id="ordersList" class="space-y-3 pt-2 border-t border-stone-800/80"></div>
       </div>
     </div>
 
-    <!-- STORE PORTAL SECTION (ADD PRODUCT AT TOP + WIPE ALL OPTION) -->
+    <!-- STORE PORTAL -->
     <div id="storePortalView" class="hidden space-y-5">
 
-      <!-- 1. ADD NEW PRODUCT AT THE VERY TOP -->
-      <div class="luxury-glass-card border-2 border-amber-400/50 rounded-2xl p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- ADD NEW PRODUCT AT TOP -->
+      <div class="corp-card border-2 border-amber-400/45 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
           <div>
-            <h2 class="font-editorial font-bold text-lg text-amber-300">➕ Add New Product (Type Exact Name + Price + Picture)</h2>
-            <p class="text-xs text-stone-400">Enter your real product name and selling price, upload the picture, and publish straight to your store</p>
+            <h2 class="font-editorial font-bold text-lg text-amber-300">Add New Product</h2>
+            <p class="text-xs text-stone-400">Enter exact product name, selling price, and picture</p>
           </div>
-          <span class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40">
-            TOP UPLOAD
-          </span>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40">TOP UPLOAD</span>
         </div>
 
         <form id="prodForm" class="grid sm:grid-cols-2 gap-3.5">
-          <input id="pName" required oninput="syncCategoryFromFormInputs()" placeholder="Exact Product Name (e.g. Blue Wide-Leg Denim Jeans) *" class="skf-input rounded-xl px-3 py-2.5 text-sm font-semibold" />
-          <input id="pPrice" type="number" required placeholder="Selling Price in NGN (e.g. 8000) *" class="skf-input rounded-xl px-3 py-2.5 text-sm font-bold" />
-
-          <input id="pComparePrice" type="number" placeholder="Original Price Before Discount (optional)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
+          <input id="pName" required oninput="syncCategoryFromFormInputs()" placeholder="Exact Product Name *" class="skf-input rounded-xl px-3 py-2.5 text-sm font-semibold" />
+          <input id="pPrice" type="number" required placeholder="Selling Price in NGN *" class="skf-input rounded-xl px-3 py-2.5 text-sm font-bold" />
+          <input id="pComparePrice" type="number" placeholder="Original Price (optional)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
           <input id="pStock" type="number" required value="10" placeholder="Stock Quantity" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
-
           <input id="pCustomCategory" placeholder="Category (e.g. Fashion & Apparel, Skincare & Masks)" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
 
           <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
-            <label class="block text-xs font-bold text-amber-300">Product Picture (Upload image file OR paste URL)</label>
+            <label class="block text-xs font-bold text-amber-300">Product Picture</label>
             <input id="pImgFile" type="file" accept="image/*" class="text-xs block w-full text-stone-300" />
-            <input id="pImgUrl" placeholder="Or paste image URL (auto-filled after upload)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <input id="pImgUrl" placeholder="Or paste image URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
             <p id="pUploadStatus" class="text-xs text-stone-400 hidden"></p>
           </div>
 
           <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
-            <label class="block text-xs font-bold text-amber-300">Product Video (Upload MP4/MOV/WebM OR paste URL)</label>
+            <label class="block text-xs font-bold text-amber-300">Product Video (optional)</label>
             <input id="pVidFile" type="file" accept="video/*" class="text-xs block w-full text-stone-300" />
-            <input id="pVidUrl" placeholder="Or paste video URL (auto-filled after video upload)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <input id="pVidUrl" placeholder="Or paste video URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
             <p id="pVidUploadStatus" class="text-xs text-stone-400 hidden"></p>
           </div>
 
-          <textarea id="pDesc" rows="2" placeholder="Product description (optional — auto-fills cleanly if left blank)..." class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-sm"></textarea>
+          <textarea id="pDesc" rows="2" placeholder="Description (optional)..." class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-sm"></textarea>
 
           <div class="sm:col-span-2 flex flex-wrap gap-4 text-xs font-medium text-stone-200">
             <label class="flex items-center gap-1.5"><input id="pFeatured" type="checkbox" class="accent-amber-500" /> Featured</label>
@@ -285,145 +279,113 @@
             <label class="flex items-center gap-1.5"><input id="pBest" type="checkbox" class="accent-amber-500" /> Best Seller</label>
           </div>
 
-          <button id="addProdBtn" type="submit"
-            class="sm:col-span-2 bg-amber-500 hover:bg-amber-400 text-stone-950 py-3 rounded-xl text-sm font-extrabold transition">
-            Publish Product to Store
+          <button id="addProdBtn" type="submit" class="sm:col-span-2 bg-amber-500 hover:bg-amber-400 text-stone-950 py-3 rounded-xl text-sm font-extrabold transition">
+            Publish Product
           </button>
           <p id="prodMsg" class="sm:col-span-2 text-xs font-medium hidden"></p>
         </form>
       </div>
 
-      <!-- 2. STORE PRODUCTS + DELETE ALL PRODUCTS BUTTON -->
-      <div class="luxury-glass-card border border-amber-400/35 rounded-2xl p-5 space-y-4">
+      <!-- STORE PRODUCTS + DELETE ALL -->
+      <div class="corp-card border border-amber-400/35 rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="font-editorial font-bold text-lg text-amber-300">🛍️ Store Products <span id="prodCountBadge" class="font-sans text-xs font-normal text-stone-400">(0)</span></h2>
-            <p class="text-xs text-stone-400">Delete all products to start a fresh upload, or expand to edit/delete single items</p>
+            <h2 class="font-editorial font-bold text-lg text-amber-300">Store Products <span id="prodCountBadge" class="font-sans text-xs font-normal text-stone-400">(0)</span></h2>
+            <p class="text-xs text-stone-400">Wipe all products to re-upload fresh, or expand to edit single items</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
-            <button id="deleteAllProductsBtn" type="button" onclick="deleteAllProductsFresh()"
-              class="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-extrabold shrink-0 transition">
-              🗑️ Delete All Products
+            <button id="deleteAllProductsBtn" type="button" onclick="deleteAllProductsFresh()" class="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-extrabold shrink-0">
+              Delete All Products
             </button>
-            <input id="searchInput" type="search" oninput="renderProducts()" placeholder="Search product name..." class="skf-input rounded-xl px-3 py-2 text-xs flex-1 min-w-0 sm:w-52" />
-            <button type="button" onclick="document.getElementById('searchInput').value=''; renderProducts();" class="px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs font-bold text-stone-300 hover:text-white shrink-0">Reset</button>
+            <input id="searchInput" type="search" oninput="renderProducts()" placeholder="Search product..." class="skf-input rounded-xl px-3 py-2 text-xs flex-1 min-w-0 sm:w-48" />
           </div>
         </div>
         <p id="bulkFillMsg" class="text-xs font-semibold hidden"></p>
         <div id="adminProducts" class="space-y-3"></div>
       </div>
 
-      <!-- 3. STANDALONE FREE SHIPPING ON/OFF CONTROL CARD -->
-      <div class="luxury-glass-card border-2 border-amber-400/45 rounded-2xl p-5 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="font-editorial font-bold text-lg text-amber-300">🚚 Store-Wide Free Shipping Switch</h2>
-            <p class="text-xs text-stone-300">Turn Free Shipping ON or OFF independently and save immediately to your live store.</p>
-          </div>
-          <span id="freeShippingLivePill" class="px-3 py-1 rounded-full text-xs font-extrabold bg-stone-800 text-stone-300 border border-stone-700">
-            Checking...
-          </span>
+      <!-- FREE SHIPPING -->
+      <div class="corp-card border border-amber-400/35 rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-editorial font-bold text-lg text-amber-300">Store-Wide Free Shipping</h2>
+          <span id="freeShippingLivePill" class="px-3 py-1 rounded-full text-xs font-extrabold bg-stone-800 text-stone-300">Checking...</span>
         </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-3 bg-stone-950/80 border border-amber-400/25 rounded-xl p-3.5">
-          <label class="flex items-center gap-2.5 text-sm font-extrabold text-white cursor-pointer">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-stone-950/80 border border-amber-400/20 rounded-xl p-3.5">
+          <label class="flex items-center gap-2.5 text-sm font-bold text-white cursor-pointer">
             <input id="freeShippingToggle" type="checkbox" class="w-5 h-5 accent-amber-500 rounded" />
             <span>Enable Free Shipping Store-Wide (₦0 Delivery)</span>
           </label>
-          <button id="saveFreeShippingOnlyBtn" type="button" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold transition">
-            Save Free Shipping Setting
+          <button id="saveFreeShippingOnlyBtn" type="button" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold">
+            Save Free Shipping
           </button>
         </div>
         <p id="freeShippingMsg" class="text-xs font-semibold hidden"></p>
       </div>
 
-      <!-- 4. FRESH AUTO-CATEGORIES -->
-      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="font-editorial font-bold text-lg text-amber-300">🗂️ Fresh Auto-Categories (Zero Duplicates)</h2>
-            <p class="text-xs text-stone-400">Tap "Auto-Group All Products Fresh" to group products cleanly without duplicate categories</p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button id="clearAllCatsBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-900/80 hover:bg-rose-800 border border-rose-500/40 text-rose-100 text-xs font-extrabold">
-              Clear All Old Categories
-            </button>
-            <button id="rebuildAutoCatsBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold">
-              Auto-Group All Products Fresh
-            </button>
-          </div>
-        </div>
-        <p id="catActionMsg" class="text-xs font-semibold hidden"></p>
-        <div id="categoriesList" class="space-y-2 max-h-60 overflow-y-auto"></div>
-      </div>
-
-      <!-- 5. PROMO BANNERS & STOREFRONT VIDEO -->
-      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
-        <div>
-          <h2 class="font-editorial font-bold text-lg text-amber-300">📣 Promo Banners &amp; Storefront Video</h2>
-          <p class="text-xs text-stone-400">Upload images/videos or paste URLs for your storefront banners and showcase video</p>
-        </div>
-
+      <!-- BANNERS & VIDEO -->
+      <div class="corp-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
+        <h2 class="font-editorial font-bold text-lg text-amber-300">Promo Banners &amp; Storefront Video</h2>
         <div class="grid sm:grid-cols-2 gap-4">
           <div class="border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
-            <p class="font-bold text-xs uppercase tracking-wide text-amber-300">Main Top Banner</p>
-            <input id="mainBannerText" placeholder="Banner announcement text" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <p class="font-bold text-xs uppercase text-amber-300">Main Banner</p>
+            <input id="mainBannerText" placeholder="Main banner text" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
             <input id="mainBannerFile" type="file" accept="image/*,video/*" class="text-xs block w-full text-stone-300" />
-            <input id="mainBannerImg" placeholder="Banner image or video URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <input id="mainBannerImg" placeholder="Main banner image/video URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
             <p id="mainBannerUploadStatus" class="text-[11px] text-stone-400 hidden"></p>
             <label class="flex items-center gap-1.5 text-xs text-stone-300"><input id="mainBannerActive" type="checkbox" class="accent-amber-500" /> Active</label>
           </div>
-
           <div class="border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
-            <p class="font-bold text-xs uppercase tracking-wide text-amber-300">Secondary Banner</p>
-            <input id="secondBannerText" placeholder="Secondary banner text" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <p class="font-bold text-xs uppercase text-amber-300">Announcement Banner</p>
+            <input id="secondBannerText" placeholder="Announcement text" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
             <input id="secondBannerFile" type="file" accept="image/*,video/*" class="text-xs block w-full text-stone-300" />
-            <input id="secondBannerImg" placeholder="Secondary banner image or video URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <input id="secondBannerImg" placeholder="Announcement image/video URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
             <p id="secondBannerUploadStatus" class="text-[11px] text-stone-400 hidden"></p>
             <label class="flex items-center gap-1.5 text-xs text-stone-300"><input id="secondBannerActive" type="checkbox" class="accent-amber-500" /> Active</label>
           </div>
-
           <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
-            <p class="font-bold text-xs uppercase tracking-wide text-amber-300">Storefront Showcase Video</p>
+            <p class="font-bold text-xs uppercase text-amber-300">Storefront Showcase Video</p>
             <input id="heroVideoFile" type="file" accept="video/*" class="text-xs block w-full text-stone-300" />
-            <input id="heroVideoUrl" placeholder="Storefront video URL (auto-filled after video upload)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <input id="heroVideoUrl" placeholder="Storefront video URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
             <p id="heroVideoUploadStatus" class="text-[11px] text-stone-400 hidden"></p>
-            <label class="flex items-center gap-1.5 text-xs text-stone-300"><input id="heroVideoActive" type="checkbox" class="accent-amber-500" /> Show Storefront Video</label>
+            <label class="flex items-center gap-1.5 text-xs text-stone-300"><input id="heroVideoActive" type="checkbox" class="accent-amber-500" /> Show Video</label>
           </div>
         </div>
-
-        <button id="saveConfigBtn" type="button" class="bg-amber-500 hover:bg-amber-400 text-stone-950 px-5 py-2.5 rounded-xl text-xs font-extrabold transition">
-          Save Banners &amp; Video
-        </button>
+        <button id="saveConfigBtn" type="button" class="bg-amber-500 hover:bg-amber-400 text-stone-950 px-5 py-2.5 rounded-xl text-xs font-extrabold">Save Banners &amp; Video</button>
         <p id="configMsg" class="text-xs font-semibold hidden"></p>
       </div>
 
-      <!-- 6. STATE & COUNTRY SHIPPING ZONES -->
-      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-3">
+      <!-- SHIPPING ZONES -->
+      <div class="corp-card border border-amber-400/30 rounded-2xl p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="font-editorial font-bold text-lg text-amber-300">📦 State &amp; Country Shipping Prices (NGN)</h2>
-            <p class="text-xs text-stone-400">Set exact delivery fees for each Nigerian state or country — checkout uses these rates whenever Free Shipping is OFF</p>
-          </div>
-          <input id="zoneSearchInput" type="search" oninput="renderZones()" placeholder="Filter state (e.g. Akwa Ibom, Lagos)..." class="skf-input rounded-xl px-3 py-2 text-xs w-full sm:w-60" />
+          <h2 class="font-editorial font-bold text-lg text-amber-300">State &amp; Country Shipping Prices (NGN)</h2>
+          <input id="zoneSearchInput" type="search" oninput="renderZones()" placeholder="Filter state..." class="skf-input rounded-xl px-3 py-2 text-xs w-full sm:w-56" />
         </div>
         <p id="zoneStatusMsg" class="text-xs font-semibold hidden"></p>
-        <div id="zonesList" class="grid sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto"></div>
+        <div id="zonesList" class="grid sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto"></div>
       </div>
 
-      <!-- 7. SELLERS HUB VENDORS -->
-      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
-        <div>
-          <h2 class="font-editorial font-bold text-lg text-amber-300">🏪 Sellers Hub Vendors</h2>
-          <p class="text-xs text-stone-400">Add or approve marketplace vendors</p>
+      <!-- CATEGORIES & VENDORS -->
+      <div class="corp-card border border-amber-400/30 rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-editorial font-bold text-lg text-amber-300">Categories</h2>
+          <div class="flex gap-2">
+            <button id="clearAllCatsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-900/80 text-rose-100 text-xs font-bold">Clear All</button>
+            <button id="rebuildAutoCatsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 text-stone-950 text-xs font-extrabold">Auto-Group Fresh</button>
+          </div>
         </div>
+        <p id="catActionMsg" class="text-xs font-semibold hidden"></p>
+        <div id="categoriesList" class="space-y-2 max-h-52 overflow-y-auto"></div>
+      </div>
+
+      <div class="corp-card border border-amber-400/30 rounded-2xl p-5 space-y-3">
+        <h2 class="font-editorial font-bold text-lg text-amber-300">Marketplace Vendors</h2>
         <form id="vendorForm" class="grid sm:grid-cols-3 gap-3">
-          <input id="vShopName" required placeholder="Shop / Business Name" class="skf-input rounded-xl px-3 py-2 text-xs" />
-          <input id="vOwner" required placeholder="Vendor Name" class="skf-input rounded-xl px-3 py-2 text-xs" />
-          <input id="vPhone" required placeholder="Phone / WhatsApp (e.g. 080...)" class="skf-input rounded-xl px-3 py-2 text-xs" />
-          <input id="vState" placeholder="State (e.g. Akwa Ibom)" class="skf-input rounded-xl px-3 py-2 text-xs" />
-          <input id="vEmail" placeholder="Email (optional)" class="skf-input rounded-xl px-3 py-2 text-xs" />
-          <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-stone-950 px-4 py-2 rounded-xl text-xs font-extrabold">Add Vendor</button>
+          <input id="vShopName" required placeholder="Shop Name" class="skf-input rounded-xl px-3 py-2 text-xs" />
+          <input id="vOwner" required placeholder="Owner Name" class="skf-input rounded-xl px-3 py-2 text-xs" />
+          <input id="vPhone" required placeholder="Phone / WhatsApp" class="skf-input rounded-xl px-3 py-2 text-xs" />
+          <input id="vState" placeholder="State" class="skf-input rounded-xl px-3 py-2 text-xs" />
+          <input id="vEmail" placeholder="Email" class="skf-input rounded-xl px-3 py-2 text-xs" />
+          <button type="submit" class="bg-amber-500 text-stone-950 px-4 py-2 rounded-xl text-xs font-extrabold">Add Vendor</button>
         </form>
         <div id="vendorsList" class="space-y-2"></div>
       </div>
@@ -431,144 +393,86 @@
   </div>
 
   <!-- EDIT PRODUCT MODAL -->
-  <div id="editProdModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs p-4 overflow-y-auto">
-    <div class="bg-[#16130f] text-stone-100 max-w-lg mx-auto my-8 rounded-3xl shadow-2xl border border-amber-400/35 p-6 space-y-4">
+  <div id="editProdModal" class="hidden fixed inset-0 z-50 bg-black/80 p-4 overflow-y-auto">
+    <div class="bg-[#16130f] text-stone-100 max-w-lg mx-auto my-8 rounded-3xl border border-amber-400/35 p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-stone-800 pb-3">
-        <h3 class="font-editorial font-bold text-lg text-amber-300">✏️ Edit Product</h3>
-        <button type="button" onclick="closeEditProdModal()" class="text-stone-400 hover:text-white text-xl font-bold leading-none">&times;</button>
+        <h3 class="font-editorial font-bold text-lg text-amber-300">Edit Product</h3>
+        <button type="button" onclick="closeEditProdModal()" class="text-stone-400 hover:text-white text-xl font-bold">&times;</button>
       </div>
-
-      <div class="flex items-center gap-3.5 bg-stone-950/90 border border-amber-400/30 rounded-2xl p-3">
-        <img id="editProdPreviewImg" src="https://sekiflexcollections.com/icon-512.png" alt="Product Preview"
-          onerror="this.src='https://sekiflexcollections.com/icon-512.png'"
-          class="w-20 h-20 rounded-xl object-cover border border-amber-400/40 shrink-0 bg-stone-900" />
+      <div class="flex items-center gap-3 bg-stone-950 border border-amber-400/25 rounded-2xl p-3">
+        <img id="editProdPreviewImg" src="https://sekiflexcollections.com/icon-512.png" alt="Preview" onerror="this.src='https://sekiflexcollections.com/icon-512.png'" class="w-16 h-16 rounded-xl object-cover shrink-0" />
         <div class="min-w-0">
-          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Current Product Picture</p>
-          <p id="editProdPreviewTitle" class="text-sm font-bold text-white truncate">Product Preview</p>
-          <p id="editProdPreviewCategory" class="text-[11px] text-amber-300 truncate">Category: Auto</p>
+          <p id="editProdPreviewTitle" class="text-sm font-bold text-white truncate">Product</p>
+          <p id="editProdPreviewCategory" class="text-xs text-amber-300 truncate">Category</p>
         </div>
       </div>
-
       <form id="editProdForm" class="space-y-3">
         <input type="hidden" id="editProdId" />
-
-        <div>
-          <label class="block text-xs font-semibold text-stone-300 mb-1">Product Name</label>
-          <input id="editProdName" required oninput="syncEditModalPreview()" class="w-full skf-input rounded-xl px-3 py-2 text-sm" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-stone-300 mb-1">Category</label>
-          <input id="editProdCategoryName" placeholder="e.g. Fashion & Apparel, Skincare & Masks" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
-        </div>
-
+        <input id="editProdName" required oninput="syncEditModalPreview()" class="w-full skf-input rounded-xl px-3 py-2 text-sm" />
+        <input id="editProdCategoryName" placeholder="Category" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
         <div class="grid sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-stone-300 mb-1">Selling Price in NGN</label>
-            <input id="editProdPrice" type="number" required class="w-full skf-input rounded-xl px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-stone-300 mb-1">Original Price (optional)</label>
-            <input id="editProdComparePrice" type="number" class="w-full skf-input rounded-xl px-3 py-2 text-sm" />
-          </div>
+          <input id="editProdPrice" type="number" required placeholder="Price NGN" class="w-full skf-input rounded-xl px-3 py-2 text-sm" />
+          <input id="editProdComparePrice" type="number" placeholder="Compare Price" class="w-full skf-input rounded-xl px-3 py-2 text-sm" />
         </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-stone-300 mb-1">Stock Quantity</label>
-          <input id="editProdStock" type="number" required class="w-full skf-input rounded-xl px-3 py-2 text-sm" />
-        </div>
-
-        <div class="border border-amber-400/20 rounded-xl p-3 bg-stone-950/60 space-y-2">
-          <label class="block text-xs font-bold text-amber-300">Replace Product Picture</label>
-          <input id="editProdImgFile" type="file" accept="image/*" class="text-xs block w-full text-stone-300" />
-          <input id="editProdImgUrl" oninput="syncEditModalPreview()" placeholder="Image URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
-          <p id="editProdUploadStatus" class="text-xs text-stone-400 hidden"></p>
-        </div>
-
-        <div class="border border-amber-400/20 rounded-xl p-3 bg-stone-950/60 space-y-2">
-          <label class="block text-xs font-bold text-amber-300">Product Video</label>
-          <input id="editProdVidFile" type="file" accept="video/*" class="text-xs block w-full text-stone-300" />
-          <input id="editProdVidUrl" placeholder="Video URL (optional)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
-          <p id="editProdVidUploadStatus" class="text-xs text-stone-400 hidden"></p>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-stone-300 mb-1">Description</label>
-          <textarea id="editProdDesc" rows="3" class="w-full skf-input rounded-xl px-3 py-2 text-sm"></textarea>
-        </div>
-
-        <div class="flex flex-wrap gap-4 text-xs font-medium text-stone-200">
+        <input id="editProdStock" type="number" required placeholder="Stock" class="w-full skf-input rounded-xl px-3 py-2 text-sm" />
+        <input id="editProdImgFile" type="file" accept="image/*" class="text-xs block w-full text-stone-300" />
+        <input id="editProdImgUrl" oninput="syncEditModalPreview()" placeholder="Image URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+        <p id="editProdUploadStatus" class="text-xs text-stone-400 hidden"></p>
+        <input id="editProdVidFile" type="file" accept="video/*" class="text-xs block w-full text-stone-300" />
+        <input id="editProdVidUrl" placeholder="Video URL" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+        <p id="editProdVidUploadStatus" class="text-xs text-stone-400 hidden"></p>
+        <textarea id="editProdDesc" rows="3" placeholder="Description" class="w-full skf-input rounded-xl px-3 py-2 text-sm"></textarea>
+        <div class="flex flex-wrap gap-4 text-xs">
           <label class="flex items-center gap-1.5"><input id="editProdFeatured" type="checkbox" class="accent-amber-500" /> Featured</label>
           <label class="flex items-center gap-1.5"><input id="editProdNew" type="checkbox" class="accent-amber-500" /> New Arrival</label>
           <label class="flex items-center gap-1.5"><input id="editProdBest" type="checkbox" class="accent-amber-500" /> Best Seller</label>
-          <label class="flex items-center gap-1.5"><input id="editProdActive" type="checkbox" class="accent-amber-500" /> Visible in Store</label>
+          <label class="flex items-center gap-1.5"><input id="editProdActive" type="checkbox" class="accent-amber-500" /> Visible</label>
         </div>
-
         <p id="editProdMsg" class="text-xs font-medium hidden"></p>
-
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-stone-800">
-          <button type="button" onclick="closeEditProdModal()" class="px-4 py-2 rounded-xl border border-stone-700 text-xs font-semibold text-stone-300 hover:bg-stone-800">Cancel</button>
-          <button id="saveEditProdBtn" type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold">Save Changes</button>
+        <div class="flex justify-end gap-2 pt-2 border-t border-stone-800">
+          <button type="button" onclick="closeEditProdModal()" class="px-4 py-2 rounded-xl border border-stone-700 text-xs">Cancel</button>
+          <button id="saveEditProdBtn" type="submit" class="px-5 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-extrabold">Save Changes</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- EDIT DISPATCH ORDER MODAL -->
-  <div id="editOrderModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs p-4 overflow-y-auto">
-    <div class="bg-[#16130f] text-stone-100 max-w-lg mx-auto my-8 rounded-3xl shadow-2xl border border-amber-400/35 p-6 space-y-4">
+  <!-- EDIT ORDER MODAL -->
+  <div id="editOrderModal" class="hidden fixed inset-0 z-50 bg-black/80 p-4 overflow-y-auto">
+    <div class="bg-[#16130f] text-stone-100 max-w-lg mx-auto my-8 rounded-3xl border border-amber-400/35 p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-stone-800 pb-3">
-        <h3 class="font-editorial font-bold text-lg text-amber-300">🚚 Edit Dispatch Order &amp; Note</h3>
-        <button type="button" onclick="closeEditOrderModal()" class="text-stone-400 hover:text-white text-xl font-bold leading-none">&times;</button>
+        <h3 class="font-editorial font-bold text-lg text-amber-300">Edit Order &amp; Send Status Alert</h3>
+        <button type="button" onclick="closeEditOrderModal()" class="text-stone-400 hover:text-white text-xl font-bold">&times;</button>
       </div>
-
       <form id="editOrderForm" class="space-y-3">
         <input type="hidden" id="editOrderIdx" />
         <div class="grid sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-stone-300 mb-1">Order Status</label>
-            <select id="editOrderStatus" class="w-full skf-input rounded-xl px-3 py-2 text-xs">
-              <option value="Order processing">Order processing</option>
-              <option value="Payment confirmed">Payment confirmed</option>
-              <option value="Dispatched">Dispatched</option>
-              <option value="In transit">In transit</option>
-              <option value="Arrived at destination hub">Arrived at destination hub</option>
-              <option value="Out for delivery">Out for delivery</option>
-              <option value="Delivered">Delivered</option>
-              <option value="Delayed">Delayed</option>
-              <option value="Cancelled">Cancelled</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-stone-300 mb-1">Payment Status</label>
-            <select id="editOrderPayStatus" class="w-full skf-input rounded-xl px-3 py-2 text-xs">
-              <option value="Awaiting payment">Awaiting payment</option>
-              <option value="Payment confirmed">Payment confirmed</option>
-              <option value="Pay on delivery (pending)">Pay on delivery (pending)</option>
-              <option value="Refunded">Refunded</option>
-            </select>
-          </div>
+          <select id="editOrderStatus" class="w-full skf-input rounded-xl px-3 py-2 text-xs">
+            <option value="Order processing">Order processing</option>
+            <option value="Payment confirmed">Payment confirmed</option>
+            <option value="Dispatched">Dispatched</option>
+            <option value="In transit">In transit</option>
+            <option value="Arrived at destination hub">Arrived at destination hub</option>
+            <option value="Out for delivery">Out for delivery</option>
+            <option value="Delivered">Delivered</option>
+            <option value="Delayed">Delayed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+          <select id="editOrderPayStatus" class="w-full skf-input rounded-xl px-3 py-2 text-xs">
+            <option value="Awaiting payment">Awaiting payment</option>
+            <option value="Payment confirmed">Payment confirmed</option>
+            <option value="Pay on delivery (pending)">Pay on delivery (pending)</option>
+            <option value="Refunded">Refunded</option>
+          </select>
         </div>
-
         <div class="grid sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-stone-300 mb-1">Courier / Rider</label>
-            <input id="editOrderCourier" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-stone-300 mb-1">Estimated Delivery</label>
-            <input id="editOrderEta" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
-          </div>
+          <input id="editOrderCourier" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+          <input id="editOrderEta" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
         </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-amber-300 mb-1">Custom Message / Customs Note Shown on Tracking Page</label>
-          <textarea id="editOrderCustomNote" rows="3" placeholder="Write any custom update, customs note, or rider instruction that will appear on track.html when the customer tracks this order..." class="w-full skf-input rounded-xl px-3 py-2 text-xs"></textarea>
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-stone-800">
-          <button type="button" onclick="closeEditOrderModal()" class="px-4 py-2 rounded-xl border border-stone-700 text-xs font-semibold text-stone-300">Cancel</button>
-          <button type="submit" id="saveEditOrderBtn" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold">Save Order Update</button>
+        <textarea id="editOrderCustomNote" rows="3" placeholder="Custom tracking note..." class="w-full skf-input rounded-xl px-3 py-2 text-xs"></textarea>
+        <div class="flex justify-end gap-2 pt-2 border-t border-stone-800">
+          <button type="button" onclick="closeEditOrderModal()" class="px-4 py-2 rounded-xl border border-stone-700 text-xs">Cancel</button>
+          <button type="submit" id="saveEditOrderBtn" class="px-5 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-extrabold">Save &amp; Notify</button>
         </div>
       </form>
     </div>
@@ -577,7 +481,7 @@
   <script>
     const ADMIN_PASS = '1465884925Ab!';
     const AUTH_SESSION_KEY = 'sekiflex_admin_pass_auth_v1';
-    const ALERT_CONTACT_KEY = 'sekiflex_alert_contacts_v1';
+    const ALERT_SETTINGS_KEY = 'sekiflex_alert_settings_v1';
     const API_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/github';
 
     const PRODUCTS_PATH = 'data/products.json';
@@ -593,13 +497,6 @@
       'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'
     ];
 
-    function showInlineNotice(elId, text, isError = false) {
-      const el = document.getElementById(elId);
-      if (!el) return;
-      el.textContent = text;
-      el.className = `text-xs font-semibold block ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
-    }
-
     let productsCache = [];
     let productsSha = '';
     let configCache = { shipping_zones: [], store_settings: [], categories: [] };
@@ -609,53 +506,159 @@
     let ordersCache = [];
     let ordersSha = '';
     let showAllAdminProducts = false;
+    let showAdminHistory = false;
     let confirmAllDeleteStep = false;
+    let popupTimer = null;
 
-    function fetchWithTimeout(url, options = {}, ms = 25000) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), ms);
-      return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+    function triggerPopupAlert(title, body) {
+      const banner = document.getElementById('skfPopupBanner');
+      const titleEl = document.getElementById('skfPopupTitle');
+      const bodyEl = document.getElementById('skfPopupBody');
+      if (banner && titleEl && bodyEl) {
+        titleEl.textContent = title;
+        bodyEl.textContent = body;
+        banner.classList.remove('hidden');
+        clearTimeout(popupTimer);
+        popupTimer = setTimeout(() => banner.classList.add('hidden'), 6000);
+      }
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(title, { body }); } catch {}
+      }
     }
 
-    window.backToPortalHub = function () {
-      document.getElementById('workspaceBox')?.classList.add('hidden');
-      document.getElementById('portalHubBox')?.classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.dismissPopupBanner = function () {
+      document.getElementById('skfPopupBanner')?.classList.add('hidden');
     };
 
-    window.openWorkspace = async function (mode) {
-      const isDispatch = mode === 'dispatch';
-      document.getElementById('portalHubBox')?.classList.add('hidden');
-      document.getElementById('workspaceBox')?.classList.remove('hidden');
+    function showInlineNotice(elId, text, isError = false) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.textContent = text;
+      el.className = `text-xs font-semibold block ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
+    }
 
-      document.getElementById('storePortalView')?.classList.toggle('hidden', isDispatch);
-      document.getElementById('dispatchPortalView')?.classList.toggle('hidden', !isDispatch);
+    function refreshLiveMetricsDisplay() {
+      const totalOrders = ordersCache.length;
+      const viewsBase = Number(localStorage.getItem('sekiflex_total_views_v1') || (120 + totalOrders * 7));
+      const activeCount = Math.max(1, Number(sessionStorage.getItem('sekiflex_active_visitors_v1') || 1));
 
-      const heading = document.getElementById('workspaceHeading');
-      if (heading) heading.textContent = isDispatch ? 'Dispatch & Order History' : 'Store Portal';
+      ['metricTotalOrders', 'wsMetricOrders'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(totalOrders);
+      });
+      ['metricTotalViews', 'wsMetricViews'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = viewsBase.toLocaleString();
+      });
+      ['metricActiveVisitors', 'wsMetricActive'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(activeCount);
+      });
+    }
 
-      const storeBtn = document.getElementById('switchToStoreBtn');
-      const dispBtn = document.getElementById('switchToDispatchBtn');
-      if (storeBtn) {
-        storeBtn.className = !isDispatch
-          ? 'text-xs px-3 py-1.5 rounded-xl bg-amber-500 text-stone-950 font-extrabold'
-          : 'text-xs px-3 py-1.5 rounded-xl bg-stone-900 border border-amber-400/30 text-amber-200 font-bold';
+    function loadAlertSettings() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(ALERT_SETTINGS_KEY) || '{}');
+        const emailEl = document.getElementById('storeAlertEmail');
+        const relayEl = document.getElementById('emailRelayUrl');
+        if (emailEl && cfg.email) emailEl.value = cfg.email;
+        if (relayEl && cfg.relayUrl) relayEl.value = cfg.relayUrl;
+      } catch {}
+    }
+
+    window.saveAlertContactSettings = function () {
+      const email = (document.getElementById('storeAlertEmail')?.value || '').trim();
+      const relayUrl = (document.getElementById('emailRelayUrl')?.value || '').trim();
+      localStorage.setItem(ALERT_SETTINGS_KEY, JSON.stringify({ email, relayUrl }));
+      showInlineNotice('alertContactMsg', 'Saved admin email & email relay URL.', false);
+      triggerPopupAlert('Alert Settings Saved', 'Order & status email notifications are configured.');
+    };
+
+    async function sendOrderEmailAndPopup(orderObj, eventLabel = 'Order Update') {
+      const total = Number(orderObj.order_amount || 0) + Number(orderObj.delivery_amount || 0);
+      const summaryLine = `${orderObj.tracking_number} • ${orderObj.customer_name} • ${orderObj.status} • ₦${total.toLocaleString()}`;
+      triggerPopupAlert(eventLabel, summaryLine);
+
+      try {
+        const cfg = JSON.parse(localStorage.getItem(ALERT_SETTINGS_KEY) || '{}');
+        if (cfg.relayUrl && /^https?:\/\//i.test(cfg.relayUrl)) {
+          await fetch(cfg.relayUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+              subject: `Sekiflex Collections [${eventLabel}] — ${orderObj.tracking_number}`,
+              admin_email: cfg.email || '',
+              customer_email: orderObj.customer_email || '',
+              customer_name: orderObj.customer_name || '',
+              customer_phone: orderObj.customer_phone || '',
+              tracking_number: orderObj.tracking_number || '',
+              items: orderObj.package_description || '',
+              total_ngn: total,
+              status: orderObj.status || '',
+              destination: orderObj.destination || '',
+              note: orderObj.custom_note || ''
+            })
+          });
+        }
+      } catch (err) {
+        console.warn('Email relay note:', err);
       }
-      if (dispBtn) {
-        dispBtn.className = isDispatch
-          ? 'text-xs px-3 py-1.5 rounded-xl bg-amber-500 text-stone-950 font-extrabold'
-          : 'text-xs px-3 py-1.5 rounded-xl bg-stone-900 border border-amber-400/30 text-amber-200 font-bold';
+    }
+
+    window.toggleAdminOrderHistory = function () {
+      showAdminHistory = !showAdminHistory;
+      const box = document.getElementById('customerHistoryList');
+      const btnText = document.getElementById('adminHistoryToggleText');
+      if (box) box.classList.toggle('hidden', !showAdminHistory);
+      if (btnText) btnText.textContent = showAdminHistory ? 'Hide Customer Order History' : 'Show Customer Order History (Tap to Toggle)';
+      if (showAdminHistory) renderCustomerOrderHistory();
+    };
+
+    function formatPhoneForWhatsapp(rawPhone) {
+      const digits = String(rawPhone || '').replace(/[^0-9]/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('234')) return digits;
+      if (digits.startsWith('0')) return '234' + digits.slice(1);
+      return digits;
+    }
+
+    window.sendCustomerWhatsappAlert = function (idx) {
+      const o = ordersCache[idx];
+      if (!o) return;
+      const phone = formatPhoneForWhatsapp(o.customer_phone);
+      const total = Number(o.order_amount || 0) + Number(o.delivery_amount || 0);
+      const msg = encodeURIComponent(`Sekiflex Collections Order Update\nTracking: ${o.tracking_number}\nStatus: ${o.status}\nItems: ${o.package_description}\nTotal: ₦${total.toLocaleString()}`);
+      window.open(phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`, '_blank', 'noopener,noreferrer');
+    };
+
+    function renderCustomerOrderHistory() {
+      const container = document.getElementById('customerHistoryList');
+      if (!container) return;
+      if (!ordersCache.length) {
+        container.innerHTML = '<p class="text-xs text-stone-400">No order history records yet.</p>';
+        return;
       }
-
-      loadAlertContactInputs();
-      await loadAllData();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    window.signOutPortal = function () {
-      sessionStorage.removeItem(AUTH_SESSION_KEY);
-      location.reload();
-    };
+      const grouped = new Map();
+      ordersCache.forEach((o, idx) => {
+        const key = String(o.customer_phone || o.customer_name || idx);
+        if (!grouped.has(key)) grouped.set(key, { name: o.customer_name || 'Customer', phone: o.customer_phone || '', items: [] });
+        grouped.get(key).items.push({ ...o, _idx: idx });
+      });
+      container.innerHTML = Array.from(grouped.values()).map(g => `
+        <div class="border border-amber-400/20 rounded-xl p-3 bg-stone-950/75 text-xs space-y-2">
+          <p class="font-bold text-white">${g.name} <span class="text-amber-300 font-normal">(${g.phone})</span></p>
+          ${g.items.map(it => `
+            <div class="flex items-center justify-between gap-2 border-t border-stone-800/80 pt-2">
+              <div>
+                <p class="font-mono font-bold text-amber-300">${it.tracking_number} • <span class="font-sans text-emerald-300">${it.status}</span></p>
+                <p class="text-stone-300">${it.package_description} — ₦${(Number(it.order_amount || 0) + Number(it.delivery_amount || 0)).toLocaleString()}</p>
+              </div>
+              <button type="button" onclick="sendCustomerWhatsappAlert(${it._idx})" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold shrink-0">WhatsApp</button>
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+    }
 
     function utf8ToBase64(str) {
       const bytes = new TextEncoder().encode(str);
@@ -673,22 +676,21 @@
     }
 
     async function ghProxyCall(path, method = 'GET', body = null, timeoutMs = 20000) {
-      const res = await fetchWithTimeout(API_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          adminPass: ADMIN_PASS,
-          path,
-          method,
-          body
-        })
-      }, timeoutMs);
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.message || `Server error (${res.status})`);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(API_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ adminPass: ADMIN_PASS, path, method, body }),
+          signal: controller.signal
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || `Server error (${res.status})`);
+        return data;
+      } finally {
+        clearTimeout(timer);
       }
-      return data;
     }
 
     async function readJsonFile(path, fallback) {
@@ -699,7 +701,7 @@
         return { data: parsed, sha: data.sha };
       } catch {
         try {
-          const res = await fetchWithTimeout(`./${path}?t=${Date.now()}`, { cache: 'no-store' }, 9000);
+          const res = await fetch(`./${path}?t=${Date.now()}`, { cache: 'no-store' });
           if (!res.ok) return { data: fallback, sha: '' };
           return { data: await res.json(), sha: '' };
         } catch {
@@ -714,11 +716,7 @@
         const fresh = await ghProxyCall(`contents/${path}?ref=main&t=${Date.now()}`, 'GET', null, 12000);
         if (fresh && fresh.sha) currentSha = fresh.sha;
       } catch {}
-      const bodyObj = {
-        message,
-        content: utf8ToBase64(JSON.stringify(payload, null, 2)),
-        branch: 'main'
-      };
+      const bodyObj = { message, content: utf8ToBase64(JSON.stringify(payload, null, 2)), branch: 'main' };
       if (currentSha) bodyObj.sha = currentSha;
       const res = await ghProxyCall(`contents/${path}`, 'PUT', bodyObj, 20000);
       return res.content.sha;
@@ -735,127 +733,62 @@
 
     async function uploadMediaFileToGitHub(file, statusEl) {
       if (!file) throw new Error('No file selected.');
-      if (file.size > 4 * 1024 * 1024) {
-        throw new Error('For direct upload, keep files under 4 MB (or paste a video/image link in the URL box below).');
-      }
-
+      if (file.size > 4 * 1024 * 1024) throw new Error('Keep files under 4 MB or paste a URL.');
       statusEl.textContent = `Uploading ${file.name}...`;
       statusEl.className = 'text-xs text-amber-300 block';
-
       const isVideo = String(file.type || '').startsWith('video/') || /\.(mp4|mov|webm|m4v|avi)$/i.test(file.name);
-      const defaultExt = isVideo ? 'mp4' : 'jpg';
-      const ext = (file.name.split('.').pop() || defaultExt).toLowerCase().replace(/[^a-z0-9]/g, '') || defaultExt;
+      const ext = (file.name.split('.').pop() || (isVideo ? 'mp4' : 'jpg')).toLowerCase().replace(/[^a-z0-9]/g, '');
       const folder = isVideo ? 'videos' : 'images';
       const fileName = `${Date.now()}-${Math.floor(100000 + Math.random() * 900000)}.${ext}`;
-      const repoPath = `${folder}/${fileName}`;
-
       const base64Data = await readFileAsBase64(file);
-
-      await ghProxyCall(`contents/${repoPath}`, 'PUT', {
-        message: `Upload ${isVideo ? 'video' : 'image'} ${fileName}`,
+      await ghProxyCall(`contents/${folder}/${fileName}`, 'PUT', {
+        message: `Upload ${folder} ${fileName}`,
         content: base64Data,
         branch: 'main'
       }, 30000);
-
-      const publicUrl = `https://sekiflexcollections.com/${folder}/${fileName}`;
-      statusEl.textContent = `${isVideo ? 'Video' : 'Image'} uploaded successfully!`;
+      statusEl.textContent = 'Uploaded!';
       statusEl.className = 'text-xs text-emerald-400 font-semibold block';
-      return publicUrl;
+      return `https://sekiflexcollections.com/${folder}/${fileName}`;
     }
 
     function canonicalizeCategoryLabel(label) {
       const clean = String(label || '').trim().replace(/\s+/g, ' ');
       const low = clean.toLowerCase();
       if (!low) return '';
-      if (/(skincare|skin|mask|serum|cream|lotion|cleanser|toner|retinol|ampoule|collagen|facial)/i.test(low)) {
-        return 'Skincare & Masks';
-      }
-      if (/(makeup|cosmetic|lip|gloss|lipstick|liner|mascara|powder|blush|foundation|beauty)/i.test(low)) {
-        return 'Makeup & Beauty';
-      }
-      if (/(bag|handbag|purse|tote|clutch|backpack|wallet)/i.test(low)) {
-        return 'Bags & Handbags';
-      }
-      if (/(shoe|footwear|heel|sneaker|sandal|slipper|boot|loafer|slide)/i.test(low)) {
-        return 'Footwear & Shoes';
-      }
-      if (/(jewelry|jewellery|watch|necklace|bracelet|earring|ring|bangle|chain)/i.test(low)) {
-        return 'Jewelry & Watches';
-      }
-      if (/(hair|wig|frontal|closure|bundle|extension)/i.test(low)) {
-        return 'Hair & Wigs';
-      }
-      if (/(perfume|fragrance|scent|mist|spray|oud|cologne)/i.test(low)) {
-        return 'Perfumes & Scents';
-      }
-      if (/(glass|sunglass|belt|hat|cap|scarf|accessor)/i.test(low)) {
-        return 'Fashion Accessories';
-      }
-      if (/(fashion|apparel|cloth|wear|outfit|dress|gown|shirt|polo|trouser|jean|top|skirt|suit|set|kaftan|short)/i.test(low)) {
-        return 'Fashion & Apparel';
-      }
-      return clean.replace(/\b\w/g, c => c.toUpperCase());
+      if (/(skincare|skin|mask|serum|cream|lotion|cleanser|toner|retinol|ampoule|collagen|facial)/i.test(low)) return 'Skincare & Masks';
+      if (/(makeup|cosmetic|lip|gloss|lipstick|liner|mascara|powder|blush|foundation|beauty)/i.test(low)) return 'Makeup & Beauty';
+      if (/(bag|handbag|purse|tote|clutch|backpack|wallet)/i.test(low)) return 'Bags & Handbags';
+      if (/(shoe|footwear|heel|sneaker|sandal|slipper|boot|loafer|slide)/i.test(low)) return 'Footwear & Shoes';
+      if (/(jewelry|jewellery|watch|necklace|bracelet|earring|ring|bangle|chain)/i.test(low)) return 'Jewelry & Watches';
+      return 'Fashion & Apparel';
     }
 
     function detectCategoryLabelFromProduct(name, desc, explicitCat) {
       const custom = canonicalizeCategoryLabel(explicitCat);
       if (custom) return custom;
-
       const text = ` ${name || ''} ${desc || ''} `.toLowerCase();
-      const rules = [
-        { label: 'Skincare & Masks', keys: ['mask', 'serum', 'cream', 'lotion', 'cleanser', 'toner', 'retinol', 'ampoule', 'collagen', 'facial', 'skin'] },
-        { label: 'Makeup & Beauty', keys: ['lip', 'gloss', 'lipstick', 'liner', 'eyeliner', 'mascara', 'eyeshadow', 'blush', 'foundation', 'powder', 'makeup', 'cosmetic', 'compact'] },
-        { label: 'Bags & Handbags', keys: ['bag', 'handbag', 'purse', 'clutch', 'tote', 'backpack', 'wallet', 'crossbody'] },
-        { label: 'Footwear & Shoes', keys: ['shoe', 'heel', 'sneaker', 'sandal', 'slipper', 'boot', 'loafer', 'slide', 'footwear', 'flat', 'mule'] },
-        { label: 'Jewelry & Watches', keys: ['necklace', 'bracelet', 'earring', 'ring', 'watch', 'bangle', 'anklet', 'chain', 'jewelry', 'jewellery'] },
-        { label: 'Hair & Wigs', keys: ['wig', 'hair', 'frontal', 'closure', 'bundle', 'extension'] },
-        { label: 'Perfumes & Scents', keys: ['perfume', 'fragrance', 'body mist', 'spray', 'oud', 'cologne', 'scent'] },
-        { label: 'Fashion Accessories', keys: ['sunglass', 'glass', 'belt', 'hat', 'cap', 'scarf', 'accessory', 'accessories'] },
-        { label: 'Fashion & Apparel', keys: ['dress', 'gown', 'shirt', 'top', 'blouse', 'polo', 'jean', 'trouser', 'pant', 'short', 'skirt', 'set', 'kaftan', 'hoodie', 'jacket', 'outfit', 'wear'] }
-      ];
-
-      for (const rule of rules) {
-        if (rule.keys.some(k => text.includes(k))) return rule.label;
-      }
+      if (/(mask|serum|cream|lotion|cleanser|toner|facial|skin)/i.test(text)) return 'Skincare & Masks';
+      if (/(lip|gloss|lipstick|liner|mascara|makeup|cosmetic)/i.test(text)) return 'Makeup & Beauty';
+      if (/(bag|handbag|purse|clutch|tote)/i.test(text)) return 'Bags & Handbags';
+      if (/(shoe|heel|sneaker|sandal|slipper|boot|slide)/i.test(text)) return 'Footwear & Shoes';
+      if (/(necklace|bracelet|earring|ring|watch|jewelry)/i.test(text)) return 'Jewelry & Watches';
       return 'Fashion & Apparel';
     }
 
     function syncCategoryFromFormInputs() {
-      const nameVal = document.getElementById('pName')?.value || '';
-      const descVal = document.getElementById('pDesc')?.value || '';
       const catEl = document.getElementById('pCustomCategory');
       if (catEl && !catEl.dataset.manual) {
-        catEl.value = detectCategoryLabelFromProduct(nameVal, descVal, '');
+        catEl.value = detectCategoryLabelFromProduct(document.getElementById('pName')?.value || '', document.getElementById('pDesc')?.value || '', '');
       }
-    }
-
-    function normalizeCatKey(label) {
-      return String(label || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     }
 
     function ensureUniqueCategory(label) {
       configCache.categories = Array.isArray(configCache.categories) ? configCache.categories : [];
       const cleanLabel = canonicalizeCategoryLabel(label) || 'Fashion & Apparel';
-      const targetKey = normalizeCatKey(cleanLabel);
-
-      const seenKeys = new Set();
-      configCache.categories = configCache.categories.filter(c => {
-        const canonical = canonicalizeCategoryLabel(c.name);
-        const k = normalizeCatKey(canonical);
-        if (!k || seenKeys.has(k)) return false;
-        c.name = canonical;
-        seenKeys.add(k);
-        return true;
-      });
-
-      let existing = configCache.categories.find(c => normalizeCatKey(c.name) === targetKey);
+      const key = cleanLabel.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      let existing = configCache.categories.find(c => String(c.name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() === key);
       if (!existing) {
-        existing = {
-          id: 'cat_' + targetKey.replace(/\s+/g, '_'),
-          name: cleanLabel,
-          slug: targetKey.replace(/\s+/g, '-'),
-          is_active: true
-        };
+        existing = { id: 'cat_' + key.replace(/\s+/g, '_'), name: cleanLabel, slug: key.replace(/\s+/g, '-'), is_active: true };
         configCache.categories.push(existing);
       }
       return existing;
@@ -876,234 +809,65 @@
     }
 
     async function loadAllData() {
-      const prodContainer = document.getElementById('adminProducts');
-      if (prodContainer) {
-        prodContainer.innerHTML = '<p class="text-xs text-stone-400 py-3">Loading products from store...</p>';
-      }
+      const prodRes = await readJsonFile(PRODUCTS_PATH, []);
+      productsCache = Array.isArray(prodRes.data) ? prodRes.data : [];
+      productsSha = prodRes.sha || productsSha;
 
-      try {
-        const prodRes = await readJsonFile(PRODUCTS_PATH, []);
-        productsCache = Array.isArray(prodRes.data) ? prodRes.data : [];
-        productsSha = prodRes.sha || productsSha;
-      } catch {
-        productsCache = [];
-      }
-
-      try {
-        const cfgRes = await readJsonFile(CONFIG_PATH, { shipping_zones: [], store_settings: [], categories: [] });
-        configCache = cfgRes.data || { shipping_zones: [], store_settings: [], categories: [] };
-        configSha = cfgRes.sha || configSha;
-      } catch {}
+      const cfgRes = await readJsonFile(CONFIG_PATH, { shipping_zones: [], store_settings: [], categories: [] });
+      configCache = cfgRes.data || { shipping_zones: [], store_settings: [], categories: [] };
+      configSha = cfgRes.sha || configSha;
       ensureDefaultShippingZones();
 
+      const venRes = await readJsonFile(VENDORS_PATH, []);
+      vendorsCache = Array.isArray(venRes.data) ? venRes.data : [];
+      vendorsSha = venRes.sha || vendorsSha;
+
+      const ordRes = await readJsonFile(ORDERS_PATH, []);
+      ordersCache = Array.isArray(ordRes.data) ? ordRes.data : [];
+      ordersSha = ordRes.sha || ordersSha;
+
+      refreshLiveMetricsDisplay();
       renderProducts();
       renderConfig();
       renderCategories();
       renderZones();
-
-      try {
-        const venRes = await readJsonFile(VENDORS_PATH, []);
-        vendorsCache = Array.isArray(venRes.data) ? venRes.data : [];
-        vendorsSha = venRes.sha || vendorsSha;
-      } catch {}
       renderVendors();
-
-      try {
-        const ordRes = await readJsonFile(ORDERS_PATH, []);
-        ordersCache = Array.isArray(ordRes.data) ? ordRes.data : [];
-        ordersSha = ordRes.sha || ordersSha;
-      } catch {}
       renderOrders();
-      renderCustomerOrderHistory();
+      if (showAdminHistory) renderCustomerOrderHistory();
     }
 
-    // NOTIFICATIONS & CUSTOMER ORDER HISTORY
-    function loadAlertContactInputs() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(ALERT_CONTACT_KEY) || '{}');
-        const waEl = document.getElementById('storeAlertWhatsapp');
-        const emEl = document.getElementById('storeAlertEmail');
-        if (waEl && saved.whatsapp) waEl.value = saved.whatsapp;
-        if (emEl && saved.email) emEl.value = saved.email;
-      } catch {}
-    }
-
-    window.saveAlertContactSettings = function () {
-      const whatsapp = (document.getElementById('storeAlertWhatsapp')?.value || '').trim().replace(/[^0-9]/g, '');
-      const email = (document.getElementById('storeAlertEmail')?.value || '').trim();
-      localStorage.setItem(ALERT_CONTACT_KEY, JSON.stringify({ whatsapp, email }));
-      showInlineNotice('alertContactMsg', 'Saved your store WhatsApp & Email alert contacts.', false);
-    };
-
-    function formatPhoneForWhatsapp(rawPhone) {
-      const digits = String(rawPhone || '').replace(/[^0-9]/g, '');
-      if (!digits) return '';
-      if (digits.startsWith('234')) return digits;
-      if (digits.startsWith('0')) return '234' + digits.slice(1);
-      return digits;
-    }
-
-    function buildOrderAlertMessage(o) {
-      const total = Number(o.order_amount || 0) + Number(o.delivery_amount || 0);
-      return [
-        `Sekiflex Collections Order Update`,
-        `Tracking: ${o.tracking_number || 'N/A'}`,
-        `Customer: ${o.customer_name || 'Customer'} (${o.customer_phone || ''})`,
-        `Items: ${o.package_description || ''}`,
-        `Total: ₦${total.toLocaleString()}`,
-        `Status: ${o.status || 'Order processing'}`,
-        `Destination: ${o.destination || ''}`,
-        o.custom_note ? `Note: ${o.custom_note}` : '',
-        `Track: https://sekiflexcollections.com/track.html`
-      ].filter(Boolean).join('\n');
-    }
-
-    window.sendCustomerWhatsappAlert = function (idx) {
-      const o = ordersCache[idx];
-      if (!o) return;
-      const phone = formatPhoneForWhatsapp(o.customer_phone);
-      const text = encodeURIComponent(buildOrderAlertMessage(o));
-      const url = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
-    };
-
-    window.sendStoreOwnerWhatsappAlert = function (idx) {
-      const o = ordersCache[idx];
-      if (!o) return;
-      const saved = JSON.parse(localStorage.getItem(ALERT_CONTACT_KEY) || '{}');
-      const ownerPhone = formatPhoneForWhatsapp(saved.whatsapp || '');
-      const text = encodeURIComponent(`[ADMIN COPY]\n${buildOrderAlertMessage(o)}`);
-      const url = ownerPhone ? `https://wa.me/${ownerPhone}?text=${text}` : `https://wa.me/?text=${text}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
-    };
-
-    window.sendOrderEmailAlert = function (idx) {
-      const o = ordersCache[idx];
-      if (!o) return;
-      const saved = JSON.parse(localStorage.getItem(ALERT_CONTACT_KEY) || '{}');
-      const toList = [o.customer_email, saved.email].filter(Boolean).join(',');
-      const subject = encodeURIComponent(`Sekiflex Collections Order ${o.tracking_number || ''} — ${o.status || 'Update'}`);
-      const body = encodeURIComponent(buildOrderAlertMessage(o));
-      window.location.href = `mailto:${encodeURIComponent(toList)}?subject=${subject}&body=${body}`;
-    };
-
-    window.sendOrderSmsAlert = function (idx) {
-      const o = ordersCache[idx];
-      if (!o) return;
-      const digits = String(o.customer_phone || '').replace(/[^0-9+]/g, '');
-      const body = encodeURIComponent(`Sekiflex Order ${o.tracking_number}: ${o.status}. Track at sekiflexcollections.com/track.html`);
-      window.location.href = `sms:${digits}?body=${body}`;
-    };
-
-    function renderCustomerOrderHistory() {
-      const container = document.getElementById('customerHistoryList');
-      if (!container) return;
-
-      const q = (document.getElementById('orderSearchInput')?.value || '').trim().toLowerCase();
-      const matchedOrders = ordersCache
-        .map((o, idx) => ({ ...o, _idx: idx }))
-        .filter(o =>
-          !q ||
-          String(o.tracking_number || '').toLowerCase().includes(q) ||
-          String(o.customer_name || '').toLowerCase().includes(q) ||
-          String(o.customer_phone || '').toLowerCase().includes(q)
-        );
-
-      if (!matchedOrders.length) {
-        container.innerHTML = '<p class="text-xs text-stone-400">No customer order history found yet. Publish an order above so it saves to `data/orders.json`.</p>';
-        return;
-      }
-
-      const groups = new Map();
-      matchedOrders.forEach(o => {
-        const phoneKey = String(o.customer_phone || '').replace(/[^0-9]/g, '') || (o.customer_name || 'Customer').toLowerCase();
-        if (!groups.has(phoneKey)) {
-          groups.set(phoneKey, {
-            customer_name: o.customer_name || 'Customer',
-            customer_phone: o.customer_phone || '',
-            customer_email: o.customer_email || '',
-            orders: []
-          });
-        }
-        groups.get(phoneKey).orders.push(o);
-      });
-
-      container.innerHTML = Array.from(groups.values()).map(grp => {
-        const spent = grp.orders.reduce((sum, item) => sum + Number(item.order_amount || 0) + Number(item.delivery_amount || 0), 0);
-        const rowsHtml = grp.orders.map(item => {
-          const itemTotal = Number(item.order_amount || 0) + Number(item.delivery_amount || 0);
-          return `
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-amber-400/15 pt-2.5 mt-2.5 text-xs">
-              <div class="space-y-0.5">
-                <p class="font-mono font-bold text-amber-300">${item.tracking_number || 'Order'} • <span class="font-sans text-emerald-300">${item.status || 'Order processing'}</span></p>
-                <p class="text-stone-200">${item.package_description || ''} — <strong class="text-amber-400">₦${itemTotal.toLocaleString()}</strong></p>
-                <p class="text-[11px] text-stone-400">${item.destination || ''}${item.custom_note ? ` • Note: ${item.custom_note}` : ''}</p>
-              </div>
-              <div class="flex items-center gap-1.5 flex-wrap shrink-0">
-                <button type="button" onclick="sendCustomerWhatsappAlert(${item._idx})" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">WhatsApp Customer</button>
-                <button type="button" onclick="sendStoreOwnerWhatsappAlert(${item._idx})" class="px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 border border-amber-400/30 text-amber-200 font-bold">WhatsApp Me</button>
-                <button type="button" onclick="sendOrderEmailAlert(${item._idx})" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 font-bold">Email</button>
-                <button type="button" onclick="sendOrderSmsAlert(${item._idx})" class="px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 font-bold">SMS</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        return `
-          <div class="border border-amber-400/25 rounded-xl p-3.5 bg-stone-950/75">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p class="font-bold text-sm text-white">${grp.customer_name} <span class="text-xs font-normal text-amber-300">(${grp.customer_phone || 'No phone'})</span></p>
-                <p class="text-[11px] text-stone-400">${grp.orders.length} order(s) • Total: <strong class="text-amber-400">₦${spent.toLocaleString()}</strong>${grp.customer_email ? ` • ${grp.customer_email}` : ''}</p>
-              </div>
-            </div>
-            ${rowsHtml}
-          </div>
-        `;
-      }).join('');
-    }
-
-    // DISPATCH PORTAL
     function renderOrders() {
       const listEl = document.getElementById('ordersList');
       const badgeEl = document.getElementById('orderCountBadge');
       const q = (document.getElementById('orderSearchInput')?.value || '').trim().toLowerCase();
-
       const filtered = ordersCache.map((o, originalIdx) => ({ ...o, _idx: originalIdx })).filter(o =>
         !q ||
         String(o.tracking_number || '').toLowerCase().includes(q) ||
         String(o.customer_name || '').toLowerCase().includes(q) ||
         String(o.customer_phone || '').toLowerCase().includes(q)
       );
-
       if (badgeEl) badgeEl.textContent = `(${filtered.length} of ${ordersCache.length})`;
       if (!listEl) return;
-
       if (!filtered.length) {
-        listEl.innerHTML = '<p class="text-xs text-stone-400 py-2">No orders logged yet.</p>';
+        listEl.innerHTML = '<p class="text-xs text-stone-400">No orders yet.</p>';
         return;
       }
-
       const statuses = ['Order processing', 'Payment confirmed', 'Dispatched', 'In transit', 'Arrived at destination hub', 'Out for delivery', 'Delivered', 'Delayed', 'Cancelled'];
       listEl.innerHTML = filtered.map(o => {
         const total = Number(o.order_amount || 0) + Number(o.delivery_amount || 0);
-        const noteHtml = o.custom_note
-          ? `<p class="text-[11px] text-amber-200 bg-amber-500/15 border border-amber-400/30 rounded-lg px-2 py-1 mt-1">📝 Note: ${o.custom_note}</p>`
-          : '';
         return `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-amber-400/20 rounded-xl p-3.5 bg-stone-950/70 text-xs">
             <div class="min-w-0 space-y-0.5">
-              <p class="font-mono font-bold text-sm text-amber-300">${o.tracking_number || 'Order'} • <span class="font-sans text-white">${o.customer_name || 'Customer'}</span></p>
-              <p class="text-stone-300">${o.package_description || ''} • <strong class="text-amber-400">₦${total.toLocaleString()}</strong></p>
-              <p class="text-[11px] text-stone-400">${o.destination || ''} • Phone: ${o.customer_phone || ''} • Dispatch: ${o.courier_name || 'Sekiflex Dispatch'}</p>
-              ${noteHtml}
+              <p class="font-mono font-bold text-sm text-amber-300">${o.tracking_number} • <span class="font-sans text-white">${o.customer_name}</span></p>
+              <p class="text-stone-300">${o.package_description} • <strong class="text-amber-400">₦${total.toLocaleString()}</strong></p>
+              <p class="text-[11px] text-stone-400">${o.destination} • ${o.customer_phone}${o.customer_email ? ` • ${o.customer_email}` : ''}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0 flex-wrap">
               <select onchange="updateOrderStatus(${o._idx}, this.value)" class="skf-input rounded-lg px-2.5 py-1.5 text-xs font-semibold">
                 ${statuses.map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
               </select>
-              <button type="button" onclick="openEditOrderModal(${o._idx})" class="px-3 py-1.5 rounded-lg bg-amber-500 text-stone-950 font-extrabold hover:bg-amber-400">Edit / Note</button>
-              <button type="button" onclick="deleteOrderItem(${o._idx})" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold hover:bg-rose-500">Delete</button>
+              <button type="button" onclick="openEditOrderModal(${o._idx})" class="px-3 py-1.5 rounded-lg bg-amber-500 text-stone-950 font-extrabold">Edit / Alert</button>
+              <button type="button" onclick="deleteOrderItem(${o._idx})" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold">Delete</button>
             </div>
           </div>`;
       }).join('');
@@ -1112,53 +876,39 @@
     document.getElementById('orderForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('addOrderBtn');
-      const msg = document.getElementById('orderMsg');
       btn.disabled = true;
-      btn.textContent = 'Publishing Order...';
-      msg.classList.add('hidden');
-
+      btn.textContent = 'Publishing...';
       try {
-        const tracking = document.getElementById('oTracking').value.trim().toUpperCase();
-        const custName = document.getElementById('oCustomerName').value.trim();
-        const custPhone = document.getElementById('oCustomerPhone').value.trim();
-        const custEmail = document.getElementById('oCustomerEmail').value.trim();
-        const items = document.getElementById('oItems').value.trim();
-        const totalAmt = Number(document.getElementById('oTotal').value || 0);
-        const dest = document.getElementById('oDestination').value.trim();
-        const st = document.getElementById('oStatus').value;
-        const courier = (document.getElementById('oCourier').value || '').trim() || 'Sekiflex Dispatch';
-        const eta = (document.getElementById('oEta').value || '').trim() || '1-3 business days';
-        const customNote = (document.getElementById('oCustomNote').value || '').trim();
-
         const newOrder = {
           id: 'ord_' + Date.now(),
-          tracking_number: tracking,
-          customer_name: custName,
-          customer_phone: custPhone,
-          customer_email: custEmail,
-          package_description: items,
-          destination: dest,
-          order_amount: totalAmt,
+          tracking_number: document.getElementById('oTracking').value.trim().toUpperCase(),
+          customer_name: document.getElementById('oCustomerName').value.trim(),
+          customer_phone: document.getElementById('oCustomerPhone').value.trim(),
+          customer_email: document.getElementById('oCustomerEmail').value.trim(),
+          package_description: document.getElementById('oItems').value.trim(),
+          destination: document.getElementById('oDestination').value.trim(),
+          order_amount: Number(document.getElementById('oTotal').value || 0),
           delivery_amount: 0,
-          status: st,
-          payment_status: st === 'Payment confirmed' || st === 'Delivered' ? 'Payment confirmed' : 'Awaiting payment',
-          courier_name: courier,
-          estimate_delivery: eta,
-          custom_note: customNote,
+          status: document.getElementById('oStatus').value,
+          payment_status: 'Order processing',
+          courier_name: document.getElementById('oCourier').value.trim() || 'Sekiflex Dispatch',
+          estimate_delivery: document.getElementById('oEta').value.trim() || '1-3 business days',
+          custom_note: document.getElementById('oCustomNote').value.trim(),
           created_at: new Date().toISOString()
         };
-
         ordersCache.unshift(newOrder);
-        ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Publish order: ${tracking}`);
+        ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Publish order: ${newOrder.tracking_number}`);
         e.target.reset();
+        refreshLiveMetricsDisplay();
         renderOrders();
-        renderCustomerOrderHistory();
-        showInlineNotice('orderMsg', `Published ${tracking} to data/orders.json and added to Customer Order History!`, false);
+        if (showAdminHistory) renderCustomerOrderHistory();
+        showInlineNotice('orderMsg', `Published ${newOrder.tracking_number} & sent alert!`, false);
+        await sendOrderEmailAndPopup(newOrder, 'New Order Published');
       } catch (err) {
         showInlineNotice('orderMsg', 'Error: ' + err.message, true);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Publish & Save Order to History';
+        btn.textContent = 'Publish Order & Send Email/Pop-Up Alert';
       }
     });
 
@@ -1182,65 +932,39 @@
       e.preventDefault();
       const idx = Number(document.getElementById('editOrderIdx').value);
       if (!ordersCache[idx]) return;
-      const btn = document.getElementById('saveEditOrderBtn');
-      btn.disabled = true;
-      btn.textContent = 'Saving...';
-      try {
-        ordersCache[idx].status = document.getElementById('editOrderStatus').value;
-        ordersCache[idx].payment_status = document.getElementById('editOrderPayStatus').value;
-        ordersCache[idx].courier_name = document.getElementById('editOrderCourier').value.trim() || 'Sekiflex Dispatch';
-        ordersCache[idx].estimate_delivery = document.getElementById('editOrderEta').value.trim() || '1-3 business days';
-        ordersCache[idx].custom_note = document.getElementById('editOrderCustomNote').value.trim();
-        ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Update order ${ordersCache[idx].tracking_number}`);
-        renderOrders();
-        renderCustomerOrderHistory();
-        closeEditOrderModal();
-      } catch (err) {
-        showInlineNotice('orderMsg', 'Error: ' + err.message, true);
-        closeEditOrderModal();
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Save Order Update';
-      }
+      ordersCache[idx].status = document.getElementById('editOrderStatus').value;
+      ordersCache[idx].payment_status = document.getElementById('editOrderPayStatus').value;
+      ordersCache[idx].courier_name = document.getElementById('editOrderCourier').value.trim() || 'Sekiflex Dispatch';
+      ordersCache[idx].estimate_delivery = document.getElementById('editOrderEta').value.trim() || '1-3 business days';
+      ordersCache[idx].custom_note = document.getElementById('editOrderCustomNote').value.trim();
+      ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Update order ${ordersCache[idx].tracking_number}`);
+      renderOrders();
+      if (showAdminHistory) renderCustomerOrderHistory();
+      closeEditOrderModal();
+      await sendOrderEmailAndPopup(ordersCache[idx], 'Order Status Updated');
     });
 
     window.updateOrderStatus = async function (idx, newStatus) {
-      try {
-        ordersCache[idx].status = newStatus;
-        if (newStatus === 'Payment confirmed' || newStatus === 'Delivered') {
-          ordersCache[idx].payment_status = 'Payment confirmed';
-        }
-        renderOrders();
-        renderCustomerOrderHistory();
-        ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Update order ${ordersCache[idx].tracking_number}: ${newStatus}`);
-        showInlineNotice('orderMsg', `Status updated to "${newStatus}".`, false);
-      } catch (err) {
-        showInlineNotice('orderMsg', 'Error: ' + err.message, true);
-        await loadAllData();
-      }
+      ordersCache[idx].status = newStatus;
+      renderOrders();
+      if (showAdminHistory) renderCustomerOrderHistory();
+      ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Update order ${ordersCache[idx].tracking_number}: ${newStatus}`);
+      await sendOrderEmailAndPopup(ordersCache[idx], `Status: ${newStatus}`);
     };
 
     window.deleteOrderItem = async function (idx) {
-      try {
-        const code = ordersCache[idx].tracking_number || 'this order';
-        ordersCache.splice(idx, 1);
-        renderOrders();
-        renderCustomerOrderHistory();
-        ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Delete order ${code}`);
-        showInlineNotice('orderMsg', `Removed order ${code}.`, false);
-      } catch (err) {
-        showInlineNotice('orderMsg', 'Error: ' + err.message, true);
-      }
+      ordersCache.splice(idx, 1);
+      refreshLiveMetricsDisplay();
+      renderOrders();
+      if (showAdminHistory) renderCustomerOrderHistory();
+      ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, 'Delete order');
     };
 
-    // STORE PORTAL — STANDALONE FREE SHIPPING + BANNERS & VIDEO
     function syncFreeShippingPill(isOn) {
       const pill = document.getElementById('freeShippingLivePill');
       if (!pill) return;
-      pill.textContent = isOn ? 'CURRENTLY ON (₦0)' : 'CURRENTLY OFF';
-      pill.className = isOn
-        ? 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-        : 'px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500/20 text-rose-300 border border-rose-400/40';
+      pill.textContent = isOn ? 'ON (₦0)' : 'OFF';
+      pill.className = isOn ? 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300' : 'px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500/20 text-rose-300';
     }
 
     function renderConfig() {
@@ -1249,418 +973,202 @@
       const secB = settings.find(s => s.id === 'second') || {};
       const freeS = settings.find(s => s.id === 'free_shipping') || {};
       const vidS = settings.find(s => s.id === 'hero_video') || mainB || {};
-
       const isFreeOn = Boolean(freeS.banner_active) && String(freeS.banner_text || '').includes('FREE_SHIPPING_ON');
       document.getElementById('freeShippingToggle').checked = isFreeOn;
       syncFreeShippingPill(isFreeOn);
-
       document.getElementById('mainBannerText').value = mainB.banner_text || '';
       document.getElementById('mainBannerImg').value = mainB.banner_image_url || '';
       document.getElementById('mainBannerActive').checked = mainB.banner_active !== false;
-
       document.getElementById('secondBannerText').value = secB.banner_text || '';
       document.getElementById('secondBannerImg').value = secB.banner_image_url || '';
       document.getElementById('secondBannerActive').checked = secB.banner_active !== false;
-
       document.getElementById('heroVideoUrl').value = vidS.hero_video_url || '';
       document.getElementById('heroVideoActive').checked = Boolean(vidS.hero_video_active);
     }
 
     function buildFullStoreSettingsArray(freeOnOverride) {
-      const freeOn = typeof freeOnOverride === 'boolean'
-        ? freeOnOverride
-        : document.getElementById('freeShippingToggle').checked;
+      const freeOn = typeof freeOnOverride === 'boolean' ? freeOnOverride : document.getElementById('freeShippingToggle').checked;
       const vidUrl = document.getElementById('heroVideoUrl').value.trim();
       const vidOn = document.getElementById('heroVideoActive').checked;
-
       return [
-        {
-          id: 'main',
-          banner_active: document.getElementById('mainBannerActive').checked,
-          banner_text: document.getElementById('mainBannerText').value.trim(),
-          banner_color: 'gold',
-          banner_image_url: document.getElementById('mainBannerImg').value.trim(),
-          hero_video_url: vidUrl,
-          hero_video_active: vidOn
-        },
-        {
-          id: 'second',
-          banner_active: document.getElementById('secondBannerActive').checked,
-          banner_text: document.getElementById('secondBannerText').value.trim(),
-          banner_color: 'dark',
-          banner_image_url: document.getElementById('secondBannerImg').value.trim(),
-          hero_video_url: '',
-          hero_video_active: false
-        },
-        {
-          id: 'free_shipping',
-          banner_active: freeOn,
-          banner_text: freeOn ? 'FREE_SHIPPING_ON' : 'FREE_SHIPPING_OFF',
-          banner_color: 'gold',
-          banner_image_url: '',
-          hero_video_url: '',
-          hero_video_active: false
-        },
-        {
-          id: 'hero_video',
-          banner_active: vidOn,
-          banner_text: '',
-          banner_color: 'dark',
-          banner_image_url: '',
-          hero_video_url: vidUrl,
-          hero_video_active: vidOn
-        }
+        { id: 'main', banner_active: document.getElementById('mainBannerActive').checked, banner_text: document.getElementById('mainBannerText').value.trim(), banner_color: 'gold', banner_image_url: document.getElementById('mainBannerImg').value.trim(), hero_video_url: vidUrl, hero_video_active: vidOn },
+        { id: 'second', banner_active: document.getElementById('secondBannerActive').checked, banner_text: document.getElementById('secondBannerText').value.trim(), banner_color: 'dark', banner_image_url: document.getElementById('secondBannerImg').value.trim(), hero_video_url: '', hero_video_active: false },
+        { id: 'free_shipping', banner_active: freeOn, banner_text: freeOn ? 'FREE_SHIPPING_ON' : 'FREE_SHIPPING_OFF', banner_color: 'gold', banner_image_url: '', hero_video_url: '', hero_video_active: false },
+        { id: 'hero_video', banner_active: vidOn, banner_text: '', banner_color: 'dark', banner_image_url: '', hero_video_url: vidUrl, hero_video_active: vidOn }
       ];
     }
 
     document.getElementById('saveFreeShippingOnlyBtn').addEventListener('click', async () => {
-      const btn = document.getElementById('saveFreeShippingOnlyBtn');
-      const msg = document.getElementById('freeShippingMsg');
-      msg.classList.add('hidden');
-      btn.disabled = true;
-      btn.textContent = 'Saving...';
-      try {
-        const freeOn = document.getElementById('freeShippingToggle').checked;
-        configCache.store_settings = buildFullStoreSettingsArray(freeOn);
-        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Set free shipping: ${freeOn ? 'ON' : 'OFF'}`);
-        syncFreeShippingPill(freeOn);
-        showInlineNotice('freeShippingMsg', `Free Shipping is now ${freeOn ? 'ON (₦0 delivery)' : 'OFF (normal state rates apply)'}!`, false);
-      } catch (err) {
-        showInlineNotice('freeShippingMsg', 'Error: ' + err.message, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Save Free Shipping Setting';
-      }
+      const freeOn = document.getElementById('freeShippingToggle').checked;
+      configCache.store_settings = buildFullStoreSettingsArray(freeOn);
+      configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Free shipping ${freeOn ? 'ON' : 'OFF'}`);
+      syncFreeShippingPill(freeOn);
+      showInlineNotice('freeShippingMsg', `Free Shipping saved: ${freeOn ? 'ON' : 'OFF'}.`, false);
     });
 
     document.getElementById('mainBannerFile').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const url = await uploadMediaFileToGitHub(file, document.getElementById('mainBannerUploadStatus'));
-        document.getElementById('mainBannerImg').value = url;
-      } catch (err) {
-        const st = document.getElementById('mainBannerUploadStatus');
-        st.textContent = 'Upload failed: ' + err.message;
-        st.className = 'text-xs text-rose-400 block';
-      }
+      const f = e.target.files?.[0];
+      if (f) document.getElementById('mainBannerImg').value = await uploadMediaFileToGitHub(f, document.getElementById('mainBannerUploadStatus'));
     });
 
     document.getElementById('secondBannerFile').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const url = await uploadMediaFileToGitHub(file, document.getElementById('secondBannerUploadStatus'));
-        document.getElementById('secondBannerImg').value = url;
-      } catch (err) {
-        const st = document.getElementById('secondBannerUploadStatus');
-        st.textContent = 'Upload failed: ' + err.message;
-        st.className = 'text-xs text-rose-400 block';
-      }
+      const f = e.target.files?.[0];
+      if (f) document.getElementById('secondBannerImg').value = await uploadMediaFileToGitHub(f, document.getElementById('secondBannerUploadStatus'));
     });
 
     document.getElementById('heroVideoFile').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const url = await uploadMediaFileToGitHub(file, document.getElementById('heroVideoUploadStatus'));
-        document.getElementById('heroVideoUrl').value = url;
+      const f = e.target.files?.[0];
+      if (f) {
+        document.getElementById('heroVideoUrl').value = await uploadMediaFileToGitHub(f, document.getElementById('heroVideoUploadStatus'));
         document.getElementById('heroVideoActive').checked = true;
-      } catch (err) {
-        const st = document.getElementById('heroVideoUploadStatus');
-        st.textContent = 'Upload failed: ' + err.message;
-        st.className = 'text-xs text-rose-400 block';
       }
     });
 
     document.getElementById('saveConfigBtn').addEventListener('click', async () => {
-      const msg = document.getElementById('configMsg');
-      msg.classList.add('hidden');
-      try {
-        configCache.store_settings = buildFullStoreSettingsArray();
-        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Update store banners and video');
-        showInlineNotice('configMsg', 'Saved! Banners & video update on your site in ~20 seconds.', false);
-      } catch (err) {
-        showInlineNotice('configMsg', 'Error: ' + err.message, true);
-      }
+      configCache.store_settings = buildFullStoreSettingsArray();
+      configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Update banners & video');
+      showInlineNotice('configMsg', 'Saved banners & video.', false);
     });
 
-    // FRESH AUTO-CATEGORIES
     function renderCategories() {
       const list = document.getElementById('categoriesList');
       const cats = Array.isArray(configCache.categories) ? configCache.categories : [];
-      list.innerHTML = cats.map((c, idx) => {
-        const count = productsCache.filter(p => String(p.category_id) === String(c.id)).length;
-        return `
-          <div class="flex items-center justify-between border border-amber-400/20 bg-stone-950/60 rounded-xl px-3 py-2 text-xs">
-            <span class="font-semibold text-stone-100">${c.name} <span class="text-amber-400 font-normal">(${count} items)</span></span>
-            <button type="button" onclick="removeCategory(${idx})" class="text-rose-400 font-semibold">Remove</button>
-          </div>`;
-      }).join('') || '<p class="text-xs text-stone-400">No categories yet — publish a product or tap "Auto-Group All Products Fresh".</p>';
+      list.innerHTML = cats.map((c, idx) => `<div class="flex items-center justify-between border border-amber-400/20 bg-stone-950/60 rounded-xl px-3 py-2 text-xs"><span>${c.name}</span><button type="button" onclick="removeCategory(${idx})" class="text-rose-400 font-semibold">Remove</button></div>`).join('') || '<p class="text-xs text-stone-400">No categories yet.</p>';
     }
 
     document.getElementById('clearAllCatsBtn').addEventListener('click', async () => {
-      try {
-        configCache.categories = [];
-        productsCache = productsCache.map(p => ({ ...p, category_id: null, category_name: '' }));
-        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Clear all old categories');
-        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, 'Reset product category links');
-        renderCategories();
-        renderProducts();
-        showInlineNotice('catActionMsg', 'All old categories cleared!', false);
-      } catch (err) {
-        showInlineNotice('catActionMsg', 'Error: ' + err.message, true);
-      }
+      configCache.categories = [];
+      configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Clear categories');
+      renderCategories();
+      showInlineNotice('catActionMsg', 'Categories cleared.', false);
     });
 
     document.getElementById('rebuildAutoCatsBtn').addEventListener('click', async () => {
-      try {
-        configCache.categories = [];
-        productsCache = productsCache.map(p => {
-          const detectedLabel = detectCategoryLabelFromProduct(p.name, p.description, '');
-          const catObj = ensureUniqueCategory(detectedLabel);
-          return { ...p, category_id: catObj.id, category_name: catObj.name };
-        });
-        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Auto-generate fresh duplicate-free categories');
-        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, 'Auto-assign products to matching categories');
-        renderCategories();
-        renderProducts();
-        showInlineNotice('catActionMsg', `Grouped ${productsCache.length} products into ${configCache.categories.length} unique categories.`, false);
-      } catch (err) {
-        showInlineNotice('catActionMsg', 'Error: ' + err.message, true);
-      }
+      configCache.categories = [];
+      productsCache = productsCache.map(p => {
+        const catObj = ensureUniqueCategory(detectCategoryLabelFromProduct(p.name, p.description, ''));
+        return { ...p, category_id: catObj.id, category_name: catObj.name };
+      });
+      configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Rebuild categories');
+      productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, 'Sync product categories');
+      renderCategories();
+      renderProducts();
+      showInlineNotice('catActionMsg', 'Categories rebuilt cleanly.', false);
     });
 
     window.removeCategory = async function (idx) {
-      try {
-        configCache.categories.splice(idx, 1);
-        renderCategories();
-        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Remove category');
-        showInlineNotice('catActionMsg', 'Category removed.', false);
-      } catch (err) {
-        showInlineNotice('catActionMsg', 'Error: ' + err.message, true);
-      }
+      configCache.categories.splice(idx, 1);
+      renderCategories();
+      configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Remove category');
     };
 
-    // DELETE ALL PRODUCTS TO START FRESH
     window.deleteAllProductsFresh = async function () {
       const btn = document.getElementById('deleteAllProductsBtn');
       if (!confirmAllDeleteStep) {
         confirmAllDeleteStep = true;
-        if (btn) btn.textContent = '⚠️ Tap Again to Wipe ALL Products';
-        showInlineNotice('bulkFillMsg', `Tap "Tap Again to Wipe ALL Products" to permanently delete all ${productsCache.length} products so you can upload fresh.`, true);
-        setTimeout(() => {
-          confirmAllDeleteStep = false;
-          if (btn) btn.textContent = '🗑️ Delete All Products';
-        }, 7000);
+        if (btn) btn.textContent = 'Tap Again to Wipe ALL';
+        setTimeout(() => { confirmAllDeleteStep = false; if (btn) btn.textContent = 'Delete All Products'; }, 6000);
         return;
       }
-
       confirmAllDeleteStep = false;
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Deleting All...';
-      }
-      try {
-        productsCache = [];
-        configCache.categories = [];
-        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Reset categories for fresh product catalog');
-        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, 'Delete all products for fresh upload');
-        renderCategories();
-        renderProducts();
-        showInlineNotice('bulkFillMsg', 'All products deleted! Use the Add New Product box at the top to upload your fresh products with exact names and prices.', false);
-      } catch (err) {
-        showInlineNotice('bulkFillMsg', 'Error: ' + err.message, true);
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = '🗑️ Delete All Products';
-        }
-      }
+      productsCache = [];
+      configCache.categories = [];
+      configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Reset categories');
+      productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, 'Delete all products');
+      renderCategories();
+      renderProducts();
+      showInlineNotice('bulkFillMsg', 'All products wiped. Add fresh products at the top.', false);
     };
 
-    // STATE & COUNTRY SHIPPING ZONES
     function renderZones() {
       const list = document.getElementById('zonesList');
       const q = (document.getElementById('zoneSearchInput')?.value || '').trim().toLowerCase();
       const zones = Array.isArray(configCache.shipping_zones) ? configCache.shipping_zones : [];
-      const filtered = zones.map((z, idx) => ({ ...z, _idx: idx })).filter(z => {
-        const label = `${z.state_name || ''} ${z.country_name || ''}`.toLowerCase();
-        return !q || label.includes(q);
-      });
-
-      list.innerHTML = filtered.map(z => {
-        const label = z.state_name ? `${z.state_name} (${z.country_code || 'NG'})` : z.country_name;
-        return `
-          <div class="flex items-center justify-between gap-2 border border-amber-400/20 bg-stone-950/60 rounded-xl px-3 py-2 text-xs">
-            <span class="font-medium truncate text-stone-100">${label}</span>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <input id="zoneFee_${z._idx}" type="number" value="${z.delivery_fee_ngn ?? 0}" class="w-24 skf-input rounded-lg px-2 py-1 text-xs" />
-              <button type="button" onclick="saveZoneFee(${z._idx})" class="px-2.5 py-1 rounded-lg bg-amber-500 text-stone-950 font-extrabold">Save</button>
-            </div>
+      list.innerHTML = zones.map((z, idx) => ({ ...z, _idx: idx })).filter(z => !q || `${z.state_name || ''} ${z.country_name || ''}`.toLowerCase().includes(q)).map(z => `
+        <div class="flex items-center justify-between gap-2 border border-amber-400/20 bg-stone-950/60 rounded-xl px-3 py-2 text-xs">
+          <span class="truncate">${z.state_name || z.country_name}</span>
+          <div class="flex items-center gap-1.5">
+            <input id="zoneFee_${z._idx}" type="number" value="${z.delivery_fee_ngn ?? 0}" class="w-20 skf-input rounded-lg px-2 py-1 text-xs" />
+            <button type="button" onclick="saveZoneFee(${z._idx})" class="px-2.5 py-1 rounded-lg bg-amber-500 text-stone-950 font-extrabold">Save</button>
           </div>
-        `;
-      }).join('') || '<p class="text-xs text-stone-400">No matching state found.</p>';
+        </div>
+      `).join('');
     }
 
     window.saveZoneFee = async function (idx) {
-      try {
-        const fee = Number(document.getElementById(`zoneFee_${idx}`).value || 0);
-        configCache.shipping_zones[idx].delivery_fee_ngn = fee;
-        const zoneTitle = configCache.shipping_zones[idx].state_name || configCache.shipping_zones[idx].country_name;
-        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Update shipping fee for ${zoneTitle}: ₦${fee}`);
-        showInlineNotice('zoneStatusMsg', `Saved ${zoneTitle} delivery fee: ₦${fee.toLocaleString()}.`, false);
-      } catch (err) {
-        showInlineNotice('zoneStatusMsg', 'Error: ' + err.message, true);
-      }
+      const fee = Number(document.getElementById(`zoneFee_${idx}`).value || 0);
+      configCache.shipping_zones[idx].delivery_fee_ngn = fee;
+      configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Update zone fee: ₦${fee}`);
+      showInlineNotice('zoneStatusMsg', `Saved fee: ₦${fee.toLocaleString()}.`, false);
     };
 
-    // SELLERS HUB VENDORS
     function renderVendors() {
       const list = document.getElementById('vendorsList');
       list.innerHTML = vendorsCache.map((v, idx) => `
-        <div class="flex flex-wrap items-center justify-between gap-2 border border-amber-400/20 rounded-xl p-3 text-xs bg-stone-950/60">
-          <div>
-            <p class="font-bold text-sm text-white">${v.shop_name} <span class="text-xs font-normal text-stone-400">(${v.owner_name} • ${v.phone})</span></p>
-            <p class="text-stone-400">${v.state || 'Nigeria'} • Status: <strong class="${v.status === 'approved' ? 'text-emerald-400' : 'text-amber-300'}">${v.status || 'pending'}</strong></p>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" onclick="toggleVendorStatus(${idx})" class="px-3 py-1.5 rounded-lg border border-amber-400/30 bg-stone-900 text-amber-200 font-semibold">
-              ${v.status === 'approved' ? 'Set Pending' : 'Approve'}
-            </button>
-            <button type="button" onclick="deleteVendor(${idx})" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-semibold">Delete</button>
-          </div>
+        <div class="flex items-center justify-between gap-2 border border-amber-400/20 rounded-xl p-3 text-xs bg-stone-950/60">
+          <div><p class="font-bold text-white">${v.shop_name} (${v.owner_name})</p><p class="text-stone-400">${v.phone} • ${v.status || 'approved'}</p></div>
+          <button type="button" onclick="deleteVendor(${idx})" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold">Delete</button>
         </div>
-      `).join('') || '<p class="text-xs text-stone-400">No vendors added yet.</p>';
+      `).join('') || '<p class="text-xs text-stone-400">No vendors yet.</p>';
     }
 
     document.getElementById('vendorForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      try {
-        const newVendor = {
-          id: crypto.randomUUID(),
-          shop_name: document.getElementById('vShopName').value.trim(),
-          owner_name: document.getElementById('vOwner').value.trim(),
-          phone: document.getElementById('vPhone').value.trim(),
-          state: document.getElementById('vState').value.trim(),
-          email: document.getElementById('vEmail').value.trim(),
-          status: 'approved',
-          created_at: new Date().toISOString()
-        };
-        vendorsCache.unshift(newVendor);
-        e.target.reset();
-        renderVendors();
-        vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, `Add vendor: ${newVendor.shop_name}`);
-      } catch (err) {
-        showInlineNotice('configMsg', 'Vendor error: ' + err.message, true);
-      }
+      vendorsCache.unshift({
+        id: crypto.randomUUID(),
+        shop_name: document.getElementById('vShopName').value.trim(),
+        owner_name: document.getElementById('vOwner').value.trim(),
+        phone: document.getElementById('vPhone').value.trim(),
+        state: document.getElementById('vState').value.trim(),
+        email: document.getElementById('vEmail').value.trim(),
+        status: 'approved'
+      });
+      e.target.reset();
+      renderVendors();
+      vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, 'Add vendor');
     });
 
-    window.toggleVendorStatus = async function (idx) {
-      try {
-        vendorsCache[idx].status = vendorsCache[idx].status === 'approved' ? 'pending' : 'approved';
-        renderVendors();
-        vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, `Update vendor status: ${vendorsCache[idx].shop_name}`);
-      } catch (err) {
-        showInlineNotice('configMsg', 'Vendor error: ' + err.message, true);
-      }
-    };
-
     window.deleteVendor = async function (idx) {
-      try {
-        const name = vendorsCache[idx].shop_name;
-        vendorsCache.splice(idx, 1);
-        renderVendors();
-        vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, `Delete vendor: ${name}`);
-      } catch (err) {
-        showInlineNotice('configMsg', 'Vendor error: ' + err.message, true);
-      }
+      vendorsCache.splice(idx, 1);
+      renderVendors();
+      vendorsSha = await writeJsonFile(VENDORS_PATH, vendorsSha, vendorsCache, 'Delete vendor');
     };
 
-    // COLLAPSIBLE PRODUCT LIST
     window.toggleAdminProductList = function () {
       showAllAdminProducts = !showAllAdminProducts;
       renderProducts();
     };
 
-    function getProductPicture(p) {
-      if (Array.isArray(p.images) && p.images.length && p.images[0]) return p.images[0];
-      if (p.image_url) return p.image_url;
-      return 'https://sekiflexcollections.com/icon-512.png';
-    }
-
     window.syncEditModalPreview = function () {
-      const imgEl = document.getElementById('editProdPreviewImg');
-      const titleEl = document.getElementById('editProdPreviewTitle');
-      const urlVal = (document.getElementById('editProdImgUrl')?.value || '').trim();
-      const nameVal = (document.getElementById('editProdName')?.value || '').trim();
-      if (imgEl) imgEl.src = urlVal || 'https://sekiflexcollections.com/icon-512.png';
-      if (titleEl) titleEl.textContent = nameVal || 'Product Preview';
+      document.getElementById('editProdPreviewImg').src = (document.getElementById('editProdImgUrl')?.value || '').trim() || 'https://sekiflexcollections.com/icon-512.png';
+      document.getElementById('editProdPreviewTitle').textContent = (document.getElementById('editProdName')?.value || '').trim() || 'Product';
     };
 
     window.renderProducts = function () {
       const container = document.getElementById('adminProducts');
-      const countBadge = document.getElementById('prodCountBadge');
-      const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
-
-      const filtered = productsCache.filter(p =>
-        !query ||
-        String(p.name || '').toLowerCase().includes(query) ||
-        String(p.description || '').toLowerCase().includes(query)
-      );
-
-      if (countBadge) countBadge.textContent = `(${filtered.length} of ${productsCache.length})`;
-      if (!container) return;
-
-      if (!showAllAdminProducts && !query) {
-        container.innerHTML = `
-          <div class="border border-amber-400/25 rounded-xl p-4 bg-stone-950/70 flex flex-wrap items-center justify-between gap-3">
-            <p class="text-xs text-stone-300"><strong>${productsCache.length} products</strong> collapsed so your admin screen stays clean.</p>
-            <button type="button" onclick="toggleAdminProductList()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold">
-              Show All Products (${productsCache.length})
-            </button>
-          </div>`;
+      const badge = document.getElementById('prodCountBadge');
+      const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const filtered = productsCache.filter(p => !q || String(p.name || '').toLowerCase().includes(q));
+      if (badge) badge.textContent = `(${filtered.length} of ${productsCache.length})`;
+      if (!showAllAdminProducts && !q) {
+        container.innerHTML = `<div class="border border-amber-400/20 rounded-xl p-4 bg-stone-950/70 flex items-center justify-between gap-2"><span class="text-xs text-stone-300">${productsCache.length} products collapsed</span><button type="button" onclick="toggleAdminProductList()" class="px-4 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-extrabold">Show All (${productsCache.length})</button></div>`;
         return;
       }
-
-      if (!filtered.length) {
-        container.innerHTML = `<p class="text-xs text-stone-400 py-3">No product matches your search — tap Reset.</p>`;
-        return;
-      }
-
-      container.innerHTML = `
-        <div class="flex justify-end mb-1">
-          <button type="button" onclick="toggleAdminProductList()" class="px-3.5 py-1.5 rounded-xl border border-amber-400/35 bg-stone-900 text-amber-300 text-xs font-extrabold">
-            Collapse Product List
-          </button>
-        </div>
-      ` + filtered.map(p => {
-        const priceNum = Number(p.base_price ?? 0);
-        const cmpNum = p.compare_at_price != null ? Number(p.compare_at_price) : null;
-        const priceLabel = (cmpNum && cmpNum > priceNum)
-          ? `₦${priceNum.toLocaleString()} <span class="line-through text-stone-400 font-normal">₦${cmpNum.toLocaleString()}</span>`
-          : `₦${priceNum.toLocaleString()}`;
-        const picUrl = getProductPicture(p);
-        const isLive = p.is_active !== false;
-        const hasVid = Boolean(p.video_url);
-        const catObj = (configCache.categories || []).find(c => String(c.id) === String(p.category_id));
-        const catBadge = catObj ? ` • ${catObj.name}` : '';
+      container.innerHTML = filtered.map(p => {
+        const pic = (Array.isArray(p.images) && p.images[0]) || p.image_url || 'https://sekiflexcollections.com/icon-512.png';
         const safeId = String(p.id).replace(/'/g, "\\'");
-
         return `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-amber-400/20 p-3.5 rounded-xl bg-stone-950/60">
-            <div class="flex items-start sm:items-center gap-3 min-w-0">
-              <img src="${picUrl}" alt="${(p.name || '').replace(/"/g, '&quot;')}" onerror="this.src='https://sekiflexcollections.com/icon-512.png'" class="w-16 h-16 rounded-lg object-cover border border-amber-400/30 shrink-0 bg-stone-900" />
-              <div class="min-w-0 space-y-0.5">
-                <p class="font-semibold text-sm text-white break-words">${p.name || 'Product'}</p>
-                <p class="text-[11px] text-stone-400">${isLive ? 'Live' : 'Hidden'} • Stock: ${p.stock_quantity ?? 0}${catBadge}${hasVid ? ' • 🎬 Video' : ''}</p>
-                <p class="text-xs text-amber-400 font-bold">${priceLabel}</p>
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${pic}" alt="" onerror="this.src='https://sekiflexcollections.com/icon-512.png'" class="w-14 h-14 rounded-lg object-cover shrink-0" />
+              <div class="min-w-0">
+                <p class="font-semibold text-sm text-white truncate">${p.name}</p>
+                <p class="text-xs text-amber-400 font-bold">₦${Number(p.base_price || 0).toLocaleString()}</p>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0 flex-wrap">
-              <button type="button" onclick="openEditProdModal('${safeId}')" class="text-xs px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold transition">Edit</button>
-              <button type="button" onclick="toggleActive('${safeId}')" class="text-xs px-3 py-1.5 rounded-lg border border-stone-700 text-stone-200 hover:bg-stone-800">${isLive ? 'Hide' : 'Show'}</button>
-              <button type="button" onclick="deleteProduct('${safeId}')" class="text-xs px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold hover:bg-rose-500">Delete</button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="openEditProdModal('${safeId}')" class="text-xs px-3.5 py-1.5 rounded-lg bg-amber-500 text-stone-950 font-extrabold">Edit</button>
+              <button type="button" onclick="deleteProduct('${safeId}')" class="text-xs px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold">Delete</button>
             </div>
           </div>`;
       }).join('');
@@ -1672,143 +1180,77 @@
     });
 
     document.getElementById('pImgFile').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const url = await uploadMediaFileToGitHub(file, document.getElementById('pUploadStatus'));
-        document.getElementById('pImgUrl').value = url;
-      } catch (err) {
-        const st = document.getElementById('pUploadStatus');
-        st.textContent = 'Upload failed: ' + err.message;
-        st.className = 'text-xs text-rose-400 block';
-      }
+      const f = e.target.files?.[0];
+      if (f) document.getElementById('pImgUrl').value = await uploadMediaFileToGitHub(f, document.getElementById('pUploadStatus'));
     });
 
     document.getElementById('pVidFile').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const url = await uploadMediaFileToGitHub(file, document.getElementById('pVidUploadStatus'));
-        document.getElementById('pVidUrl').value = url;
-      } catch (err) {
-        const st = document.getElementById('pVidUploadStatus');
-        st.textContent = 'Upload failed: ' + err.message;
-        st.className = 'text-xs text-rose-400 block';
-      }
+      const f = e.target.files?.[0];
+      if (f) document.getElementById('pVidUrl').value = await uploadMediaFileToGitHub(f, document.getElementById('pVidUploadStatus'));
     });
 
     document.getElementById('editProdImgFile').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const url = await uploadMediaFileToGitHub(file, document.getElementById('editProdUploadStatus'));
-        document.getElementById('editProdImgUrl').value = url;
-        syncEditModalPreview();
-      } catch (err) {
-        const st = document.getElementById('editProdUploadStatus');
-        st.textContent = 'Upload failed: ' + err.message;
-        st.className = 'text-xs text-rose-400 block';
-      }
+      const f = e.target.files?.[0];
+      if (f) { document.getElementById('editProdImgUrl').value = await uploadMediaFileToGitHub(f, document.getElementById('editProdUploadStatus')); syncEditModalPreview(); }
     });
 
     document.getElementById('editProdVidFile').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const url = await uploadMediaFileToGitHub(file, document.getElementById('editProdVidUploadStatus'));
-        document.getElementById('editProdVidUrl').value = url;
-      } catch (err) {
-        const st = document.getElementById('editProdVidUploadStatus');
-        st.textContent = 'Upload failed: ' + err.message;
-        st.className = 'text-xs text-rose-400 block';
-      }
+      const f = e.target.files?.[0];
+      if (f) document.getElementById('editProdVidUrl').value = await uploadMediaFileToGitHub(f, document.getElementById('editProdVidUploadStatus'));
     });
 
     document.getElementById('prodForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const btn = document.getElementById('addProdBtn');
-      const msg = document.getElementById('prodMsg');
-      btn.disabled = true;
-      btn.textContent = 'Publishing...';
-      msg.classList.add('hidden');
+      const name = document.getElementById('pName').value.trim();
+      const price = Number(document.getElementById('pPrice').value || 0);
+      const catObj = ensureUniqueCategory(detectCategoryLabelFromProduct(name, document.getElementById('pDesc').value.trim(), document.getElementById('pCustomCategory').value.trim()));
+      const imgUrl = document.getElementById('pImgUrl').value.trim();
+      const vidUrl = document.getElementById('pVidUrl').value.trim();
+      const cmpVal = document.getElementById('pComparePrice').value;
 
-      try {
-        const imgUrl = document.getElementById('pImgUrl').value.trim();
-        const name = document.getElementById('pName').value.trim();
-        const priceVal = Number(document.getElementById('pPrice').value || 0);
-        const rawDesc = document.getElementById('pDesc').value.trim();
-        const customCat = document.getElementById('pCustomCategory').value.trim();
-
-        const detectedLabel = detectCategoryLabelFromProduct(name, rawDesc, customCat);
-        const catObj = ensureUniqueCategory(detectedLabel);
-        const desc = rawDesc || `${name} from Sekiflex Collections — ${catObj.name}.`;
-
-        const vidUrl = document.getElementById('pVidUrl').value.trim();
-        const cmpVal = document.getElementById('pComparePrice').value;
-        const slugBase = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'product';
-
-        const newItem = {
-          id: crypto.randomUUID(),
-          name,
-          slug: `${slugBase}-${Math.random().toString(16).slice(2, 8)}`,
-          description: desc,
-          base_price: priceVal,
-          compare_at_price: cmpVal ? Number(cmpVal) : null,
-          sku: null,
-          stock_quantity: Number(document.getElementById('pStock').value || 10),
-          images: imgUrl ? [imgUrl] : [],
-          category_id: catObj.id,
-          category_name: catObj.name,
-          is_featured: document.getElementById('pFeatured').checked,
-          is_new_arrival: document.getElementById('pNew').checked,
-          is_best_seller: document.getElementById('pBest').checked,
-          is_active: true,
-          video_url: vidUrl || null,
-          created_at: new Date().toISOString()
-        };
-
-        productsCache.unshift(newItem);
-        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Ensure category: ${catObj.name}`);
-        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Add product: ${name}`);
-        e.target.reset();
-        delete document.getElementById('pCustomCategory').dataset.manual;
-        document.getElementById('pUploadStatus').classList.add('hidden');
-        document.getElementById('pVidUploadStatus').classList.add('hidden');
-        renderCategories();
-        renderProducts();
-        showInlineNotice('prodMsg', `Published "${name}" (₦${priceVal.toLocaleString()}) under "${catObj.name}"!`, false);
-      } catch (err) {
-        showInlineNotice('prodMsg', 'Error: ' + err.message, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Publish Product to Store';
-      }
+      productsCache.unshift({
+        id: crypto.randomUUID(),
+        name,
+        slug: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Math.random().toString(16).slice(2, 8)}`,
+        description: document.getElementById('pDesc').value.trim() || `${name} from Sekiflex Collections.`,
+        base_price: price,
+        compare_at_price: cmpVal ? Number(cmpVal) : null,
+        stock_quantity: Number(document.getElementById('pStock').value || 10),
+        images: imgUrl ? [imgUrl] : [],
+        category_id: catObj.id,
+        category_name: catObj.name,
+        is_featured: document.getElementById('pFeatured').checked,
+        is_new_arrival: document.getElementById('pNew').checked,
+        is_best_seller: document.getElementById('pBest').checked,
+        is_active: true,
+        video_url: vidUrl || null,
+        created_at: new Date().toISOString()
+      });
+      e.target.reset();
+      delete document.getElementById('pCustomCategory').dataset.manual;
+      configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Category ${catObj.name}`);
+      productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Add ${name}`);
+      renderCategories();
+      renderProducts();
+      showInlineNotice('prodMsg', `Published "${name}" (₦${price.toLocaleString()}).`, false);
     });
 
     window.openEditProdModal = function (id) {
       const p = productsCache.find(item => String(item.id) === String(id));
       if (!p) return;
-      const catObj = (configCache.categories || []).find(c => String(c.id) === String(p.category_id));
-
       document.getElementById('editProdId').value = p.id;
       document.getElementById('editProdName').value = p.name || '';
-      document.getElementById('editProdCategoryName').value = catObj ? catObj.name : (p.category_name || '');
-      document.getElementById('editProdPreviewCategory').textContent = `Category: ${catObj ? catObj.name : (p.category_name || 'Auto')}`;
+      document.getElementById('editProdCategoryName').value = p.category_name || '';
       document.getElementById('editProdPrice').value = p.base_price ?? '';
       document.getElementById('editProdComparePrice').value = p.compare_at_price ?? '';
       document.getElementById('editProdStock').value = p.stock_quantity ?? 10;
-      document.getElementById('editProdImgUrl').value = (Array.isArray(p.images) && p.images[0]) ? p.images[0] : (p.image_url || '');
-      document.getElementById('editProdImgFile').value = '';
-      document.getElementById('editProdUploadStatus').classList.add('hidden');
+      document.getElementById('editProdImgUrl').value = (Array.isArray(p.images) && p.images[0]) || p.image_url || '';
       document.getElementById('editProdVidUrl').value = p.video_url || '';
-      document.getElementById('editProdVidFile').value = '';
-      document.getElementById('editProdVidUploadStatus').classList.add('hidden');
       document.getElementById('editProdDesc').value = p.description || '';
       document.getElementById('editProdFeatured').checked = !!p.is_featured;
       document.getElementById('editProdNew').checked = !!p.is_new_arrival;
       document.getElementById('editProdBest').checked = !!p.is_best_seller;
       document.getElementById('editProdActive').checked = p.is_active !== false;
-      document.getElementById('editProdMsg').classList.add('hidden');
       syncEditModalPreview();
       document.getElementById('editProdModal').classList.remove('hidden');
     };
@@ -1819,100 +1261,80 @@
 
     document.getElementById('editProdForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const id = document.getElementById('editProdId').value;
-      const idx = productsCache.findIndex(item => String(item.id) === String(id));
+      const idx = productsCache.findIndex(item => String(item.id) === String(document.getElementById('editProdId').value));
       if (idx === -1) return;
-
-      const btn = document.getElementById('saveEditProdBtn');
-      const msg = document.getElementById('editProdMsg');
-      btn.disabled = true;
-      btn.textContent = 'Saving...';
-      msg.classList.add('hidden');
-
-      try {
-        const name = document.getElementById('editProdName').value.trim();
-        const desc = document.getElementById('editProdDesc').value.trim();
-        const customCat = document.getElementById('editProdCategoryName').value.trim();
-        const detectedLabel = detectCategoryLabelFromProduct(name, desc, customCat);
-        const catObj = ensureUniqueCategory(detectedLabel);
-
-        const imgUrl = document.getElementById('editProdImgUrl').value.trim();
-        const vidUrl = document.getElementById('editProdVidUrl').value.trim();
-        const cmpVal = document.getElementById('editProdComparePrice').value;
-        const oldImages = Array.isArray(productsCache[idx].images) ? productsCache[idx].images : [];
-
-        productsCache[idx] = {
-          ...productsCache[idx],
-          name,
-          category_id: catObj.id,
-          category_name: catObj.name,
-          base_price: Number(document.getElementById('editProdPrice').value),
-          compare_at_price: cmpVal ? Number(cmpVal) : null,
-          stock_quantity: Number(document.getElementById('editProdStock').value || 0),
-          images: imgUrl ? [imgUrl, ...oldImages.slice(1)] : [],
-          video_url: vidUrl || null,
-          description: desc,
-          is_featured: document.getElementById('editProdFeatured').checked,
-          is_new_arrival: document.getElementById('editProdNew').checked,
-          is_best_seller: document.getElementById('editProdBest').checked,
-          is_active: document.getElementById('editProdActive').checked
-        };
-
-        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Sync category: ${catObj.name}`);
-        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Update product: ${name}`);
-        renderCategories();
-        renderProducts();
-        closeEditProdModal();
-      } catch (err) {
-        showInlineNotice('editProdMsg', 'Save failed: ' + err.message, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Save Changes';
-      }
+      const name = document.getElementById('editProdName').value.trim();
+      const catObj = ensureUniqueCategory(detectCategoryLabelFromProduct(name, document.getElementById('editProdDesc').value.trim(), document.getElementById('editProdCategoryName').value.trim()));
+      const imgUrl = document.getElementById('editProdImgUrl').value.trim();
+      productsCache[idx] = {
+        ...productsCache[idx],
+        name,
+        category_id: catObj.id,
+        category_name: catObj.name,
+        base_price: Number(document.getElementById('editProdPrice').value || 0),
+        compare_at_price: document.getElementById('editProdComparePrice').value ? Number(document.getElementById('editProdComparePrice').value) : null,
+        stock_quantity: Number(document.getElementById('editProdStock').value || 0),
+        images: imgUrl ? [imgUrl] : [],
+        video_url: document.getElementById('editProdVidUrl').value.trim() || null,
+        description: document.getElementById('editProdDesc').value.trim(),
+        is_featured: document.getElementById('editProdFeatured').checked,
+        is_new_arrival: document.getElementById('editProdNew').checked,
+        is_best_seller: document.getElementById('editProdBest').checked,
+        is_active: document.getElementById('editProdActive').checked
+      };
+      configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Sync ${catObj.name}`);
+      productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Update ${name}`);
+      renderCategories();
+      renderProducts();
+      closeEditProdModal();
     });
 
-    window.toggleActive = async function (id) {
-      try {
-        const idx = productsCache.findIndex(item => String(item.id) === String(id));
-        if (idx === -1) return;
-        productsCache[idx].is_active = !(productsCache[idx].is_active !== false);
-        renderProducts();
-        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Toggle visibility: ${productsCache[idx].name}`);
-      } catch (err) {
-        showInlineNotice('prodMsg', 'Error: ' + err.message, true);
-      }
-    };
-
     window.deleteProduct = async function (id) {
-      try {
-        const idx = productsCache.findIndex(item => String(item.id) === String(id));
-        if (idx === -1) return;
-        const name = productsCache[idx].name || 'this product';
-        productsCache.splice(idx, 1);
-        renderProducts();
-        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Delete product: ${name}`);
-        showInlineNotice('prodMsg', `Deleted "${name}".`, false);
-      } catch (err) {
-        showInlineNotice('prodMsg', 'Error: ' + err.message, true);
-      }
+      productsCache = productsCache.filter(item => String(item.id) !== String(id));
+      renderProducts();
+      productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, 'Delete product');
     };
 
-    // PASSWORD-ONLY LOGIN & PORTAL HUB LAUNCH
+    window.backToPortalHub = function () {
+      document.getElementById('workspaceBox')?.classList.add('hidden');
+      document.getElementById('portalHubBox')?.classList.remove('hidden');
+      refreshLiveMetricsDisplay();
+    };
+
+    window.openWorkspace = async function (mode) {
+      const isDispatch = mode === 'dispatch';
+      document.getElementById('portalHubBox')?.classList.add('hidden');
+      document.getElementById('workspaceBox')?.classList.remove('hidden');
+      document.getElementById('storePortalView')?.classList.toggle('hidden', isDispatch);
+      document.getElementById('dispatchPortalView')?.classList.toggle('hidden', !isDispatch);
+      document.getElementById('workspaceHeading').textContent = isDispatch ? 'Dispatch Portal' : 'Store Portal';
+      document.getElementById('switchToStoreBtn').className = !isDispatch ? 'text-xs px-3 py-1.5 rounded-xl bg-amber-500 text-stone-950 font-extrabold' : 'text-xs px-3 py-1.5 rounded-xl bg-stone-900 border border-amber-400/30 text-amber-200 font-bold';
+      document.getElementById('switchToDispatchBtn').className = isDispatch ? 'text-xs px-3 py-1.5 rounded-xl bg-amber-500 text-stone-950 font-extrabold' : 'text-xs px-3 py-1.5 rounded-xl bg-stone-900 border border-amber-400/30 text-amber-200 font-bold';
+      loadAlertSettings();
+      await loadAllData();
+    };
+
+    window.signOutPortal = function () {
+      sessionStorage.removeItem(AUTH_SESSION_KEY);
+      location.reload();
+    };
+
     async function showPortalHub() {
       sessionStorage.setItem(AUTH_SESSION_KEY, '1');
       document.getElementById('loginBox')?.classList.add('hidden');
       document.getElementById('workspaceBox')?.classList.add('hidden');
       document.getElementById('portalHubBox')?.classList.remove('hidden');
+      if ('Notification' in window && Notification.permission === 'default') {
+        try { await Notification.requestPermission(); } catch {}
+      }
       await loadAllData().catch(() => {});
     }
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const errEl = document.getElementById('loginErr');
-      errEl.classList.add('hidden');
       if (document.getElementById('adminPassInput').value !== ADMIN_PASS) {
-        errEl.textContent = 'Incorrect admin password. Please try again.';
-        errEl.classList.remove('hidden');
+        document.getElementById('loginErr').textContent = 'Incorrect password.';
+        document.getElementById('loginErr').classList.remove('hidden');
         return;
       }
       await showPortalHub();
@@ -1921,7 +1343,7 @@
     document.getElementById('reloadAllBtn').addEventListener('click', loadAllData);
     document.getElementById('orderSearchInput').addEventListener('input', () => {
       renderOrders();
-      renderCustomerOrderHistory();
+      if (showAdminHistory) renderCustomerOrderHistory();
     });
 
     if (sessionStorage.getItem(AUTH_SESSION_KEY) === '1') {
