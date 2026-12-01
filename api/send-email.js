@@ -52,11 +52,10 @@ export default async function handler(req, res) {
       };
     }
     if (
-      low.includes('deliver') && !low.includes('out for') ||
+      (low.includes('deliver') && !low.includes('out for')) ||
       low.includes('payment confirmed') ||
       low.includes('paid') ||
       low.includes('packed') ||
-      low.includes('out for delivery') ||
       low.includes('ready for collection') ||
       low.includes('confirm')
     ) {
@@ -64,6 +63,13 @@ export default async function handler(req, res) {
         bg: '#064e3b',
         text: '#6ee7b7',
         border: '#10b981'
+      };
+    }
+    if (low.includes('transit') || low.includes('out for delivery')) {
+      return {
+        bg: '#0c4a6e',
+        text: '#7dd3fc',
+        border: '#38bdf8'
       };
     }
     return {
@@ -115,7 +121,7 @@ export default async function handler(req, res) {
     : 'Order Confirmation & Receipt';
 
   const customerIntro = type === 'status_update'
-    ? `Hello <strong>${escapeHtml(safeCustomerName)}</strong>, your order status has been updated by our dispatch team.`
+    ? `Hello <strong>${escapeHtml(safeCustomerName)}</strong>, your order status is now <strong>${escapeHtml(status)}</strong>.`
     : `Hello <strong>${escapeHtml(safeCustomerName)}</strong>, thank you for shopping with <strong>Sekiflex Collections</strong>! Your order has been received.`;
 
   const customerHtml = `
@@ -161,19 +167,19 @@ export default async function handler(req, res) {
   `;
 
   const adminSubject = type === 'status_update'
-    ? `[DISPATCH LOG] ${safeTracking} → ${status} (${safeCustomerName})`
-    : `[NEW ORDER ALERT] ${safeCustomerName} • ${safeTracking} (${formattedAmount})`;
+    ? `[ADMIN UPDATE] ${safeTracking} → ${status} (${safeCustomerName})`
+    : `[ADMIN ALERT] New Order from ${safeCustomerName} • ${safeTracking}`;
 
   const adminLeadText = type === 'status_update'
-    ? `Order <strong>${escapeHtml(safeTracking)}</strong> for <strong>${escapeHtml(safeCustomerName)}</strong> has been updated to <strong>${escapeHtml(status)}</strong>.`
-    : `A customer just placed a new order on <strong>Sekiflex Collections</strong>. Review the order details below and visit Dispatch Admin to update its status.`;
+    ? `Status update recorded for <strong>${escapeHtml(safeCustomerName)}</strong> on order <strong>${escapeHtml(safeTracking)}</strong>: now <strong>${escapeHtml(status)}</strong>.`
+    : `<strong>${escapeHtml(safeCustomerName)}</strong> just placed a new order. Review the customer and order details below, then visit Dispatch Admin to update the order status.`;
 
   const adminHtml = `
     <div style="background:#0d0c0a;padding:20px;font-family:'Segoe UI',Arial,sans-serif;color:#f5f5f4;">
       <div style="max-width:560px;margin:0 auto;background:#16120c;border:1px solid rgba(251,191,36,0.45);border-radius:18px;overflow:hidden;">
         <div style="background:#261a08;padding:18px 22px;border-bottom:1px solid rgba(251,191,36,0.3);">
-          <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#fbbf24;">Sekiflex Admin Notification</div>
-          <div style="font-size:18px;font-weight:800;color:#ffffff;margin-top:4px;">${type === 'status_update' ? 'Order Status Updated' : 'New Customer Order Placed'}</div>
+          <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#fbbf24;">Sekiflex Admin Alert</div>
+          <div style="font-size:18px;font-weight:800;color:#ffffff;margin-top:4px;">${type === 'status_update' ? 'Order Status Updated' : 'Customer Just Placed an Order'}</div>
         </div>
 
         <div style="padding:20px 22px;">
