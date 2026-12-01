@@ -76,51 +76,42 @@
       display: block;
     }
 
-    .history-toggle-wrap {
-      margin-top: 18px;
-      border-top: 1px solid rgba(245, 196, 81, 0.18);
-      padding-top: 14px;
-      text-align: left;
+    .admin-status-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #14171d;
+      border: 1px solid rgba(245, 196, 81, 0.3);
     }
-    .history-toggle-btn {
+    .admin-status-box label {
+      display: block;
+      font-size: 12px;
+      color: #f5c451;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .admin-status-box input,
+    .admin-status-box select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0d0f13;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-size: 13px;
+      margin-bottom: 10px;
+      box-sizing: border-box;
+    }
+    .admin-update-btn {
       width: 100%;
       padding: 10px 14px;
-      border-radius: 12px;
-      background: #1b1e25;
-      border: 1px solid rgba(245, 196, 81, 0.4);
-      color: #f5c451;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: left;
-    }
-    .history-list-box {
-      margin-top: 10px;
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .history-item-card {
-      background: #17191f;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .history-fill-btn {
-      padding: 6px 10px;
-      border-radius: 8px;
+      border-radius: 999px;
+      border: none;
       background: #f5c451;
       color: #17191d;
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 800;
-      border: none;
       cursor: pointer;
-      white-space: nowrap;
     }
 
     .wa-support-btn {
@@ -229,14 +220,6 @@
       <p class="form-message" id="tracking-message" role="status"></p>
       <div id="tracking-result" aria-live="polite"></div>
 
-      <!-- TOGGLEABLE ORDER HISTORY SECTION -->
-      <div class="history-toggle-wrap">
-        <button type="button" id="toggleHistoryBtn" class="history-toggle-btn" onclick="toggleOrderHistoryList()">
-          Show / Hide My Order History
-        </button>
-        <div id="orderHistoryListBox" class="history-list-box"></div>
-      </div>
-
     </form>
 
   </main>
@@ -253,6 +236,11 @@
     const trackNumInput = document.getElementById('tracking-number');
     const phoneLast4Input = document.getElementById('phone-last4');
     const CUSTOMER_ORDERS_KEY = 'sekiflex_customer_orders_v1';
+    const ADMIN_PASS_KEY = '1465884925Ab!';
+    const STORE_ADMIN_EMAIL = 'Sekiflexcollections@gmail.com';
+    const GH_PROXY_URL = 'https://sekiflex-collections.vercel.app/api/github';
+    const EMAIL_PROXY_URL = 'https://sekiflex-collections.vercel.app/api/send-email';
+    const ORDERS_PATH = 'data/orders.json';
 
     const urlParams = new URLSearchParams(window.location.search);
     const prefillCode = urlParams.get('tracking');
@@ -280,14 +268,20 @@
       }
     }
 
+    function writeLocalOrders(list) {
+      try {
+        localStorage.setItem(CUSTOMER_ORDERS_KEY, JSON.stringify(list));
+      } catch {}
+    }
+
     async function fetchOrdersFromGitHub() {
       const localOrders = readLocalOrders();
       try {
-        const res = await fetch(`./data/orders.json?t=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetch(`./${ORDERS_PATH}?t=${Date.now()}`, { cache: 'no-store' });
         const remoteOrders = res.ok ? await res.json() : [];
         const combined = [
-          ...(Array.isArray(remoteOrders) ? remoteOrders : []),
-          ...localOrders
+          ...localOrders,
+          ...(Array.isArray(remoteOrders) ? remoteOrders : [])
         ];
         const seen = new Set();
         return combined.filter(item => {
@@ -301,46 +295,161 @@
       }
     }
 
-    function toggleOrderHistoryList() {
-      const box = document.getElementById('orderHistoryListBox');
-      const btn = document.getElementById('toggleHistoryBtn');
-      if (!box) return;
-      const isOpen = box.style.display === 'flex';
-      if (isOpen) {
-        box.style.display = 'none';
-        if (btn) btn.textContent = 'Show / Hide My Order History';
+    window.updateOrderStatusFromTrackPage = async function (trackingCode) {
+      const passEl = document.getElementById('trackAdminPassInput');
+      const statusEl = document.getElementById('trackAdminStatusSelect');
+      const noteEl = document.getElementById('trackAdminNoteInput');
+      const btn = document.getElementById('trackAdminSaveBtn');
+      const msgEl = document.getElementById('tracking-message');
+
+      const enteredPass = (passEl?.value || '').trim();
+      if (enteredPass !== ADMIN_PASS_KEY) {
+        if (msgEl) {
+          msgEl.style.color = '#f87171';
+          msgEl.textContent = 'Incorrect admin password to update order status.';
+        }
         return;
       }
-      const list = readLocalOrders();
-      if (!list.length) {
-        box.innerHTML = '<div class="history-item-card"><span>No orders saved on this device yet.</span></div>';
-      } else {
-        box.innerHTML = list.slice(0, 8).map(item => {
-          const digits = String(item.customer_phone || '').replace(/\D/g, '');
-          const last4 = digits.slice(-4);
-          const safeCode = String(item.tracking_number || '').replace(/'/g, "\\'");
-          return `
-            <div class="history-item-card">
-              <div>
-                <strong style="color:#f5c451;">${item.tracking_number}</strong> • <span>${item.status || 'Order processing'}</span><br>
-                <span style="color:#d4d4d8;">${item.package_description || ''}</span>
-              </div>
-              <button type="button" class="history-fill-btn" onclick="prefillTrackingFromHistory('${safeCode}', '${last4}')">
-                Use Code
-              </button>
-            </div>
-          `;
-        }).join('');
-      }
-      box.style.display = 'flex';
-      if (btn) btn.textContent = 'Hide My Order History';
-    }
 
-    window.prefillTrackingFromHistory = function (code, last4) {
-      if (trackNumInput) trackNumInput.value = code;
-      if (phoneLast4Input && last4) phoneLast4Input.value = last4;
-      document.getElementById('tracking-form')?.requestSubmit();
+      const newStatus = statusEl?.value || 'Order processing';
+      const newNote = (noteEl?.value || '').trim();
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Updating Status...';
+      }
+
+      try {
+        const localList = readLocalOrders();
+        const updatedLocal = localList.map(o => String(o.tracking_number || '').toUpperCase() === trackingCode
+          ? { ...o, status: newStatus, custom_note: newNote || o.custom_note || '' }
+          : o
+        );
+        writeLocalOrders(updatedLocal);
+
+        const ghRes = await fetch(GH_PROXY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminPass: ADMIN_PASS_KEY,
+            path: `contents/${ORDERS_PATH}?ref=main&t=${Date.now()}`,
+            method: 'GET',
+            body: null
+          })
+        });
+        const ghData = await ghRes.json().catch(() => ({}));
+        let remoteList = [];
+        if (ghData && ghData.content) {
+          const clean = String(ghData.content).replace(/\s+/g, '');
+          const bin = atob(clean);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          remoteList = JSON.parse(new TextDecoder().decode(bytes));
+        }
+        if (!Array.isArray(remoteList)) remoteList = [];
+
+        let targetOrder = remoteList.find(o => String(o.tracking_number || '').toUpperCase() === trackingCode)
+          || updatedLocal.find(o => String(o.tracking_number || '').toUpperCase() === trackingCode)
+          || { tracking_number: trackingCode };
+
+        targetOrder = { ...targetOrder, status: newStatus, custom_note: newNote || targetOrder.custom_note || '' };
+
+        const existsInRemote = remoteList.some(o => String(o.tracking_number || '').toUpperCase() === trackingCode);
+        if (existsInRemote) {
+          remoteList = remoteList.map(o => String(o.tracking_number || '').toUpperCase() === trackingCode ? targetOrder : o);
+        } else {
+          remoteList.unshift(targetOrder);
+        }
+
+        const jsonStr = JSON.stringify(remoteList, null, 2);
+        const encBytes = new TextEncoder().encode(jsonStr);
+        let encBin = '';
+        for (let i = 0; i < encBytes.length; i++) encBin += String.fromCharCode(encBytes[i]);
+        const putBody = {
+          message: `Update ${trackingCode} status to ${newStatus}`,
+          content: btoa(encBin),
+          branch: 'main'
+        };
+        if (ghData && ghData.sha) putBody.sha = ghData.sha;
+
+        await fetch(GH_PROXY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminPass: ADMIN_PASS_KEY,
+            path: `contents/${ORDERS_PATH}`,
+            method: 'PUT',
+            body: putBody
+          })
+        });
+
+        await fetch(EMAIL_PROXY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'status_update',
+            adminEmail: STORE_ADMIN_EMAIL,
+            customerEmail: targetOrder.customer_email || '',
+            customerName: targetOrder.customer_name || 'Valued Customer',
+            customerPhone: targetOrder.customer_phone || '',
+            trackingNumber: trackingCode,
+            items: targetOrder.package_description || '',
+            totalAmount: Number(targetOrder.order_amount || 0) + Number(targetOrder.delivery_amount || 0),
+            status: newStatus,
+            paymentStatus: targetOrder.payment_status || '',
+            destination: targetOrder.destination || '',
+            customNote: newNote || targetOrder.custom_note || ''
+          })
+        }).catch(() => {});
+
+        if (msgEl) {
+          msgEl.style.color = '#34d399';
+          msgEl.textContent = `Updated ${trackingCode} to "${newStatus}" and sent notification.`;
+        }
+        document.getElementById('tracking-form')?.requestSubmit();
+      } catch (err) {
+        if (msgEl) {
+          msgEl.style.color = '#f87171';
+          msgEl.textContent = 'Update error: ' + (err.message || 'Failed');
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Save Status & Notify';
+        }
+      }
     };
+
+    function renderAdminStatusControls(trackingCode, currentStatus, currentNote) {
+      const safeCode = String(trackingCode || '').replace(/'/g, "\\'");
+      const safeNote = String(currentNote || '').replace(/"/g, '&quot;');
+      const options = [
+        'Order processing',
+        'Payment confirmed',
+        'Dispatched',
+        'In transit',
+        'Arrived at destination hub',
+        'Out for delivery',
+        'Delivered',
+        'Delayed',
+        'Cancelled'
+      ];
+      return `
+        <div class="admin-status-box">
+          <label for="trackAdminPassInput">Admin Status Update (Enter Admin Password)</label>
+          <input id="trackAdminPassInput" type="password" placeholder="Admin password">
+          <label for="trackAdminStatusSelect">New Order Status</label>
+          <select id="trackAdminStatusSelect">
+            ${options.map(opt => `<option value="${opt}" ${opt === currentStatus ? 'selected' : ''}>${opt}</option>`).join('')}
+          </select>
+          <label for="trackAdminNoteInput">Optional Note</label>
+          <input id="trackAdminNoteInput" type="text" value="${safeNote}" placeholder="Optional dispatch note">
+          <button type="button" id="trackAdminSaveBtn" class="admin-update-btn" onclick="updateOrderStatusFromTrackPage('${safeCode}')">
+            Save Status &amp; Notify
+          </button>
+        </div>
+      `;
+    }
 
     document.getElementById('tracking-form').addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -418,6 +527,7 @@
               <span class="order-label">Total Amount</span>
               <strong>₦${totalPaid.toLocaleString()}</strong>
             </div>` : ''}
+            ${renderAdminStatusControls(matched.tracking_number, orderStatus, matched.custom_note || '')}
             <div style="margin-top: 14px; text-align: center;">
               <a href="${orderWaHref}" target="_blank" rel="noopener" class="wa-support-btn">
                 💬 Need Help With This Order? Chat on WhatsApp
@@ -437,6 +547,7 @@
           <div class="note-box note-yellow">
             No published record yet in <code>data/orders.json</code> for <strong>${rawCode}</strong>. Tap below to get your live status directly from Sekiflex Support on WhatsApp.
           </div>
+          ${renderAdminStatusControls(rawCode, 'Order processing', '')}
           <div style="margin-top: 12px; text-align: center;">
             <a href="${orderWaHref}" target="_blank" rel="noopener" class="wa-support-btn">
               💬 Check Live Status on WhatsApp
