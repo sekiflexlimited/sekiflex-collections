@@ -394,7 +394,7 @@
 </head>
 <body class="sekiflex-luxury-bg text-stone-100 antialiased pb-24">
 
-  <!-- 10-SECOND AUTO-DISMISSING CATEGORY DEMO WELCOME ON OPEN (NO PHOTOS) -->
+  <!-- 10-SECOND SESSION-ONLY CATEGORY DEMO WELCOME ON FIRST OPEN (NO PHOTOS) -->
   <div id="skfDemoWelcomeModal" class="fixed inset-0 z-[90] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-gradient-to-b from-[#1d160c] via-[#120f0a] to-[#0c0a07] border-2 border-amber-400/55 rounded-3xl overflow-hidden shadow-2xl">
       <div class="px-4 py-2.5 bg-black/45 border-b border-amber-400/20 flex items-center justify-between gap-2">
@@ -989,7 +989,7 @@
           <button type="button" onclick="openInfoModal('delivery')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5 transition">
             <span class="flex items-center gap-3 text-xs font-bold text-stone-100">
               <span>🚚</span>
-              <span>Delivery &amp; Shipping</span>
+              <span>Shipping &amp; Delivery Policy</span>
             </span>
             <span class="text-amber-400 font-bold">›</span>
           </button>
@@ -1009,22 +1009,29 @@
           <button type="button" onclick="openInfoModal('orders')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5 transition">
             <span class="flex items-center gap-3 text-xs font-bold text-stone-100">
               <span>📦</span>
-              <span>Order History</span>
+              <span>Order History Policy</span>
+            </span>
+            <span class="text-amber-400 font-bold">›</span>
+          </button>
+          <button type="button" onclick="openInfoModal('inbox')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5 transition">
+            <span class="flex items-center gap-3 text-xs font-bold text-stone-100">
+              <span>🔔</span>
+              <span>Inbox &amp; Promotional Alerts</span>
             </span>
             <span class="text-amber-400 font-bold">›</span>
           </button>
           <button type="button" onclick="enableCustomerPushNotifications(true)"
             class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5 transition">
             <span class="flex items-center gap-3 text-xs font-bold text-stone-100">
-              <span>🔔</span>
-              <span>Inbox &amp; Promotional Alerts</span>
+              <span>📲</span>
+              <span>Device Push Alerts</span>
             </span>
             <span id="pushAlertStatusBadge" class="text-[10px] font-extrabold text-amber-400">Enable ›</span>
           </button>
           <button type="button" onclick="openInfoModal('reviews')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5 transition">
             <span class="flex items-center gap-3 text-xs font-bold text-stone-100">
               <span>⭐</span>
-              <span>Ratings &amp; Reviews</span>
+              <span>Ratings &amp; Reviews Policy</span>
             </span>
             <span class="text-amber-400 font-bold">›</span>
           </button>
@@ -1080,7 +1087,7 @@
           </a>
         </div>
         <p class="text-[10px] text-stone-400 pt-1">
-          Sekiflex Collections • Proudly operating under <span class="text-amber-300 font-semibold">Sekiflex Limited</span>
+          Sekiflex Collections • Owned and operated by <span class="text-amber-300 font-semibold">Sekiflex LTD</span>
         </p>
       </div>
 
@@ -1264,7 +1271,7 @@
             <input required id="checkoutTermsCheck" type="checkbox" class="mt-0.5 accent-amber-500 shrink-0" />
             <span>
               I accept the <button type="button" onclick="event.preventDefault(); openInfoModal('terms');" class="underline font-bold text-amber-400">Terms &amp; Conditions</button> and
-              <button type="button" onclick="event.preventDefault(); openInfoModal('refund');" class="underline font-bold text-amber-400">Refund &amp; Return Policy</button> before placing this order.
+              <button type="button" onclick="event.preventDefault(); openInfoModal('refund');" class="underline font-bold text-amber-400">Refund, Returns &amp; Payment Policy</button> before placing this order.
             </span>
           </label>
 
@@ -1572,8 +1579,9 @@
     let screenIdleTimer = null;
 
     /* ============================================================
-       10-SECOND CATEGORY DEMO + STEP-BY-STEP BACK & EXIT GUARD
+       10-SECOND SESSION-ONLY DEMO + STEP-BY-STEP BACK & EXIT GUARD
        ============================================================ */
+    const WELCOME_SESSION_KEY = 'skf_welcome_shown_session_v1';
     let demoSlideTimer = null;
     let demoAutoCloseTimer = null;
     let demoSlideIndex = 0;
@@ -1609,6 +1617,11 @@
     }
 
     function openWelcomeDemo() {
+      try {
+        if (sessionStorage.getItem(WELCOME_SESSION_KEY) === '1') return;
+        sessionStorage.setItem(WELCOME_SESSION_KEY, '1');
+      } catch {}
+
       const modal = document.getElementById('skfDemoWelcomeModal');
       if (!modal) return;
       demoSlideIndex = 0;
@@ -1780,39 +1793,124 @@
     const SEKIFLEX_INFO_PAGES = {
       about: {
         title: 'About Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Operated by Sekiflex Limited</span><p><strong>Sekiflex Collections</strong> is a fashion and lifestyle brand operating under <strong>Sekiflex Limited</strong>, committed to providing quality, stylish, and affordable products to customers in Nigeria and beyond.</p><div class="skf-policy-tagline">Sekiflex Collections – Quality, Style and Confidence.</div>`
+        html: `<span class="skf-policy-badge">Owned &amp; Operated by Sekiflex LTD</span>
+          <h4>Who We Are</h4>
+          <p><strong>Sekiflex Collections</strong> is a customer-focused online shopping platform owned and operated by <strong>Sekiflex LTD</strong>, a privately owned Nigerian company committed to convenient access, quality selections, and a reliable shopping experience.</p>
+          <h4>What We Offer</h4>
+          <ul>
+            <li>Men's and Women's Fashion, Clothing and Apparel</li>
+            <li>Footwear and Sneakers, Bags and Handbags</li>
+            <li>Watches and Timepieces, Jewelry and Fashion Accessories</li>
+            <li>Gadgets and Lifestyle Products and expanding categories</li>
+          </ul>
+          <h4>Mission, Vision &amp; Ownership</h4>
+          <p>Our mission is to make shopping accessible, convenient, and enjoyable; our vision is to grow beyond fashion retail into a trusted broader marketplace serving diverse customer needs.</p>
+          <p><strong>Founder &amp; Owner:</strong> Wisdom Joseph Etim (Sekiflex)<br><strong>Headquarters:</strong> Uyo, Akwa Ibom State, Nigeria<br><strong>Delivery:</strong> Nationwide and Worldwide (subject to availability)<br><strong>Website:</strong> sekiflexcollections.com<br><strong>Support:</strong> sekiflexcollections@gmail.com</p>
+          <div class="skf-policy-tagline">Sekiflex Collections — More Than Just Fashion.</div>`
       },
       delivery: {
-        title: 'Delivery & Shipping – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Website &amp; Mobile App Fleet</span><p>We deliver across all <strong>36 states in Nigeria</strong> (1–4 business days) and international destinations (5–10 business days).</p><div class="skf-policy-tagline">Sekiflex Collections – We Deliver Beyond Boundaries.</div>`
+        title: 'Shipping & Delivery Policy',
+        html: `<span class="skf-policy-badge">Sekiflex Collections · Sekiflex LTD</span>
+          <h4>1. Delivery Locations &amp; 2. Methods</h4>
+          <p>We deliver across Nigeria and to selected international destinations from our headquarters in <strong>Uyo, Akwa Ibom State, Nigeria</strong> via our cargo/dispatch arrangements or third-party logistics partners.</p>
+          <h4>3. Order Processing &amp; 4. Timeframes</h4>
+          <p>Orders process after placement/confirmation depending on stock, volume, and payment verification. Estimated timeframes are guidelines rather than guaranteed dates, and international shipments may take longer due to customs clearance.</p>
+          <h4>5. Shipping Fees, 6. Tracking &amp; 7. Customer Responsibilities</h4>
+          <p>Shipping fees vary by location, package size/weight, and method. Provide accurate contact and delivery details and ensure someone is available to receive the package.</p>
+          <h4>8. Failed Deliveries, 9. Delays &amp; 10. Customs</h4>
+          <p>Unreachable or incorrect details may cause delays, extra delivery fees, or return to dispatch. International orders may incur customs duties, import taxes, and clearance charges payable by the customer.</p>
+          <h4>11. Damaged, Missing or Incorrect Deliveries &amp; 12–13. Support &amp; Updates</h4>
+          <p>Inspect items on delivery and contact <strong>sekiflexcollections@gmail.com</strong> promptly (with photos where helpful) if an item arrives damaged, incomplete, or incorrect.</p>
+          <div class="skf-policy-tagline">Sekiflex Collections · Headquarters: Uyo, Akwa Ibom State, Nigeria · Worldwide Delivery.</div>`
       },
       support: {
-        title: 'Help & Customer Support – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Website &amp; Mobile App Support</span><p>Reach us via Live Chat or WhatsApp for order, payment, delivery, or tracking help.</p><div class="skf-policy-tagline">Sekiflex Collections – Your Satisfaction Is Our Priority.</div>`
+        title: 'Help & Customer Support Policy',
+        html: `<span class="skf-policy-badge">Sekiflex Collections · Sekiflex LTD</span>
+          <h4>1. Customer Support Services &amp; 2. Official Channels</h4>
+          <p>We assist with product enquiries, order placement/confirmation, payments, shipping/tracking, returns/refunds/exchanges, account/navigation issues, and complaints through our official channels.</p>
+          <h4>3. Customer Support Email &amp; 4. Response Time</h4>
+          <p>Email: <strong>sekiflexcollections@gmail.com</strong> (include your order number). Response times depend on enquiry volume, issue complexity, and support hours.</p>
+          <h4>5–6. Order/Payment Help &amp; Dispute Resolution</h4>
+          <p>Keep payment receipts and transaction references. Complaints are reviewed fairly and may require photos, receipts, or order details.</p>
+          <h4>7. Sekiflex AI Support &amp; 8. Customer Responsibilities</h4>
+          <p>AI support helps with quick guidance but may be incomplete or inaccurate—contact human support for verification. Never share passwords, PINs, or OTPs.</p>
+          <h4>9–11. Availability, Misuse &amp; Updates</h4>
+          <p>Harassment, abuse, fraud, spam, or misuse of support may be addressed while protecting genuine complaints. Updated policies are published on our website.</p>
+          <div class="skf-policy-tagline">Headquarters: Uyo, Akwa Ibom State, Nigeria · We're here to help.</div>`
       },
       orders: {
-        title: 'Order & Live Tracking – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Real-Time Order Tracking</span><p>Use your tracking code on <a href="track.html" class="underline font-bold text-amber-300">Order &amp; Live Tracking</a> to check live status updates.</p><div class="skf-policy-tagline">Sekiflex Collections – Shop with Confidence. Track with Ease.</div>`
+        title: 'Order History Policy',
+        html: `<span class="skf-policy-badge">Sekiflex Collections · Sekiflex LTD</span>
+          <h4>1–2. Order History &amp; Access</h4>
+          <p>Registered accounts can view current and past orders (order numbers, items, dates, payment status, processing/delivery status, and shipping updates) in Order History.</p>
+          <h4>3–4. Order Statuses &amp; Accuracy</h4>
+          <p>Statuses may include Order received, Order confirmed, Processing, Preparing for dispatch, Shipped/dispatched, Out for delivery, Delivered, or Cancelled. Contact support if details appear inaccurate.</p>
+          <h4>5–6. Account Security &amp; Data Protection</h4>
+          <p>Protect your login details and report suspected unauthorized access immediately. Order records are retained for service, accounting, fraud prevention, and legal compliance under our Privacy Policy.</p>
+          <h4>7–9. Missing Records, Account Closure &amp; Updates</h4>
+          <p>Contact support with your order number or registered email for missing/incorrect records. Closing an account may limit account-view access while required transaction records may be retained per law and our Privacy Policy.</p>
+          <div class="skf-policy-tagline">Headquarters: Uyo, Akwa Ibom State, Nigeria · Thank you for shopping with Sekiflex Collections.</div>`
       },
       inbox: {
-        title: 'Inbox & Promotional Alerts – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Web &amp; Mobile App Alerts</span><p>Stay tuned for new arrivals, special deals, and store announcements.</p><div class="skf-policy-tagline">Sekiflex Collections – Stay Connected.</div>`
+        title: 'Inbox & Promotional Alerts Policy',
+        html: `<span class="skf-policy-badge">Sekiflex Collections · Sekiflex LTD</span>
+          <h4>1–3. Customer Inbox, Promotional Alerts &amp; Service Notices</h4>
+          <p>Your inbox and alerts may share order/payment/delivery updates, support replies, announcements, new arrivals, and special offers. Important service/order alerts may still be sent even if promotions are disabled.</p>
+          <h4>4–7. Managing Alerts, Contact Accuracy &amp; Offers</h4>
+          <p>Keep your email and phone accurate and manage preferences or unsubscribe where available. Promotional offers may have conditions, stock limits, or expiry dates.</p>
+          <h4>8–10. Privacy, Security &amp; Updates</h4>
+          <p>Contact details follow our Privacy Policy. We never ask for passwords, banking PINs, or OTPs in promotional messages. Support: <strong>sekiflexcollections@gmail.com</strong>.</p>
+          <div class="skf-policy-tagline">Headquarters: Uyo, Akwa Ibom State, Nigeria · Stay informed. Stay connected.</div>`
       },
       reviews: {
-        title: 'Ratings & Reviews – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Shopper Community Feedback</span><p><button type="button" onclick="document.getElementById('infoModal').classList.add('hidden'); openReviewsModal();" class="underline font-bold text-amber-300">Open Ratings &amp; Reviews Box →</button></p><div class="skf-policy-tagline">Sekiflex Collections – Your Feedback Makes Us Better.</div>`
+        title: 'Ratings & Reviews Policy',
+        html: `<span class="skf-policy-badge">Sekiflex Collections · Sekiflex LTD</span>
+          <h4>1–3. Customer Ratings, Honest Feedback &amp; Eligibility</h4>
+          <p>Rate and review products honestly based on your real experience. Verified-purchase labels may be displayed where available, and both positive and negative honest feedback are welcome.</p>
+          <h4>4–5. Prohibited Reviews &amp; Moderation</h4>
+          <p>False/fabricated claims, abuse, hate speech, harassment, spam, impersonation, privacy leaks, or fake-account rating manipulation are prohibited. We moderate policy violations without removing genuine negative feedback solely for dissatisfaction.</p>
+          <h4>6–10. Responsibility, Usage Rights, Reporting &amp; Updates</h4>
+          <p>You are responsible for submitted content and grant Sekiflex Collections permission to display/use reviews on our website and promotional materials without materially misrepresenting your feedback. Report issues to <strong>sekiflexcollections@gmail.com</strong>.</p>
+          <div class="skf-policy-tagline">Headquarters: Uyo, Akwa Ibom State, Nigeria · Your feedback helps us grow.</div>`
       },
       privacy: {
-        title: 'Privacy Policy – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Effective Date: 24 November 2026</span><p>Sekiflex Collections (operated by Sekiflex Limited) protects customer details used for order processing and delivery.</p><div class="skf-policy-tagline">Sekiflex Collections – Your Privacy, Our Responsibility.</div>`
+        title: 'Privacy Policy',
+        html: `<span class="skf-policy-badge">Last Updated: December 2026 · Sekiflex LTD</span>
+          <h4>1. Information We Collect &amp; 2. How We Use It</h4>
+          <p>We collect personal info (name, email, phone, delivery/billing address), order/transaction records, account/inbox data, and technical/cookie data to process orders, confirm payments, deliver items, provide support, prevent fraud, and meet legal obligations.</p>
+          <h4>3–6. Payments, Cookies, Sharing &amp; International Transfers</h4>
+          <p>Payments may use third-party gateways/providers; we do not intend to request or store banking/ATM PINs, passwords, or OTPs. We do not sell personal data as a product, sharing only as needed with payment, logistics, hosting, support, security, or legal parties (including cross-border providers under appropriate safeguards).</p>
+          <h4>7–12. Security, Accounts, Alerts, AI, Reviews &amp; Retention</h4>
+          <p>We apply reasonable security safeguards and retain data only as reasonably necessary for business, accounting, fraud prevention, and legal purposes.</p>
+          <h4>13–18. Privacy Rights, Children, Third-Party Sites, Breaches &amp; Contact</h4>
+          <p>Subject to applicable law, you may request access, correction, deletion, restriction, objection, or consent withdrawal via <strong>sekiflexcollections@gmail.com</strong> (Sekiflex Collections, owned and operated by Sekiflex LTD, Uyo, Akwa Ibom State, Nigeria).</p>
+          <div class="skf-policy-tagline">Your Privacy Matters · Sekiflex Collections · Sekiflex LTD.</div>`
       },
       refund: {
         title: 'Refund, Returns & Payment Policy',
-        html: `<span class="skf-policy-badge">Effective Date: 24 November 2026</span><p>Contact support with your order tracking code and proof if an item arrives damaged, defective, or incorrect.</p><div class="skf-policy-tagline">Sekiflex Collections – Fair Shopping. Trusted Service.</div>`
+        html: `<span class="skf-policy-badge">Last Updated: December 2026 · Sekiflex LTD</span>
+          <h4>1–2. Accepted Payment Methods &amp; Transfers</h4>
+          <p>Payments may include online gateways, bank transfers, and Payment on Delivery (POD) where available. Only pay through official channels—never unauthorized personal accounts.</p>
+          <h4>3–4. Payment on Delivery (POD) &amp; Uncollected Orders</h4>
+          <p>POD depends on availability/approval and requires accurate details and readiness to pay on arrival. Repeated refusal, false details, or abuse of POD may lead to POD restrictions, advance payment/deposit requirements, or order refusal.</p>
+          <h4>5. Order Cancellation &amp; 6–8. Returns &amp; Exchanges</h4>
+          <p>Request cancellations promptly before dispatch. Returns/refunds/exchanges apply to damaged, defective, incorrect, or materially non-conforming items and statutory consumer rights; voluntary returns require unused original condition/packaging where applicable, with hygiene/custom/perishable exclusions where permitted by law.</p>
+          <h4>9–18. Exchanges, Refunds (5–10 Business Days), Costs, Fraud &amp; Contact</h4>
+          <p>Approved refunds are generally processed within <strong>5–10 business days</strong> after authorization and verification (bank reflection times vary). Report damaged/missing/incorrect orders with order details and photos/proof to <strong>sekiflexcollections@gmail.com</strong> (Sekiflex LTD, Uyo, Akwa Ibom State, Nigeria).</p>
+          <div class="skf-policy-tagline">Fair payments, responsible shopping and a reliable customer experience.</div>`
       },
       terms: {
-        title: 'Terms &amp; Conditions – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Effective Date: 24 November 2026</span><p>All orders are subject to availability and payment verification under the laws of the Federal Republic of Nigeria.</p><div class="skf-policy-tagline">Sekiflex Collections – Shop with Confidence.</div>`
+        title: 'Terms &amp; Conditions',
+        html: `<span class="skf-policy-badge">Last Updated: December 2026 · Sekiflex LTD</span>
+          <h4>1–4. About, Acceptance, Eligibility &amp; Accounts</h4>
+          <p>By using Sekiflex Collections (owned and operated by <strong>Sekiflex LTD</strong> in Nigeria), you agree to these Terms &amp; Conditions and related policies. Keep account details accurate and credentials confidential.</p>
+          <h4>5–10. Products, Availability, Pricing, Orders &amp; Payments</h4>
+          <p>Items are subject to availability; minor photo/screen differences may occur. Checkout pricing applies subject to genuine error correction, and orders may be verified, declined, or refunded if unfulfillable or fraudulent.</p>
+          <h4>11–20. Shipping, Returns, Reviews, Inbox, Support, Conduct, IP &amp; Marketplace</h4>
+          <p>Prohibited misuse, unauthorized copying of Sekiflex LTD intellectual property, and AI support limitations apply as stated. Independent vendor/marketplace features (where active) are subject to applicable seller terms.</p>
+          <h4>21–27. Availability, Liability, Privacy, Governing Law &amp; Contact</h4>
+          <p>Governed by the laws of the <strong>Federal Republic of Nigeria</strong>. Contact: <strong>sekiflexcollections@gmail.com</strong> · Website: <strong>sekiflexcollections.com</strong> · Headquarters: <strong>Uyo, Akwa Ibom State, Nigeria</strong> · Founder &amp; Owner: <strong>Wisdom Joseph Etim (Sekiflex)</strong>.</p>
+          <div class="skf-policy-tagline">Sekiflex Collections · Owned and Operated by SEKIFLEX LTD · More Than Just Fashion.</div>`
       }
     };
 
