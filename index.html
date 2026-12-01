@@ -1181,8 +1181,8 @@
                 Pay on Delivery (Akwa Ibom)
               </button>
             </div>
-            <p id="podStatusNote" class="text-[11px] font-medium text-amber-200/90 leading-snug">
-              Pay on Delivery is exclusively available for courier deliveries within Akwa Ibom State.
+            <p id="podStatusNote" class="text-[11px] font-semibold text-rose-400 leading-snug">
+              Pay on Delivery is available for Akwa Ibom only.
             </p>
           </div>
 
@@ -1476,20 +1476,13 @@
     const STORE_ADMIN_EMAIL = 'Sekiflexcollections@gmail.com';
     const PAYSTACK_PUBLIC_KEY = 'pk_live_1b96132a42dfe8760366742a9b2505443b828274';
     const VERIFY_PAYSTACK_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/verify-paystack';
+    const GH_PROMO_PROXY_URL = 'https://sekiflex-collections.vercel.app/api/github';
+    const GH_PROMO_ADMIN_PASS = '1465884925Ab!';
+    const PROMO_CODES_STORAGE_KEY = 'sekiflex_promo_codes_v1';
     const CUSTOMER_ORDERS_KEY = 'sekiflex_customer_orders_v1';
     const PRODUCT_REVIEWS_KEY = 'sekiflex_product_reviews_v1';
     const ROTATION_MINUTES = 1;
     const AKWA_IBOM_SHIPPING_FEE = 2000;
-
-    // Configure your promo codes here:
-    // type: 'percent' (e.g. 10 = 10% off) or 'fixed' (e.g. 2000 = ₦2,000 off)
-    // expired: true/false (or expiresAt: 'YYYY-MM-DD')
-    const STORE_PROMO_CODES = {
-      'SEKIFLEX10': { type: 'percent', value: 10, expired: false, label: '10% Discount' },
-      'WELCOME2000': { type: 'fixed', value: 2000, expired: false, label: '₦2,000 Off' },
-      'VIP15': { type: 'percent', value: 15, expired: false, label: '15% VIP Discount' },
-      'EXPIRED2025': { type: 'percent', value: 10, expired: true, label: 'Expired Promo' }
-    };
 
     const DEFAULT_WALL_PROMO_CARDS = [
       { id: 'wall_1', title: 'New Arrivals', image: '', categoryKey: 'ALL' },
@@ -4443,25 +4436,164 @@
       const sel = document.getElementById('custStateSelect');
       sel.innerHTML = '<option value="">Select State...</option>' + NIGERIA_STATES.map(st => `<option value="${st}">${st}</option>`).join('');
     }
-
-    function isPromoExpired(promoObj) {
-      if (!promoObj) return false;
-      if (promoObj.expired === true) return true;
-      if (promoObj.expiresAt) {
-        const endOfDay = new Date(`${promoObj.expiresAt}T23:59:59`).getTime();
-        if (!Number.isNaN(endOfDay) && Date.now() > endOfDay) return true;
+    /* ============================================================
+       PROMO CODE VALIDATION, DISCOUNT & SINGLE-USE BURN
+       ============================================================ */
+    function readLocalPromoCodes() {
+      try {
+        const list = JSON.parse(localStorage.getItem(PROMO_CODES_STORAGE_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
       }
-      return false;
+    }
+
+    function writeLocalPromoCodes(list) {
+      localStorage.setItem(PROMO_CODES_STORAGE_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+    }
+
+    async function syncPromoCodesWithStore() {
+      try {
+        const res = await fetch(`./data/promo-codes.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const payload = await res.json().catch(() => null);
+        const remoteList = Array.isArray(payload?.promos) ? payload.promos : (Array.isArray(payload) ? payload : null);
+        if (!remoteList) return;
+
+        const localList = readLocalPromoCodes();
+        const merged = new Map();
+
+        remoteList.forEach(p => {
+          if (!p?.code) return;
+          const k = String(p.code).trim().toUpperCase();
+          merged.set(k, { ...p, code: k });
+        });
+
+        localList.forEach(p => {
+          if (!p?.code) return;
+          const k = String(p.code).trim().toUpperCase();
+          const prev = merged.get(k);
+          const maxUses = Math.max(1, Number(p.maxUses ?? prev?.maxUses ?? 1));
+          const usedCount = Math.max(Number(p.usedCount || 0), Number(prev?.usedCount || 0));
+          merged.set(k, {
+            ...(prev || {}),
+            ...p,
+            code: k,
+            maxUses,
+            usedCount,
+            active: (p.active !== false) && (usedCount < maxUses)
+          });
+        });
+
+        writeLocalPromoCodes(Array.from(merged.values()));
+        if (appliedPromoCode) {
+          const recheck = evaluatePromoCodeForSubtotal(appliedPromoCode, cart.reduce((s, i) => s + i.price * i.qty, 0));
+          if (!recheck.valid) {
+            appliedPromoCode = '';
+            setPromoFeedback(recheck.message, false);
+          }
+          renderCart();
+        }
+      } catch {}
+    }
+
+    async function persistPromoUsageToGithub(updatedList) {
+      try {
+        const getRes = await fetch(GH_PROMO_PROXY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminPass: GH_PROMO_ADMIN_PASS,
+            path: `contents/data/promo-codes.json?ref=main&t=${Date.now()}`,
+            method: 'GET',
+            body: null
+          })
+        });
+        const getData = await getRes.json().catch(() => ({}));
+        const jsonStr = JSON.stringify({ promos: updatedList, updated_at: new Date().toISOString() }, null, 2);
+        const bytes = new TextEncoder().encode(jsonStr);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+
+        const putBody = {
+          message: 'Record promo code redemption',
+          content: btoa(bin),
+          branch: 'main'
+        };
+        if (getData?.sha) putBody.sha = getData.sha;
+
+        await fetch(GH_PROMO_PROXY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminPass: GH_PROMO_ADMIN_PASS,
+            path: 'contents/data/promo-codes.json',
+            method: 'PUT',
+            body: putBody
+          })
+        });
+      } catch {}
+    }
+
+    function evaluatePromoCodeForSubtotal(codeStr, subtotal) {
+      const clean = String(codeStr || '').trim().toUpperCase();
+      if (!clean) {
+        return { valid: false, discount: 0, message: 'Please enter a promo code.' };
+      }
+
+      const promo = readLocalPromoCodes().find(
+        item => String(item.code || '').trim().toUpperCase() === clean
+      );
+
+      if (!promo) {
+        return { valid: false, discount: 0, message: 'Invalid promo code.' };
+      }
+
+      if (promo.expiresAt) {
+        const expMs = new Date(`${promo.expiresAt}T23:59:59`).getTime();
+        if (!Number.isNaN(expMs) && Date.now() > expMs) {
+          return { valid: false, discount: 0, message: 'This promo code has expired.' };
+        }
+      }
+
+      const maxUses = Math.max(1, Number(promo.maxUses || 1));
+      const usedCount = Number(promo.usedCount || 0);
+      if (promo.active === false || usedCount >= maxUses) {
+        return {
+          valid: false,
+          discount: 0,
+          message: promo.singleUse ? 'This single-use promo code has already been used.' : 'This promo code has reached its usage limit.'
+        };
+      }
+
+      const minPurchase = Math.max(0, Number(promo.minPurchase || 0));
+      if (minPurchase > 0 && Number(subtotal || 0) < minPurchase) {
+        return {
+          valid: false,
+          discount: 0,
+          message: `Minimum order of ₦${minPurchase.toLocaleString()} required for this code.`
+        };
+      }
+
+      let discount = 0;
+      const val = Number(promo.discountValue || 0);
+      if (promo.discountType === 'percent') {
+        discount = Math.min(subtotal, Math.round((subtotal * val) / 100));
+      } else {
+        discount = Math.min(subtotal, Math.max(0, val));
+      }
+
+      return {
+        valid: true,
+        discount,
+        message: `Promo code ${clean} applied (-₦${discount.toLocaleString()}).`
+      };
     }
 
     function getPromoDiscountAmount(subtotal) {
       if (!appliedPromoCode) return 0;
-      const promo = STORE_PROMO_CODES[appliedPromoCode];
-      if (!promo || isPromoExpired(promo) || subtotal <= 0) return 0;
-      if (promo.type === 'percent') {
-        return Math.min(subtotal, Math.round((subtotal * Number(promo.value || 0)) / 100));
-      }
-      return Math.min(subtotal, Math.max(0, Number(promo.value || 0)));
+      const res = evaluatePromoCodeForSubtotal(appliedPromoCode, subtotal);
+      return res.valid ? res.discount : 0;
     }
 
     function setPromoFeedback(message, isSuccess) {
@@ -4479,33 +4611,19 @@
 
     function applyPromoCodeFromInput() {
       const input = document.getElementById('promoCodeInput');
-      const raw = (input?.value || '').trim().toUpperCase();
-      if (!raw) {
-        appliedPromoCode = '';
-        setPromoFeedback('Please enter a promo code.', false);
-        renderCart();
-        return;
-      }
-
-      const promo = STORE_PROMO_CODES[raw];
-      if (!promo) {
-        appliedPromoCode = '';
-        setPromoFeedback('This promo code is not valid.', false);
-        renderCart();
-        return;
-      }
-
-      if (isPromoExpired(promo)) {
-        appliedPromoCode = '';
-        setPromoFeedback('This promo code has expired.', false);
-        renderCart();
-        return;
-      }
-
-      appliedPromoCode = raw;
+      const clean = String(input?.value || '').trim().toUpperCase().replace(/\s+/g, '');
       const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const disc = getPromoDiscountAmount(sub);
-      setPromoFeedback(`Promo code ${raw} applied — you save ₦${disc.toLocaleString()}!`, true);
+      const res = evaluatePromoCodeForSubtotal(clean, sub);
+
+      if (!res.valid) {
+        appliedPromoCode = '';
+        setPromoFeedback(res.message, false);
+        renderCart();
+        return;
+      }
+
+      appliedPromoCode = clean;
+      setPromoFeedback(res.message, true);
       renderCart();
     }
 
@@ -4516,6 +4634,31 @@
       setPromoFeedback('', false);
       renderCart();
     }
+
+    async function consumeUsedPromoCode(codeStr) {
+      const clean = String(codeStr || '').trim().toUpperCase();
+      if (!clean) return;
+      const list = readLocalPromoCodes();
+      let changed = false;
+
+      const nextList = list.map(item => {
+        if (String(item.code || '').trim().toUpperCase() !== clean) return item;
+        changed = true;
+        const maxUses = Math.max(1, Number(item.maxUses || 1));
+        const nextUsed = Number(item.usedCount || 0) + 1;
+        return {
+          ...item,
+          usedCount: nextUsed,
+          active: nextUsed < maxUses
+        };
+      });
+
+      if (changed) {
+        writeLocalPromoCodes(nextList);
+        await persistPromoUsageToGithub(nextList);
+      }
+    }
+
     function isAkwaIbomCourierSelected() {
       if (fulfillmentMode !== 'delivery') return false;
       const country = (document.getElementById('custCountry')?.value || '').trim().toLowerCase();
@@ -4525,23 +4668,22 @@
 
     function setPaymentMethodChoice(choice) {
       const noteEl = document.getElementById('podStatusNote');
-      const totalStr = (document.getElementById('grandTotalText')?.textContent || '₦0').trim();
 
       if (choice === 'pod') {
         if (!isAkwaIbomCourierSelected()) {
           paymentOption = 'online';
           syncPaymentOptionUi();
           if (noteEl) {
-            noteEl.className = 'text-[11px] font-semibold text-amber-300 leading-snug';
-            noteEl.textContent = 'Pay on Delivery is exclusively available for courier deliveries within Akwa Ibom State. Please select Akwa Ibom as your delivery state to use this option, or proceed with Pay Online Now.';
+            noteEl.className = 'text-[11px] font-semibold text-rose-400 leading-snug';
+            noteEl.textContent = 'Pay on Delivery is available for Akwa Ibom only.';
           }
           return;
         }
         paymentOption = 'pod';
         syncPaymentOptionUi();
         if (noteEl) {
-          noteEl.className = 'text-[11px] font-semibold text-emerald-300 leading-snug';
-          noteEl.innerHTML = `Pay on Delivery is active for your Akwa Ibom courier order (Total: <strong class="text-amber-300">${totalStr}</strong>).`;
+          noteEl.className = 'text-[11px] font-semibold text-emerald-400 leading-snug';
+          noteEl.textContent = 'Pay on Delivery is available for your order.';
         }
         return;
       }
@@ -4550,11 +4692,11 @@
       syncPaymentOptionUi();
       if (noteEl) {
         if (isAkwaIbomCourierSelected()) {
-          noteEl.className = 'text-[11px] font-semibold text-emerald-300 leading-snug';
-          noteEl.innerHTML = `Pay on Delivery is available for Akwa Ibom courier deliveries (Total: <strong class="text-amber-300">${totalStr}</strong>).`;
+          noteEl.className = 'text-[11px] font-semibold text-emerald-400 leading-snug';
+          noteEl.textContent = 'Pay on Delivery is available for your order.';
         } else {
-          noteEl.className = 'text-[11px] font-medium text-amber-200/90 leading-snug';
-          noteEl.textContent = 'Pay on Delivery is exclusively available for courier deliveries within Akwa Ibom State.';
+          noteEl.className = 'text-[11px] font-semibold text-rose-400 leading-snug';
+          noteEl.textContent = 'Pay on Delivery is available for Akwa Ibom only.';
         }
       }
     }
@@ -4564,7 +4706,6 @@
       const btnPod = document.getElementById('btnPayPodMode');
       const submitBtn = document.getElementById('submitBtn');
       const noteEl = document.getElementById('podStatusNote');
-      const totalStr = (document.getElementById('grandTotalText')?.textContent || '₦0').trim();
       const podEligible = isAkwaIbomCourierSelected();
 
       if (!podEligible && paymentOption === 'pod') {
@@ -4583,16 +4724,13 @@
         }
       }
 
-      if (noteEl && !noteEl.textContent.includes('exclusively available for courier deliveries within Akwa Ibom State. Please select')) {
-        if (isPodActive) {
-          noteEl.className = 'text-[11px] font-semibold text-emerald-300 leading-snug';
-          noteEl.innerHTML = `Pay on Delivery is active for your Akwa Ibom courier order (Total: <strong class="text-amber-300">${totalStr}</strong>).`;
-        } else if (podEligible) {
-          noteEl.className = 'text-[11px] font-semibold text-emerald-300 leading-snug';
-          noteEl.innerHTML = `Pay on Delivery is available for Akwa Ibom courier deliveries (Total: <strong class="text-amber-300">${totalStr}</strong>).`;
+      if (noteEl && noteEl.textContent.trim() !== 'Pay on Delivery is available for Akwa Ibom only.') {
+        if (podEligible) {
+          noteEl.className = 'text-[11px] font-semibold text-emerald-400 leading-snug';
+          noteEl.textContent = 'Pay on Delivery is available for your order.';
         } else {
-          noteEl.className = 'text-[11px] font-medium text-amber-200/90 leading-snug';
-          noteEl.textContent = 'Pay on Delivery is exclusively available for courier deliveries within Akwa Ibom State.';
+          noteEl.className = 'text-[11px] font-semibold text-rose-400 leading-snug';
+          noteEl.textContent = 'Pay on Delivery is available for Akwa Ibom only.';
         }
       }
 
@@ -4834,6 +4972,7 @@
         }
       }
 
+      await syncPromoCodesWithStore();
       await loadStoreBanner();
       syncLatestCustomerOrders();
       startBannerAutoShift();
@@ -5108,8 +5247,6 @@
       document.getElementById('estDaysText').textContent = currentEstDays;
       document.getElementById('grandTotalText').textContent = '₦' + grandTotal.toLocaleString();
       document.getElementById('payBoxAmountText').textContent = '₦' + grandTotal.toLocaleString();
-      const podTotalEl = document.getElementById('podTotalAmountText');
-      if (podTotalEl) podTotalEl.textContent = '₦' + grandTotal.toLocaleString();
 
       const summaryActions = document.getElementById('cartSummaryActions');
       const box = document.getElementById('cartItems');
@@ -5182,6 +5319,7 @@
       if (!cart.length) return alert('Add at least one item to your cart first.');
       if (!ensureVerifiedCustomerForCheckout()) return;
       prefillCustomerCheckout();
+      await syncPromoCodesWithStore();
       await loadStoreBanner();
       updateShippingFee();
       document.getElementById('cartSummaryActions').classList.add('hidden');
@@ -5227,6 +5365,10 @@
       submitBtn,
       originalBtnText
     }) {
+      if (promoCodeUsed && promoDiscountAmount > 0) {
+        await consumeUsedPromoCode(promoCodeUsed);
+      }
+
       const orderRecord = {
         id: 'ord_' + Date.now(),
         tracking_number: tracking,
@@ -5369,14 +5511,28 @@
         destination = `${address}, ${city}, ${state}, ${country}`;
       }
 
+      const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      let promoCodeUsed = '';
+      let promoDiscountAmount = 0;
+
+      if (appliedPromoCode) {
+        const promoCheck = evaluatePromoCodeForSubtotal(appliedPromoCode, sub);
+        if (!promoCheck.valid) {
+          appliedPromoCode = '';
+          setPromoFeedback(promoCheck.message, false);
+          renderCart();
+          return alert(promoCheck.message);
+        }
+        promoCodeUsed = appliedPromoCode;
+        promoDiscountAmount = promoCheck.discount;
+      }
+
+      const discountedSub = Math.max(0, sub - promoDiscountAmount);
+      const total = discountedSub + currentShippingFee;
       const isPod = paymentOption === 'pod' && isAkwaIbomCourierSelected();
       const submitBtn = document.getElementById('submitBtn');
       const originalBtnText = isPod ? 'Confirm Pay on Delivery Order' : 'Proceed to Payment →';
 
-      const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const promoDiscountAmount = getPromoDiscountAmount(sub);
-      const discountedSub = Math.max(0, sub - promoDiscountAmount);
-      const total = discountedSub + currentShippingFee;
       const tracking = 'SC-2026-' + Math.random().toString(36).substring(2, 8).toUpperCase();
       const summary = cart.map(i => `${i.qty}x ${i.name}`).join('; ');
       const productLinksEntries = cart.map(i => ({ id: i.id, name: i.name, url: getProductShareUrl(i.id) }));
@@ -5406,7 +5562,7 @@
           productLinksEntries,
           productLinksText,
           sub,
-          promoCodeUsed: appliedPromoCode,
+          promoCodeUsed,
           promoDiscountAmount,
           discountedSub,
           total,
@@ -5492,7 +5648,7 @@
                 productLinksEntries,
                 productLinksText,
                 sub,
-                promoCodeUsed: appliedPromoCode,
+                promoCodeUsed,
                 promoDiscountAmount,
                 discountedSub,
                 total,
