@@ -398,10 +398,10 @@
 
         <form id="verifyOtpForm" autocomplete="off" onsubmit="handleVerifySignupOtp(event)" class="hidden space-y-3">
           <div class="bg-amber-500/10 border border-amber-400/30 rounded-2xl p-3 text-center text-xs text-stone-200">
-            We sent an 8-digit registration code to <strong id="otpTargetEmail" class="text-amber-300"></strong>
+            We sent a 6-digit verification code to <strong id="otpTargetEmail" class="text-amber-300"></strong>
           </div>
           <input required id="signupOtpCode" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]{6,8}"
-            placeholder="Enter 8-digit code"
+            placeholder="Enter 6-digit code"
             class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-3 text-center font-mono text-lg tracking-[0.3em] font-bold text-white focus:outline-none focus:border-amber-400" />
           <button type="submit" id="verifyOtpBtn"
             class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-3 rounded-2xl text-sm transition shadow-xs">
@@ -434,7 +434,7 @@
         </form>
 
         <form id="forgotRequestForm" onsubmit="handleSendResetCode(event)" class="hidden space-y-3">
-          <p class="text-xs text-stone-300 text-center">Enter your registered email to receive an 8-digit password reset code.</p>
+          <p class="text-xs text-stone-300 text-center">Enter your registered email to receive a password reset code.</p>
           <input required id="forgotEmail" type="email" placeholder="Registered Email Address"
             class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
           <button type="submit" id="sendResetBtn"
@@ -448,10 +448,10 @@
 
         <form id="forgotVerifyForm" autocomplete="off" onsubmit="handleCompletePasswordReset(event)" class="hidden space-y-3">
           <div class="bg-amber-500/10 border border-amber-400/30 rounded-2xl p-2.5 text-center text-xs text-stone-200">
-            Enter the 8-digit code sent to <strong id="resetTargetEmail" class="text-amber-300"></strong>
+            Enter the code sent to <strong id="resetTargetEmail" class="text-amber-300"></strong>
           </div>
           <input required id="resetOtpCode" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]{6,8}"
-            placeholder="8-digit reset code"
+            placeholder="Reset code"
             class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-center font-mono text-base tracking-[0.25em] font-bold text-white focus:outline-none focus:border-amber-400" />
           <input required id="resetNewPassword" type="password" minlength="6" placeholder="New Password (min. 6 characters)"
             class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400" />
@@ -2606,234 +2606,229 @@
       box.classList.remove('hidden');
     }
 
+    const VERIFIED_ACCOUNTS_KEY = 'sekiflex_verified_accounts_v1';
+    const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
+    let pendingSignupVerification = null;
+
+    function getVerifiedAccounts() {
+      try {
+        const list = JSON.parse(localStorage.getItem(VERIFIED_ACCOUNTS_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
     }
- const VERIFIED_ACCOUNTS_KEY = 'sekiflex_verified_accounts_v1';
- const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
- let pendingSignupVerification = null;
 
- function getVerifiedAccounts() {
-   try {
-     const list = JSON.parse(localStorage.getItem(VERIFIED_ACCOUNTS_KEY) || '[]');
-     return Array.isArray(list) ? list : [];
-   } catch {
-     return [];
-   }
- }
+    function saveVerifiedAccount(accountObj) {
+      const list = getVerifiedAccounts();
+      const emailLow = String(accountObj.email || '').trim().toLowerCase();
+      const filtered = list.filter(a => String(a.email || '').trim().toLowerCase() !== emailLow);
+      filtered.unshift(accountObj);
+      localStorage.setItem(VERIFIED_ACCOUNTS_KEY, JSON.stringify(filtered));
+    }
 
- function saveVerifiedAccount(accountObj) {
-   const list = getVerifiedAccounts();
-   const emailLow = String(accountObj.email || '').trim().toLowerCase();
-   const filtered = list.filter(a => String(a.email || '').trim().toLowerCase() !== emailLow);
-   filtered.unshift(accountObj);
-   localStorage.setItem(VERIFIED_ACCOUNTS_KEY, JSON.stringify(filtered));
- }
+    async function dispatchVerificationEmail({ email, name, code }) {
+      const res = await fetch(SEND_EMAIL_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'verification_code',
+          customerEmail: email,
+          customerName: name || 'Valued Shopper',
+          verificationCode: code
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.message || 'Could not send verification email. Please check your email address.');
+      }
+      return true;
+    }
 
- async function dispatchVerificationEmail({ email, name, code }) {
-   const res = await fetch(SEND_EMAIL_ENDPOINT, {
-     method: 'POST',
-     headers: { 'Content-Type': 'application/json' },
-     body: JSON.stringify({
-       type: 'verification_code',
-       customerEmail: email,
-       customerName: name || 'Valued Shopper',
-       verificationCode: code
-     })
-   });
-   const data = await res.json().catch(() => ({}));
-   if (!res.ok || data.ok === false) {
-     throw new Error(data.message || 'Could not send verification email. Please check your email address.');
-   }
-   return true;
- }
+    function openOtpVerificationScreen(email) {
+      const targetEl = document.getElementById('verifyTargetEmail')
+        || document.getElementById('otpTargetEmail')
+        || document.getElementById('signupOtpEmail');
+      if (targetEl) targetEl.textContent = email;
 
- function openOtpVerificationScreen(email) {
-   const targetEl = document.getElementById('verifyTargetEmail')
-     || document.getElementById('otpTargetEmail')
-     || document.getElementById('signupOtpEmail');
-   if (targetEl) targetEl.textContent = email;
+      if (typeof switchAuthView === 'function') {
+        try { switchAuthView('verify'); } catch {}
+        try { switchAuthView('otp'); } catch {}
+      }
+    }
 
-   if (typeof switchAuthView === 'function') {
-     try { switchAuthView('verify'); } catch {}
-     try { switchAuthView('otp'); } catch {}
-   }
- }
+    async function handleCustomerSignUp(e) {
+      e.preventDefault();
+      const fullName = (document.getElementById('regName')?.value || '').trim();
+      const email = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
+      const phone = (document.getElementById('regPhone')?.value || '').trim();
+      const password = (document.getElementById('regPassword')?.value || '').trim();
 
- async function handleCustomerSignUp(e) {
-   e.preventDefault();
-   const fullName = (document.getElementById('regName')?.value || '').trim();
-   const email = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
-   const phone = (document.getElementById('regPhone')?.value || '').trim();
-   const password = (document.getElementById('regPassword')?.value || '').trim();
+      if (!fullName) return showAuthMessage('Please enter your full name.', true);
+      if (!email || !email.includes('@')) return showAuthMessage('Please enter a valid email address.', true);
 
-   if (!fullName) return showAuthMessage('Please enter your full name.', true);
-   if (!email || !email.includes('@')) return showAuthMessage('Please enter a valid email address.', true);
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      pendingSignupVerification = {
+        name: fullName,
+        firstName: fullName.split(/\s+/)[0],
+        email,
+        phone,
+        password,
+        code,
+        expiresAt: Date.now() + 10 * 60 * 1000
+      };
 
-   const code = String(Math.floor(100000 + Math.random() * 900000));
-   pendingSignupVerification = {
-     name: fullName,
-     firstName: fullName.split(/\s+/)[0],
-     email,
-     phone,
-     password,
-     code,
-     expiresAt: Date.now() + 10 * 60 * 1000
-   };
+      showAuthMessage('Sending 6-digit verification code to your email...', false);
 
-   showAuthMessage('Sending 6-digit verification code to your email...', false);
+      try {
+        await dispatchVerificationEmail({ email, name: fullName, code });
+        openOtpVerificationScreen(email);
+        showAuthMessage(`Verification code sent to ${email}. Enter the 6-digit code to finish sign up.`, false);
+      } catch (err) {
+        showAuthMessage(err.message || 'Failed to send verification code.', true);
+      }
+    }
 
-   try {
-     await dispatchVerificationEmail({ email, name: fullName, code });
-     openOtpVerificationScreen(email);
-     showAuthMessage(`Verification code sent to ${email}. Enter the 6-digit code to finish sign up.`, false);
-   } catch (err) {
-     showAuthMessage(err.message || 'Failed to send verification code.', true);
-   }
- }
+    function handleVerifySignupOtp(e) {
+      e.preventDefault();
+      if (!pendingSignupVerification) {
+        return showAuthMessage('Please complete the registration form first so we can email your code.', true);
+      }
+      if (Date.now() > pendingSignupVerification.expiresAt) {
+        pendingSignupVerification = null;
+        if (typeof switchAuthView === 'function') switchAuthView('signup');
+        return showAuthMessage('Your verification code expired. Please request a new code.', true);
+      }
 
- function handleVerifySignupOtp(e) {
-   e.preventDefault();
-   if (!pendingSignupVerification) {
-     return showAuthMessage('Please complete the registration form first so we can email your code.', true);
-   }
-   if (Date.now() > pendingSignupVerification.expiresAt) {
-     pendingSignupVerification = null;
-     if (typeof switchAuthView === 'function') switchAuthView('signup');
-     return showAuthMessage('Your verification code expired. Please request a new code.', true);
-   }
+      const otpInputEl = document.getElementById('signupOtpCode')
+        || document.getElementById('verifyOtpInput')
+        || document.getElementById('otpCode')
+        || e.target?.querySelector('input');
+      const enteredCode = String(otpInputEl?.value || '').replace(/\s+/g, '').trim();
 
-   const otpInputEl = document.getElementById('signupOtpCode')
-     || document.getElementById('verifyOtpInput')
-     || document.getElementById('otpCode')
-     || e.target?.querySelector('input');
-   const enteredCode = String(otpInputEl?.value || '').replace(/\s+/g, '').trim();
+      if (!enteredCode || enteredCode !== pendingSignupVerification.code) {
+        return showAuthMessage('Incorrect verification code. Please check your email and try again.', true);
+      }
 
-   if (!enteredCode || enteredCode !== pendingSignupVerification.code) {
-     return showAuthMessage('Incorrect verification code. Please check your email and try again.', true);
-   }
+      const verifiedCustomer = {
+        name: pendingSignupVerification.name,
+        firstName: pendingSignupVerification.firstName,
+        email: pendingSignupVerification.email,
+        phone: pendingSignupVerification.phone,
+        password: pendingSignupVerification.password,
+        emailVerified: true,
+        verifiedAt: new Date().toISOString()
+      };
 
-   const verifiedCustomer = {
-     name: pendingSignupVerification.name,
-     firstName: pendingSignupVerification.firstName,
-     email: pendingSignupVerification.email,
-     phone: pendingSignupVerification.phone,
-     password: pendingSignupVerification.password,
-     emailVerified: true,
-     verifiedAt: new Date().toISOString()
-   };
+      saveVerifiedAccount(verifiedCustomer);
+      currentCustomer = verifiedCustomer;
+      localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
+      pendingSignupVerification = null;
 
-   saveVerifiedAccount(verifiedCustomer);
-   currentCustomer = verifiedCustomer;
-   localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
-   pendingSignupVerification = null;
+      applySignedInCustomerState(currentCustomer);
+      const goCheckout = returnToCheckoutAfterAuth;
+      returnToCheckoutAfterAuth = false;
+      closeAuthGate();
+      if (goCheckout) toggleCart(true, true);
+    }
 
-   applySignedInCustomerState(currentCustomer);
-   const goCheckout = returnToCheckoutAfterAuth;
-   returnToCheckoutAfterAuth = false;
-   closeAuthGate();
-   if (goCheckout) toggleCart(true, true);
- }
+    async function resendSignupCode() {
+      if (!pendingSignupVerification) {
+        return showAuthMessage('Enter your registration details first to receive a code.', true);
+      }
+      const newCode = String(Math.floor(100000 + Math.random() * 900000));
+      pendingSignupVerification.code = newCode;
+      pendingSignupVerification.expiresAt = Date.now() + 10 * 60 * 1000;
 
- async function resendSignupCode() {
-   if (!pendingSignupVerification) {
-     return showAuthMessage('Enter your registration details first to receive a code.', true);
-   }
-   const newCode = String(Math.floor(100000 + Math.random() * 900000));
-   pendingSignupVerification.code = newCode;
-   pendingSignupVerification.expiresAt = Date.now() + 10 * 60 * 1000;
+      showAuthMessage('Resending verification code...', false);
+      try {
+        await dispatchVerificationEmail({
+          email: pendingSignupVerification.email,
+          name: pendingSignupVerification.name,
+          code: newCode
+        });
+        showAuthMessage(`New 6-digit code sent to ${pendingSignupVerification.email}.`, false);
+      } catch (err) {
+        showAuthMessage(err.message || 'Unable to resend code right now.', true);
+      }
+    }
 
-   showAuthMessage('Resending verification code...', false);
-   try {
-     await dispatchVerificationEmail({
-       email: pendingSignupVerification.email,
-       name: pendingSignupVerification.name,
-       code: newCode
-     });
-     showAuthMessage(`New 6-digit code sent to ${pendingSignupVerification.email}.`, false);
-   } catch (err) {
-     showAuthMessage(err.message || 'Unable to resend code right now.', true);
-   }
- }
+    function handleCustomerSignIn(e) {
+      e.preventDefault();
+      const email = (document.getElementById('loginEmail')?.value || '').trim().toLowerCase();
+      const enteredPass = (document.getElementById('loginPassword')?.value || '').trim();
 
- function handleCustomerSignIn(e) {
-   e.preventDefault();
-   const email = (document.getElementById('loginEmail')?.value || '').trim().toLowerCase();
-   const enteredPass = (document.getElementById('loginPassword')?.value || '').trim();
+      if (!email || !email.includes('@')) {
+        return showAuthMessage('Please enter your registered email address.', true);
+      }
 
-   if (!email || !email.includes('@')) {
-     return showAuthMessage('Please enter your registered email address.', true);
-   }
+      const existing = getVerifiedAccounts().find(
+        a => String(a.email || '').trim().toLowerCase() === email && a.emailVerified
+      );
 
-   const existing = getVerifiedAccounts().find(
-     a => String(a.email || '').trim().toLowerCase() === email && a.emailVerified
-   );
+      if (!existing) {
+        return showAuthMessage('No verified account found for this email. Please create an account and verify your email first.', true);
+      }
 
-   if (!existing) {
-     return showAuthMessage('No verified account found for this email. Please create an account and verify your email first.', true);
-   }
+      if (existing.password && enteredPass && existing.password !== enteredPass) {
+        return showAuthMessage('Incorrect password. Please try again.', true);
+      }
 
-   if (existing.password && enteredPass && existing.password !== enteredPass) {
-     return showAuthMessage('Incorrect password. Please try again.', true);
-   }
+      currentCustomer = existing;
+      localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
+      applySignedInCustomerState(currentCustomer);
+      const goCheckout = returnToCheckoutAfterAuth;
+      returnToCheckoutAfterAuth = false;
+      closeAuthGate();
+      if (goCheckout) toggleCart(true, true);
+    }
 
-   currentCustomer = existing;
-   localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
-   applySignedInCustomerState(currentCustomer);
-   const goCheckout = returnToCheckoutAfterAuth;
-   returnToCheckoutAfterAuth = false;
-   closeAuthGate();
-   if (goCheckout) toggleCart(true, true);
- }
+    function ensureVerifiedCustomerForCheckout() {
+      if (currentCustomer && currentCustomer.email && currentCustomer.emailVerified) {
+        return true;
+      }
+      if (typeof openAuthGate === 'function') {
+        openAuthGate('signup', true, 'Please sign in or register and verify your email before proceeding to checkout.');
+      }
+      return false;
+    }
+    function handleSendResetCode(e) {
+      e.preventDefault();
+      pendingResetEmail = document.getElementById('forgotEmail').value.trim();
+      document.getElementById('resetTargetEmail').textContent = pendingResetEmail;
+      switchAuthView('reset');
+    }
 
- function ensureVerifiedCustomerForCheckout() {
-   if (currentCustomer && currentCustomer.email && currentCustomer.emailVerified) {
-     return true;
-   }
-   returnToCheckoutAfterAuth = true;
-   if (typeof openAuthGate === 'function') {
-     openAuthGate('signin');
-   }
-   showAuthMessage('Please sign in or register and verify your email before proceeding to checkout.', true);
-   return false;
- }
+    function handleCompletePasswordReset(e) {
+      e.preventDefault();
+      switchAuthView('signin');
+    }
 
- function handleSendResetCode(e) {
-   e.preventDefault();
-   pendingResetEmail = document.getElementById('forgotEmail').value.trim();
-   document.getElementById('resetTargetEmail').textContent = pendingResetEmail;
-   switchAuthView('reset');
- }
+    function applySignedInCustomerState(cust) {
+      if (!cust) return;
+      const firstName = cust.firstName || (cust.name || 'Shopper').split(/\s+/)[0];
+      document.getElementById('topWelcomeGreeting').textContent = `Hello, ${firstName}`;
+      document.getElementById('menuCustomerName').textContent = cust.name || firstName;
+      document.getElementById('menuCustomerEmail').textContent = cust.email || '';
+      document.getElementById('accountSignInActionBtn').classList.add('hidden');
+      document.getElementById('accountSignOutActionBtn').classList.remove('hidden');
+      prefillCustomerCheckout();
+      updatePushBadge();
+    }
 
- function handleCompletePasswordReset(e) {
-   e.preventDefault();
-   switchAuthView('signin');
- }
+    function prefillCustomerCheckout() {
+      if (!currentCustomer) return;
+      if (currentCustomer.name && !document.getElementById('custName').value.trim()) document.getElementById('custName').value = currentCustomer.name;
+      if (currentCustomer.email && !document.getElementById('custEmail').value.trim()) document.getElementById('custEmail').value = currentCustomer.email;
+      if (currentCustomer.phone && !document.getElementById('custPhone').value.trim()) document.getElementById('custPhone').value = currentCustomer.phone;
+    }
 
- function applySignedInCustomerState(cust) {
-   if (!cust) return;
-   const firstName = cust.firstName || (cust.name || 'Shopper').split(/\s+/)[0];
-   document.getElementById('topWelcomeGreeting').textContent = `Hello, ${firstName}`;
-   document.getElementById('menuCustomerName').textContent = cust.name || firstName;
-   document.getElementById('menuCustomerEmail').textContent = cust.email || '';
-   document.getElementById('accountSignInActionBtn').classList.add('hidden');
-   document.getElementById('accountSignOutActionBtn').classList.remove('hidden');
-   prefillCustomerCheckout();
-   updatePushBadge();
- }
+    function customerLogout() {
+      localStorage.removeItem('sekiflex_local_customer_v1');
+      currentCustomer = null;
+      location.reload();
+    }
 
- function prefillCustomerCheckout() {
-   if (!currentCustomer) return;
-   if (currentCustomer.name && !document.getElementById('custName').value.trim()) document.getElementById('custName').value = currentCustomer.name;
-   if (currentCustomer.email && !document.getElementById('custEmail').value.trim()) document.getElementById('custEmail').value = currentCustomer.email;
-   if (currentCustomer.phone && !document.getElementById('custPhone').value.trim()) document.getElementById('custPhone').value = currentCustomer.phone;
- }
-
- function customerLogout() {
-   localStorage.removeItem('sekiflex_local_customer_v1');
-   currentCustomer = null;
-   location.reload();
- }
-
-    
     function applySingleBannerSlot(banner, cardEl, textEl, imgEl, defaultColor, isFullAnnouncement = false) {
       if (!cardEl || !textEl || !imgEl) return;
       if (!banner || !banner.banner_active || !banner.banner_text) {
@@ -3110,94 +3105,96 @@
         renderSplitCategoryPanel();
       }
     }
-  async function trackShopVisitor() {
-   const todayKey = (() => {
-     const d = new Date();
-     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-   })();
-   let sid = sessionStorage.getItem('sekiflex_visitor_sid');
-   if (!sid) {
-     sid = 'v_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
-     sessionStorage.setItem('sekiflex_visitor_sid', sid);
-   }
 
-   let stats = {};
-   try {
-     stats = JSON.parse(localStorage.getItem('sekiflex_local_visitor_stats_v1') || '{}');
-   } catch {}
-   if (!stats || typeof stats !== 'object') stats = {};
-   if (!stats.daily || typeof stats.daily !== 'object') stats.daily = {};
-   if (!stats.active_sessions || typeof stats.active_sessions !== 'object') stats.active_sessions = {};
+    async function trackShopVisitor() {
+      const todayKey = (() => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      })();
+      let sid = sessionStorage.getItem('sekiflex_visitor_sid');
+      if (!sid) {
+        sid = 'v_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+        sessionStorage.setItem('sekiflex_visitor_sid', sid);
+      }
 
-   const isNewTabVisit = !sessionStorage.getItem('sekiflex_counted_this_tab');
-   if (isNewTabVisit) {
-     sessionStorage.setItem('sekiflex_counted_this_tab', '1');
-     stats.total_visits = Number(stats.total_visits || 0) + 1;
-     stats.daily[todayKey] = Number(stats.daily[todayKey] || 0) + 1;
-   }
-   stats.active_sessions[sid] = Date.now();
-   localStorage.setItem('sekiflex_local_visitor_stats_v1', JSON.stringify(stats));
+      let stats = {};
+      try {
+        stats = JSON.parse(localStorage.getItem('sekiflex_local_visitor_stats_v1') || '{}');
+      } catch {}
+      if (!stats || typeof stats !== 'object') stats = {};
+      if (!stats.daily || typeof stats.daily !== 'object') stats.daily = {};
+      if (!stats.active_sessions || typeof stats.active_sessions !== 'object') stats.active_sessions = {};
 
-   try {
-     const ghUrl = 'https://sekiflex-collections.vercel.app/api/github';
-     const getRes = await fetch(ghUrl, {
-       method: 'POST',
-       headers: { 'Content-Type': 'application/json' },
-       body: JSON.stringify({
-         adminPass: '1465884925Ab!',
-         path: `contents/data/visitors.json?ref=main&t=${Date.now()}`,
-         method: 'GET',
-         body: null
-       })
-     });
-     const getData = await getRes.json().catch(() => ({}));
-     let remote = { total_visits: 0, daily: {}, active_sessions: {} };
-     if (getData && getData.content) {
-       const clean = String(getData.content).replace(/\s+/g, '');
-       const bin = atob(clean);
-       const bytes = new Uint8Array(bin.length);
-       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-       remote = JSON.parse(new TextDecoder().decode(bytes)) || remote;
-     }
-     if (!remote.daily || typeof remote.daily !== 'object') remote.daily = {};
-     if (!remote.active_sessions || typeof remote.active_sessions !== 'object') remote.active_sessions = {};
+      const isNewTabVisit = !sessionStorage.getItem('sekiflex_counted_this_tab');
+      if (isNewTabVisit) {
+        sessionStorage.setItem('sekiflex_counted_this_tab', '1');
+        stats.total_visits = Number(stats.total_visits || 0) + 1;
+        stats.daily[todayKey] = Number(stats.daily[todayKey] || 0) + 1;
+      }
+      stats.active_sessions[sid] = Date.now();
+      localStorage.setItem('sekiflex_local_visitor_stats_v1', JSON.stringify(stats));
 
-     if (isNewTabVisit) {
-       remote.total_visits = Number(remote.total_visits || 0) + 1;
-       remote.daily[todayKey] = Number(remote.daily[todayKey] || 0) + 1;
-     }
-     const cutoff = Date.now() - 10 * 60 * 1000;
-     Object.keys(remote.active_sessions).forEach((k) => {
-       if (Number(remote.active_sessions[k] || 0) < cutoff) delete remote.active_sessions[k];
-     });
-     remote.active_sessions[sid] = Date.now();
+      try {
+        const ghUrl = 'https://sekiflex-collections.vercel.app/api/github';
+        const getRes = await fetch(ghUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminPass: '1465884925Ab!',
+            path: `contents/data/visitors.json?ref=main&t=${Date.now()}`,
+            method: 'GET',
+            body: null
+          })
+        });
+        const getData = await getRes.json().catch(() => ({}));
+        let remote = { total_visits: 0, daily: {}, active_sessions: {} };
+        if (getData && getData.content) {
+          const clean = String(getData.content).replace(/\s+/g, '');
+          const bin = atob(clean);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          remote = JSON.parse(new TextDecoder().decode(bytes)) || remote;
+        }
+        if (!remote.daily || typeof remote.daily !== 'object') remote.daily = {};
+        if (!remote.active_sessions || typeof remote.active_sessions !== 'object') remote.active_sessions = {};
 
-     localStorage.setItem('sekiflex_local_visitor_stats_v1', JSON.stringify(remote));
+        if (isNewTabVisit) {
+          remote.total_visits = Number(remote.total_visits || 0) + 1;
+          remote.daily[todayKey] = Number(remote.daily[todayKey] || 0) + 1;
+        }
+        const cutoff = Date.now() - 10 * 60 * 1000;
+        Object.keys(remote.active_sessions).forEach((k) => {
+          if (Number(remote.active_sessions[k] || 0) < cutoff) delete remote.active_sessions[k];
+        });
+        remote.active_sessions[sid] = Date.now();
 
-     const jsonStr = JSON.stringify(remote, null, 2);
-     const utf8Bytes = new TextEncoder().encode(jsonStr);
-     let b64Bin = '';
-     for (let i = 0; i < utf8Bytes.length; i++) b64Bin += String.fromCharCode(utf8Bytes[i]);
+        localStorage.setItem('sekiflex_local_visitor_stats_v1', JSON.stringify(remote));
 
-     const putBody = {
-       message: 'Update live shop visitor stats',
-       content: btoa(b64Bin),
-       branch: 'main'
-     };
-     if (getData && getData.sha) putBody.sha = getData.sha;
+        const jsonStr = JSON.stringify(remote, null, 2);
+        const utf8Bytes = new TextEncoder().encode(jsonStr);
+        let b64Bin = '';
+        for (let i = 0; i < utf8Bytes.length; i++) b64Bin += String.fromCharCode(utf8Bytes[i]);
 
-     await fetch(ghUrl, {
-       method: 'POST',
-       headers: { 'Content-Type': 'application/json' },
-       body: JSON.stringify({
-         adminPass: '1465884925Ab!',
-         path: 'contents/data/visitors.json',
-         method: 'PUT',
-         body: putBody
-       })
-     });
-   } catch {}
- }
+        const putBody = {
+          message: 'Update live shop visitor stats',
+          content: btoa(b64Bin),
+          branch: 'main'
+        };
+        if (getData && getData.sha) putBody.sha = getData.sha;
+
+        await fetch(ghUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminPass: '1465884925Ab!',
+            path: 'contents/data/visitors.json',
+            method: 'PUT',
+            body: putBody
+          })
+        });
+      } catch {}
+    }
+
     async function init() {
       bindScrollPauseWatcher();
       trackShopVisitor();
@@ -3522,6 +3519,7 @@
     async function skfHandleProceedToCheckout(e) {
       if (e) { e.preventDefault(); e.stopPropagation(); }
       if (!cart.length) return alert('Add at least one item to your cart first.');
+      if (!ensureVerifiedCustomerForCheckout()) return;
       prefillCustomerCheckout();
       await loadStoreBanner();
       updateShippingFee();
@@ -3545,6 +3543,7 @@
     async function placeOrder(e) {
       e.preventDefault();
       if (!cart.length) return alert('Add at least one item to your cart first.');
+      if (!ensureVerifiedCustomerForCheckout()) return;
 
       let country = 'Nigeria';
       let destination = 'Store Pickup — Sekiflex HQ, Urua Ekpa, Uyo, Akwa Ibom State';
@@ -3591,9 +3590,9 @@
         customer_phone: custPhone,
         customer_email: custEmail,
         package_description: summary,
-       destination,
-       product_links: productLinksEntries,
-      order_amount: sub,
+        destination,
+        product_links: productLinksEntries,
+        order_amount: sub,
         delivery_amount: currentShippingFee,
         total_amount: total,
         status: orderStatus,
