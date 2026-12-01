@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f59e0b" />
-  <title>Sekiflex Collections | Dispatch Admin</title>
+  <title>Sekiflex Collections | Store Product Admin</title>
   <script>
     (function () {
       const exp = Number(localStorage.getItem('sekiflex_hub_session_exp_v1') || '0');
@@ -28,430 +28,492 @@
     .font-editorial { font-family: 'Playfair Display', serif; }
   </style>
 </head>
-<body class="text-stone-100 min-h-screen pb-16">
+<body class="text-stone-100 min-h-screen pb-20">
 
-  <!-- TOP NAVIGATION BAR -->
   <header class="sticky top-0 z-30 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/35 px-4 py-3 shadow-lg">
-    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
         <a href="admin-hub.html" class="bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-300 text-xs font-extrabold px-3 py-1.5 rounded-full transition">
           ← Hub
         </a>
         <div>
-          <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-amber-400">SEKIFLEX DISPATCH</p>
-          <h1 class="font-editorial text-base sm:text-lg font-bold text-white leading-tight">Dispatch Admin</h1>
+          <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-amber-400">SEKIFLEX STORE ADMIN</p>
+          <h1 class="font-editorial text-base sm:text-lg font-bold text-white leading-tight">Product Catalog &amp; Multi-Photo Upload</h1>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <span id="dispatchSessionClock" class="hidden sm:inline-block text-[11px] font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-2.5 py-1 rounded-full">
-          Session Active
-        </span>
         <a href="admin.html" class="bg-[#19150e] hover:bg-[#231d14] border border-amber-400/35 text-amber-200 text-xs font-bold px-3 py-1.5 rounded-full transition">
-          Store
+          Orders
         </a>
-        <button type="button" onclick="lockDispatchAndReturnHub()" class="bg-rose-950/70 hover:bg-rose-900/80 border border-rose-500/40 text-rose-200 text-xs font-bold px-3 py-1.5 rounded-full transition">
-          Lock
-        </button>
+        <a href="index.html" class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3 py-1.5 rounded-full transition">
+          Shop ↗
+        </a>
       </div>
     </div>
   </header>
 
-  <main class="max-w-4xl mx-auto px-4 pt-4 space-y-4">
+  <main class="max-w-5xl mx-auto px-4 pt-4 space-y-5">
 
-    <!-- STATS SUMMARY -->
-    <section class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-      <div class="bg-[#12100c] border border-amber-400/30 rounded-2xl p-3">
-        <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Total Orders</p>
-        <p id="dispStatTotal" class="text-xl font-extrabold text-white mt-0.5">0</p>
-      </div>
-      <div class="bg-[#12100c] border border-amber-400/30 rounded-2xl p-3">
-        <p class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Processing</p>
-        <p id="dispStatProcessing" class="text-xl font-extrabold text-amber-400 mt-0.5">0</p>
-      </div>
-      <div class="bg-[#12100c] border border-sky-400/30 rounded-2xl p-3">
-        <p class="text-[10px] font-bold uppercase tracking-wider text-sky-300">In Transit</p>
-        <p id="dispStatTransit" class="text-xl font-extrabold text-sky-400 mt-0.5">0</p>
-      </div>
-      <div class="bg-[#12100c] border border-emerald-400/30 rounded-2xl p-3">
-        <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Delivered</p>
-        <p id="dispStatDelivered" class="text-xl font-extrabold text-emerald-400 mt-0.5">0</p>
-      </div>
-    </section>
-
-    <!-- CANCELLATION REQUESTS QUEUE -->
-    <section id="dispCancelSection" class="hidden bg-rose-950/35 border border-rose-500/45 rounded-2xl p-4 space-y-2.5">
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="text-xs font-extrabold uppercase tracking-wider text-rose-300">
-          ⚠️ Customer Cancellation Requests (<span id="dispCancelCount">0</span>)
-        </h2>
-      </div>
-      <div id="dispCancelList" class="space-y-2"></div>
-    </section>
-
-    <!-- SEARCH & FILTER CONTROLS -->
-    <section class="bg-[#12100c] border border-amber-400/35 rounded-2xl p-3.5 space-y-2.5 shadow-xl">
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="font-editorial text-base font-bold text-amber-200">Orders &amp; Transit Updates</h2>
-        <button type="button" id="dispRefreshBtn" onclick="loadDispatchOrders(true)"
-          class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3.5 py-1.5 rounded-xl transition">
-          ↻ Refresh
+    <!-- ADD / EDIT PRODUCT FORM -->
+    <section class="bg-[#12100c] border border-amber-400/35 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-800 pb-3">
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">CATALOG MANAGER</p>
+          <h2 id="formHeading" class="font-editorial text-lg font-bold text-white">Add New Product (Multiple Photos at Once)</h2>
+        </div>
+        <button type="button" onclick="resetProductForm()"
+          class="bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-200 text-xs font-bold px-3 py-1.5 rounded-xl transition">
+          + Clear / New Product
         </button>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <input id="dispSearchInput" type="search" oninput="renderDispatchOrders()"
-          placeholder="Search tracking code, name, phone, city..."
-          class="sm:col-span-2 bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-stone-400 focus:outline-none" />
+      <form id="productEditorForm" onsubmit="handleSaveProduct(event)" class="space-y-4">
+        <input type="hidden" id="editProductId" value="" />
 
-        <select id="dispStatusFilter" onchange="renderDispatchOrders()"
-          class="bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
-          <option value="ALL">All Statuses</option>
-          <option value="Order processing">Order processing</option>
-          <option value="Payment confirmed">Payment confirmed</option>
-          <option value="Packed & ready">Packed &amp; ready</option>
-          <option value="In transit">In transit</option>
-          <option value="Out for delivery">Out for delivery</option>
-          <option value="Ready for collection">Ready for collection</option>
-          <option value="Delivered">Delivered</option>
-          <option value="Delayed">Delayed</option>
-          <option value="Cancelled">Cancelled</option>
-        </select>
-      </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="prodName" class="block text-xs font-bold text-amber-300 mb-1">Product Name</label>
+            <input id="prodName" type="text" required placeholder="e.g. Striped Sleeveless Bodycon Dress"
+              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-stone-500 focus:outline-none" />
+          </div>
+
+          <div>
+            <label for="prodCategory" class="block text-xs font-bold text-amber-300 mb-1">Category</label>
+            <select id="prodCategory"
+              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none">
+              <option value="">General Collection</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="prodPrice" class="block text-xs font-bold text-amber-300 mb-1">Price (₦)</label>
+            <input id="prodPrice" type="number" min="0" step="1" required placeholder="14000"
+              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-stone-500 focus:outline-none" />
+          </div>
+
+          <div>
+            <label for="prodSalePrice" class="block text-xs font-bold text-amber-300 mb-1">Sale Price (₦, optional)</label>
+            <input id="prodSalePrice" type="number" min="0" step="1" placeholder="Optional"
+              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-stone-500 focus:outline-none" />
+          </div>
+
+          <div class="col-span-2 sm:col-span-1">
+            <label for="prodStock" class="block text-xs font-bold text-amber-300 mb-1">Stock Quantity</label>
+            <input id="prodStock" type="number" min="0" step="1" value="10"
+              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label for="prodDesc" class="block text-xs font-bold text-amber-300 mb-1">Description</label>
+          <textarea id="prodDesc" rows="2" placeholder="Fabric, fit, sizes, styling details..."
+            class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-stone-500 focus:outline-none"></textarea>
+        </div>
+
+        <!-- MULTI-PICTURE UPLOAD AT ONCE -->
+        <div class="bg-[#18140e] border border-amber-400/35 rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <label for="prodMultiPhotosInput" class="block text-xs font-extrabold text-amber-300">
+                Upload Multiple Pictures at Once (Front, Back, Styled, etc.)
+              </label>
+              <p class="text-[11px] text-stone-400">
+                Select 2 or more photos together—all selected images are added to this product's gallery.
+              </p>
+            </div>
+            <span id="photoCountBadge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
+              0 photos selected
+            </span>
+          </div>
+
+          <input id="prodMultiPhotosInput" type="file" accept="image/*" multiple onchange="handleMultiPhotoSelection(event)"
+            class="block w-full text-xs text-stone-200 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-amber-500 file:text-stone-950 hover:file:bg-amber-400 cursor-pointer" />
+
+          <div id="selectedPhotosPreviewGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2.5 pt-1"></div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5">
+          <p id="productFormStatus" class="text-xs font-bold text-amber-300 mr-auto"></p>
+          <button type="submit" id="saveProductBtn"
+            class="bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 text-xs font-extrabold px-5 py-3 rounded-xl transition shadow-lg">
+            Save Product &amp; Photos
+          </button>
+        </div>
+      </form>
     </section>
 
-    <!-- ORDERS LIST (COMPACT UNTIL CLICKED) -->
-    <section id="dispOrdersContainer" class="space-y-2.5">
-      <div class="bg-[#12100c] border border-amber-400/25 rounded-2xl p-6 text-center text-xs text-stone-400">
-        Loading live orders...
+    <!-- SAVED PRODUCTS LIST -->
+    <section class="bg-[#12100c] border border-amber-400/35 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xl">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">LIVE CATALOG</p>
+          <h2 class="font-editorial text-lg font-bold text-white">Store Products (<span id="catalogTotalCount">0</span>)</h2>
+        </div>
+        <button type="button" onclick="loadStoreProducts(true)"
+          class="bg-stone-900 hover:bg-stone-800 border border-amber-400/30 text-amber-300 text-xs font-bold px-3.5 py-2 rounded-xl transition">
+          ↻ Refresh Catalog
+        </button>
+      </div>
+
+      <div id="storeProductsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <p class="col-span-full text-center text-xs text-stone-400 py-6">Loading products...</p>
       </div>
     </section>
-
   </main>
 
   <script>
-    const HUB_SESSION_EXP_KEY = 'sekiflex_hub_session_exp_v1';
-    const STATUS_OPTIONS = [
-      'Order processing',
-      'Payment confirmed',
-      'Packed & ready',
-      'In transit',
-      'Out for delivery',
-      'Ready for collection',
-      'Delivered',
-      'Delayed',
-      'Cancelled'
-    ];
-    const PAYMENT_OPTIONS = [
-      'Awaiting payment',
-      'Payment confirmed',
-      'Pay on delivery (pending)',
-      'Pay on delivery (paid)',
-      'Refunded'
-    ];
+    const GH_PROXY_URL = 'https://sekiflex-collections.vercel.app/api/github';
+    const STORE_ADMIN_PASS = '1465884925Ab!';
+    const PRODUCTS_FILE = 'data/products.json';
+    const PRODUCTS_CACHE_KEY = 'sekiflex_products_cache';
 
-    let allDispatchOrders = [];
-    let expandedDispatchOrderCode = null;
+    let storeProducts = [];
+    let currentProductImages = [];
 
-    function toggleDispatchOrderCard(trackingCode) {
-      expandedDispatchOrderCode = (expandedDispatchOrderCode === trackingCode) ? null : trackingCode;
-      renderDispatchOrders();
+    function encodeUtf8Base64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
     }
 
-    function enforceFifteenMinuteHubSession() {
-      const exp = Number(localStorage.getItem(HUB_SESSION_EXP_KEY) || '0');
-      const rem = exp - Date.now();
-      if (!exp || rem <= 0) {
-        localStorage.removeItem(HUB_SESSION_EXP_KEY);
-        window.location.replace('admin-hub.html');
-        return false;
-      }
-      const clockEl = document.getElementById('dispatchSessionClock');
-      if (clockEl) {
-        const mins = Math.floor(rem / 60000);
-        const secs = Math.floor((rem % 60000) / 1000);
-        clockEl.textContent = `Session ${mins}:${String(secs).padStart(2, '0')}`;
-      }
-      return true;
+    function decodeUtf8Base64(b64) {
+      const clean = String(b64 || '').replace(/\s+/g, '');
+      const bin = atob(clean);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
     }
 
-    function lockDispatchAndReturnHub() {
-      localStorage.removeItem(HUB_SESSION_EXP_KEY);
-      window.location.replace('admin-hub.html');
-    }
-
-    function escapeHtml(val) {
-      return String(val || '')
+    function escapeHtml(str) {
+      return String(str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
     }
 
-    function getStatusBadgeClasses(status) {
-      const s = String(status || '').toLowerCase();
-      if (s.includes('cancel') || s.includes('delay') || s.includes('fail')) {
-        return 'bg-rose-950/80 text-rose-300 border-rose-500/45';
-      }
-      if ((s.includes('deliver') && !s.includes('out for')) || s.includes('confirmed') || s.includes('paid')) {
-        return 'bg-emerald-950/80 text-emerald-300 border-emerald-500/45';
-      }
-      if (s.includes('transit') || s.includes('out for delivery') || s.includes('packed')) {
-        return 'bg-sky-950/80 text-sky-300 border-sky-500/45';
-      }
-      return 'bg-amber-950/80 text-amber-300 border-amber-500/45';
-    }
-
-    function updateDispatchStats(list) {
-      const total = list.length;
-      const processing = list.filter(o => {
-        const s = String(o.status || '').toLowerCase();
-        return s.includes('process') || s.includes('awaiting') || s.includes('confirmed');
-      }).length;
-      const transit = list.filter(o => {
-        const s = String(o.status || '').toLowerCase();
-        return s.includes('transit') || s.includes('out for delivery') || s.includes('packed') || s.includes('collection');
-      }).length;
-      const delivered = list.filter(o => {
-        const s = String(o.status || '').toLowerCase();
-        return s.includes('deliver') && !s.includes('out for');
-      }).length;
-
-      document.getElementById('dispStatTotal').textContent = total;
-      document.getElementById('dispStatProcessing').textContent = processing;
-      document.getElementById('dispStatTransit').textContent = transit;
-      document.getElementById('dispStatDelivered').textContent = delivered;
-    }
-
-    function renderCancellationRequests(list) {
-      const sec = document.getElementById('dispCancelSection');
-      const countEl = document.getElementById('dispCancelCount');
-      const box = document.getElementById('dispCancelList');
-      const requests = list.filter(o => String(o.status || '').toLowerCase().includes('cancellation requested'));
-
-      if (!requests.length) {
-        sec.classList.add('hidden');
-        return;
-      }
-
-      sec.classList.remove('hidden');
-      countEl.textContent = requests.length;
-      box.innerHTML = requests.map(ord => {
-        const code = String(ord.tracking_number || '').trim();
-        const safeCode = code.replace(/'/g, "\\'");
-        return `
-          <div class="bg-[#140e0e] border border-rose-500/35 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div class="text-xs space-y-0.5">
-              <p class="font-mono font-extrabold text-amber-300">${escapeHtml(code)} • ${escapeHtml(ord.customer_name || 'Customer')}</p>
-              <p class="text-stone-300">${escapeHtml(ord.package_description || '')} (₦${Number(ord.total_amount || 0).toLocaleString()})</p>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button type="button" onclick="handleDispatchCancellation('${safeCode}', true)"
-                class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-lg">
-                Approve Cancel
-              </button>
-              <button type="button" onclick="handleDispatchCancellation('${safeCode}', false)"
-                class="bg-stone-800 hover:bg-stone-700 text-rose-200 border border-rose-500/40 text-[11px] font-extrabold px-3 py-1.5 rounded-lg">
-                Decline
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderDispatchOrders() {
-      const container = document.getElementById('dispOrdersContainer');
-      const q = (document.getElementById('dispSearchInput')?.value || '').trim().toLowerCase();
-      const filterStatus = document.getElementById('dispStatusFilter')?.value || 'ALL';
-
-      const filtered = allDispatchOrders.filter(ord => {
-        if (filterStatus !== 'ALL' && String(ord.status || '') !== filterStatus) return false;
-        if (!q) return true;
-        const hay = `${ord.tracking_number || ''} ${ord.customer_name || ''} ${ord.customer_phone || ''} ${ord.customer_email || ''} ${ord.destination || ''} ${ord.package_description || ''}`.toLowerCase();
-        return hay.includes(q);
+    function compressImageFileToDataUrl(file, maxDim = 960, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Failed to read image file'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => resolve(String(ev.target.result || ''));
+          img.onload = () => {
+            try {
+              let w = img.width || maxDim;
+              let h = img.height || maxDim;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            } catch {
+              resolve(String(ev.target.result || ''));
+            }
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
       });
+    }
 
-      if (!filtered.length) {
-        container.innerHTML = `
-          <div class="bg-[#12100c] border border-amber-400/25 rounded-2xl p-6 text-center text-xs text-stone-400">
-            No orders match your current filter.
-          </div>
-        `;
+    async function handleMultiPhotoSelection(event) {
+      const files = Array.from(event?.target?.files || []);
+      if (!files.length) return;
+
+      const statusEl = document.getElementById('productFormStatus');
+      if (statusEl) statusEl.textContent = `Processing ${files.length} photo(s)...`;
+
+      for (const file of files) {
+        if (!file.type || !file.type.startsWith('image/')) continue;
+        const dataUrl = await compressImageFileToDataUrl(file);
+        if (dataUrl) currentProductImages.push(dataUrl);
+      }
+
+      if (event.target) event.target.value = '';
+      if (statusEl) statusEl.textContent = '';
+      renderSelectedPhotosPreview();
+    }
+
+    function setPrimaryPhoto(index) {
+      if (index <= 0 || index >= currentProductImages.length) return;
+      const [chosen] = currentProductImages.splice(index, 1);
+      currentProductImages.unshift(chosen);
+      renderSelectedPhotosPreview();
+    }
+
+    function removePhotoAt(index) {
+      currentProductImages.splice(index, 1);
+      renderSelectedPhotosPreview();
+    }
+
+    function renderSelectedPhotosPreview() {
+      const grid = document.getElementById('selectedPhotosPreviewGrid');
+      const badge = document.getElementById('photoCountBadge');
+      if (badge) {
+        badge.textContent = `${currentProductImages.length} photo${currentProductImages.length === 1 ? '' : 's'} selected`;
+      }
+      if (!grid) return;
+
+      if (!currentProductImages.length) {
+        grid.innerHTML = `<p class="col-span-full text-[11px] text-stone-400">No photos added yet. Choose one or multiple photos above.</p>`;
         return;
       }
 
-      container.innerHTML = filtered.map((ord, idx) => {
-        const code = String(ord.tracking_number || '').trim();
-        const safeCode = code.replace(/'/g, "\\'");
-        const curStatus = ord.status || 'Order processing';
-        const curPay = ord.payment_status || 'Awaiting payment';
-        const badgeClass = getStatusBadgeClasses(curStatus);
-        const total = Number(ord.total_amount || 0) || (Number(ord.order_amount || 0) + Number(ord.delivery_amount || 0));
-        const isOpen = expandedDispatchOrderCode === code;
+      grid.innerHTML = currentProductImages.map((src, idx) => `
+        <div class="relative rounded-xl overflow-hidden bg-stone-950 border ${idx === 0 ? 'border-amber-400 ring-2 ring-amber-400/40' : 'border-stone-700'} aspect-square group">
+          <img src="${src}" alt="Photo ${idx + 1}" class="w-full h-full object-cover object-top" />
+          <span class="absolute top-1 left-1 text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-black/80 ${idx === 0 ? 'text-amber-300' : 'text-stone-200'}">
+            ${idx === 0 ? 'Cover' : `#${idx + 1}`}
+          </span>
+          <div class="absolute inset-x-1 bottom-1 flex items-center justify-between gap-1">
+            ${idx > 0
+              ? `<button type="button" onclick="setPrimaryPhoto(${idx})" class="text-[9px] font-extrabold bg-amber-500 text-stone-950 px-1.5 py-0.5 rounded">Main</button>`
+              : `<span></span>`}
+            <button type="button" onclick="removePhotoAt(${idx})" class="text-[9px] font-extrabold bg-rose-600 text-white px-1.5 py-0.5 rounded">
+              ✕
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
 
-        const statusOpts = STATUS_OPTIONS.map(s =>
-          `<option value="${escapeHtml(s)}" ${curStatus === s ? 'selected' : ''}>${escapeHtml(s)}</option>`
-        ).join('') + (!STATUS_OPTIONS.includes(curStatus) ? `<option value="${escapeHtml(curStatus)}" selected>${escapeHtml(curStatus)}</option>` : '');
+    async function loadCategoriesDropdown() {
+      const select = document.getElementById('prodCategory');
+      if (!select) return;
+      let cats = [];
+      try {
+        if (window.SekiflexStore && typeof window.SekiflexStore.getConfig === 'function') {
+          const cfg = await window.SekiflexStore.getConfig();
+          if (Array.isArray(cfg?.categories)) cats = cfg.categories;
+        }
+      } catch {}
+      if (!cats.length) {
+        try {
+          cats = JSON.parse(localStorage.getItem('sekiflex_cats_cache') || '[]');
+        } catch {}
+      }
+      select.innerHTML = '<option value="">General Collection</option>' +
+        (Array.isArray(cats) ? cats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('') : '');
+    }
 
-        const payOpts = PAYMENT_OPTIONS.map(p =>
-          `<option value="${escapeHtml(p)}" ${curPay === p ? 'selected' : ''}>${escapeHtml(p)}</option>`
-        ).join('') + (!PAYMENT_OPTIONS.includes(curPay) ? `<option value="${escapeHtml(curPay)}" selected>${escapeHtml(curPay)}</option>` : '');
+    async function loadStoreProducts(showSpinner = false) {
+      const listEl = document.getElementById('storeProductsList');
+      if (showSpinner && listEl) {
+        listEl.innerHTML = '<p class="col-span-full text-center text-xs text-stone-400 py-6">Syncing catalog...</p>';
+      }
+
+      let items = [];
+      try {
+        if (window.SekiflexStore && typeof window.SekiflexStore.getProducts === 'function') {
+          items = await window.SekiflexStore.getProducts();
+        }
+      } catch {}
+      if (!Array.isArray(items) || !items.length) {
+        try {
+          const res = await fetch(`./${PRODUCTS_FILE}?t=${Date.now()}`, { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data)) items = data;
+            else if (Array.isArray(data?.products)) items = data.products;
+          }
+        } catch {}
+      }
+      if (!Array.isArray(items) || !items.length) {
+        try {
+          items = JSON.parse(localStorage.getItem(PRODUCTS_CACHE_KEY) || '[]');
+        } catch {}
+      }
+
+      storeProducts = Array.isArray(items) ? items : [];
+      localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(storeProducts));
+      renderStoreProductsList();
+    }
+
+    function renderStoreProductsList() {
+      const listEl = document.getElementById('storeProductsList');
+      const countEl = document.getElementById('catalogTotalCount');
+      if (countEl) countEl.textContent = String(storeProducts.length);
+      if (!listEl) return;
+
+      if (!storeProducts.length) {
+        listEl.innerHTML = '<p class="col-span-full text-center text-xs text-stone-400 py-6">No products in catalog yet. Add your first product above.</p>';
+        return;
+      }
+
+      listEl.innerHTML = storeProducts.map((p, idx) => {
+        const imgs = Array.isArray(p.images) && p.images.length
+          ? p.images.filter(Boolean)
+          : (p.image_url ? [p.image_url] : []);
+        const cover = imgs[0] || '';
+        const safeId = String(p.id || idx).replace(/'/g, "\\'");
 
         return `
-          <article class="bg-[#12100c] border border-amber-400/35 rounded-2xl p-3.5 shadow-lg transition">
-            <div onclick="toggleDispatchOrderCard('${safeCode}')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-mono text-xs sm:text-sm font-extrabold text-amber-300">${escapeHtml(code)}</span>
-                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${badgeClass}">
-                    ${escapeHtml(curStatus)}
-                  </span>
-                </div>
-                <p class="text-xs font-bold text-white truncate mt-0.5">
-                  ${escapeHtml(ord.customer_name || 'Customer')} • <span class="text-amber-400">₦${total.toLocaleString()}</span>
-                </p>
+          <div class="bg-[#18140e] border border-amber-400/25 rounded-2xl p-3 flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="w-full h-36 rounded-xl overflow-hidden bg-stone-950 border border-stone-800 flex items-center justify-center">
+                ${cover
+                  ? `<img src="${escapeHtml(cover)}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover object-top" />`
+                  : `<span class="text-xs text-stone-500">No Photo</span>`}
               </div>
-              <span class="text-xs font-extrabold text-amber-300 bg-[#1a1610] border border-amber-400/30 px-3 py-1.5 rounded-xl shrink-0">
-                ${isOpen ? 'Hide ↑' : 'Open ↓'}
-              </span>
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-extrabold text-white truncate">${escapeHtml(p.name)}</p>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30 shrink-0">
+                  ${imgs.length} photo${imgs.length === 1 ? '' : 's'}
+                </span>
+              </div>
+              <p class="text-xs font-extrabold text-amber-400">₦${Number(p.base_price || 0).toLocaleString()}</p>
             </div>
-
-            <div class="${isOpen ? 'mt-3 pt-3 border-t border-stone-800 space-y-3' : 'hidden'}">
-              <div class="text-xs text-stone-300 space-y-1 bg-[#18140e] border border-stone-800 rounded-xl p-3">
-                <p><strong class="text-amber-300">Phone:</strong> ${escapeHtml(ord.customer_phone || 'No phone')}</p>
-                ${ord.customer_email ? `<p><strong class="text-amber-300">Email:</strong> ${escapeHtml(ord.customer_email)}</p>` : ''}
-                <p><strong class="text-amber-300">Payment:</strong> ${escapeHtml(curPay)}</p>
-                <p><strong class="text-amber-300">Items:</strong> ${escapeHtml(ord.package_description || '—')}</p>
-                <p><strong class="text-amber-300">Destination:</strong> ${escapeHtml(ord.destination || '—')}</p>
-                ${ord.payment_method ? `<p><strong class="text-amber-300">Method:</strong> ${escapeHtml(ord.payment_method)} ${ord.sender_ref ? `(${escapeHtml(ord.sender_ref)})` : ''}</p>` : ''}
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <div>
-                  <label class="block text-[10px] font-bold text-stone-400 mb-1">Order Status</label>
-                  <select id="disp_st_${idx}" class="w-full bg-[#1a1610] border border-amber-400/35 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
-                    ${statusOpts}
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[10px] font-bold text-stone-400 mb-1">Payment Status</label>
-                  <select id="disp_pay_${idx}" class="w-full bg-[#1a1610] border border-amber-400/35 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
-                    ${payOpts}
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[10px] font-bold text-stone-400 mb-1">Dispatch Note</label>
-                  <input id="disp_note_${idx}" type="text" value="${escapeHtml(ord.custom_note || '')}" placeholder="e.g. Rider en route..."
-                    class="w-full bg-[#1a1610] border border-amber-400/35 rounded-xl px-3 py-2 text-xs text-white placeholder:text-stone-500 focus:outline-none" />
-                </div>
-              </div>
-
-              <div class="flex items-center justify-between gap-2 pt-1">
-                <a href="track.html?tracking=${encodeURIComponent(code)}" target="_blank" rel="noopener"
-                  class="text-xs font-bold text-amber-300 hover:underline">
-                  View Customer Tracker ↗
-                </a>
-                <button type="button" onclick="saveDispatchOrderUpdate('${safeCode}', ${idx}, this)"
-                  class="bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 text-xs font-extrabold px-4 py-2 rounded-xl transition shadow">
-                  Save &amp; Send Email Update
-                </button>
-              </div>
-            </div>
-          </article>
+            <button type="button" onclick="editStoreProduct('${safeId}')"
+              class="w-full bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-300 text-xs font-extrabold py-2 rounded-xl transition">
+              Edit / Add More Photos
+            </button>
+          </div>
         `;
       }).join('');
     }
 
-    async function loadDispatchOrders(showSpinner = false) {
-      if (!enforceFifteenMinuteHubSession()) return;
-      const btn = document.getElementById('dispRefreshBtn');
-      if (showSpinner && btn) {
-        btn.disabled = true;
-        btn.textContent = 'Syncing...';
-      }
+    function editStoreProduct(productId) {
+      const prod = storeProducts.find(p => String(p.id) === String(productId));
+      if (!prod) return;
 
-      try {
-        if (window.SekiflexStore && typeof window.SekiflexStore.getOrders === 'function') {
-          allDispatchOrders = await window.SekiflexStore.getOrders();
-        } else {
-          const res = await fetch(`./data/orders.json?t=${Date.now()}`, { cache: 'no-store' });
-          allDispatchOrders = res.ok ? await res.json() : [];
-        }
-      } catch {
-        allDispatchOrders = JSON.parse(localStorage.getItem('sekiflex_customer_orders_v1') || '[]');
-      }
+      document.getElementById('editProductId').value = prod.id;
+      document.getElementById('formHeading').textContent = `Edit Product: ${prod.name}`;
+      document.getElementById('prodName').value = prod.name || '';
+      document.getElementById('prodCategory').value = prod.category_id || '';
+      document.getElementById('prodPrice').value = prod.base_price ?? '';
+      document.getElementById('prodSalePrice').value = prod.discount_price ?? '';
+      document.getElementById('prodStock').value = prod.stock_quantity ?? 10;
+      document.getElementById('prodDesc').value = prod.description || '';
 
-      if (!Array.isArray(allDispatchOrders)) allDispatchOrders = [];
-      updateDispatchStats(allDispatchOrders);
-      renderCancellationRequests(allDispatchOrders);
-      renderDispatchOrders();
+      currentProductImages = Array.isArray(prod.images) && prod.images.length
+        ? [...prod.images.filter(Boolean)]
+        : (prod.image_url ? [prod.image_url] : []);
+      renderSelectedPhotosPreview();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetProductForm() {
+      document.getElementById('editProductId').value = '';
+      document.getElementById('formHeading').textContent = 'Add New Product (Multiple Photos at Once)';
+      document.getElementById('productEditorForm').reset();
+      currentProductImages = [];
+      renderSelectedPhotosPreview();
+      const statusEl = document.getElementById('productFormStatus');
+      if (statusEl) statusEl.textContent = '';
+    }
+
+    async function persistProductsToGithub(nextProducts, commitMessage) {
+      const getRes = await fetch(GH_PROXY_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          adminPass: STORE_ADMIN_PASS,
+          path: `contents/${PRODUCTS_FILE}?ref=main&t=${Date.now()}`,
+          method: 'GET',
+          body: null
+        })
+      });
+      const getData = await getRes.json().catch(() => ({}));
+      const putBody = {
+        message: commitMessage,
+        content: encodeUtf8Base64(JSON.stringify(nextProducts, null, 2)),
+        branch: 'main'
+      };
+      if (getData && getData.sha) putBody.sha = getData.sha;
+
+      const putRes = await fetch(GH_PROXY_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          adminPass: STORE_ADMIN_PASS,
+          path: `contents/${PRODUCTS_FILE}`,
+          method: 'PUT',
+          body: putBody
+        })
+      });
+      return putRes.json().catch(() => ({}));
+    }
+
+    async function handleSaveProduct(e) {
+      e.preventDefault();
+      const btn = document.getElementById('saveProductBtn');
+      const statusEl = document.getElementById('productFormStatus');
+
+      const editId = document.getElementById('editProductId').value.trim();
+      const name = document.getElementById('prodName').value.trim();
+      const categoryId = document.getElementById('prodCategory').value || null;
+      const basePrice = Number(document.getElementById('prodPrice').value || 0);
+      const rawSale = document.getElementById('prodSalePrice').value.trim();
+      const discountPrice = rawSale ? Number(rawSale) : null;
+      const stockQty = Number(document.getElementById('prodStock').value || 0);
+      const description = document.getElementById('prodDesc').value.trim();
+
+      if (!currentProductImages.length) {
+        alert('Please select at least one photo (or multiple photos at once) for this product.');
+        return;
+      }
 
       if (btn) {
-        btn.disabled = false;
-        btn.textContent = '↻ Refresh';
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
       }
-    }
+      if (statusEl) statusEl.textContent = 'Saving product and photo gallery...';
 
-    async function saveDispatchOrderUpdate(trackingCode, idx, btnEl) {
-      if (!enforceFifteenMinuteHubSession()) return;
-      const nextStatus = document.getElementById(`disp_st_${idx}`)?.value || 'Order processing';
-      const nextPay = document.getElementById(`disp_pay_${idx}`)?.value || 'Awaiting payment';
-      const nextNote = (document.getElementById(`disp_note_${idx}`)?.value || '').trim();
+      const productRecord = {
+        id: editId || ('prod_' + Date.now()),
+        name,
+        category_id: categoryId,
+        base_price: basePrice,
+        discount_price: discountPrice,
+        stock_quantity: stockQty,
+        description,
+        images: [...currentProductImages],
+        image_url: currentProductImages[0],
+        updated_at: new Date().toISOString()
+      };
 
-      if (btnEl) {
-        btnEl.disabled = true;
-        btnEl.textContent = 'Saving & Emailing...';
-      }
+      const exists = storeProducts.some(p => String(p.id) === String(productRecord.id));
+      const nextList = exists
+        ? storeProducts.map(p => String(p.id) === String(productRecord.id) ? { ...p, ...productRecord } : p)
+        : [productRecord, ...storeProducts];
+
+      storeProducts = nextList;
+      localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(storeProducts));
+      renderStoreProductsList();
 
       try {
-        const updated = await window.SekiflexStore.updateOrder(trackingCode, {
-          status: nextStatus,
-          payment_status: nextPay,
-          custom_note: nextNote
-        });
-        allDispatchOrders = allDispatchOrders.map(o =>
-          String(o.tracking_number || '').toUpperCase() === String(trackingCode).toUpperCase()
-            ? { ...o, ...updated }
-            : o
-        );
-        updateDispatchStats(allDispatchOrders);
-        renderCancellationRequests(allDispatchOrders);
-        renderDispatchOrders();
-        alert(`Order ${trackingCode} updated to "${nextStatus}" and email notification sent.`);
+        await persistProductsToGithub(nextList, `${exists ? 'Update' : 'Add'} product ${name} (${currentProductImages.length} photos)`);
+        if (statusEl) statusEl.textContent = `Saved "${name}" with ${currentProductImages.length} photo(s).`;
+        resetProductForm();
       } catch (err) {
-        alert('Could not update order: ' + (err.message || err));
+        if (statusEl) statusEl.textContent = 'Saved locally; GitHub sync note: ' + (err.message || err);
       } finally {
-        if (btnEl) {
-          btnEl.disabled = false;
-          btnEl.textContent = 'Save & Send Email Update';
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Save Product & Photos';
         }
       }
     }
 
-    async function handleDispatchCancellation(trackingCode, approve) {
-      if (!enforceFifteenMinuteHubSession()) return;
-      const nextStatus = approve ? 'Cancelled' : 'Order processing';
-      const note = approve
-        ? 'Cancellation approved by Sekiflex Collections.'
-        : 'Cancellation declined; order remains in processing.';
-      if (!confirm(approve ? `Approve cancellation for ${trackingCode}?` : `Decline cancellation for ${trackingCode}?`)) return;
-
-      try {
-        await window.SekiflexStore.updateOrder(trackingCode, {
-          status: nextStatus,
-          custom_note: note
-        });
-        await loadDispatchOrders(false);
-      } catch (err) {
-        alert('Failed to update cancellation: ' + (err.message || err));
-      }
-    }
-
-    if (enforceFifteenMinuteHubSession()) {
-      setInterval(enforceFifteenMinuteHubSession, 1000);
-      loadDispatchOrders(false);
-    }
+    renderSelectedPhotosPreview();
+    loadCategoriesDropdown();
+    loadStoreProducts(false);
   </script>
 </body>
 </html>
