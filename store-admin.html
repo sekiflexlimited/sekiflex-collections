@@ -726,6 +726,8 @@
       const cleaned = String(rawText || '')
         .replace(/\.[a-z0-9]{2,5}$/i, '')
         .replace(/sekiflex/gi, '')
+        .replace(/collection\s*piece\s*#?\d*/gi, '')
+        .replace(/signature\s*item/gi, '')
         .replace(/\d+/g, '')
         .replace(/[^a-zA-Z\s&-]+/g, ' ')
         .replace(/\s+/g, ' ')
@@ -743,16 +745,22 @@
         const title = words.toLowerCase().startsWith('sekiflex') ? words : `Sekiflex ${words}`;
         return {
           name: title,
-          description: `${title} from Sekiflex Collections — curated for everyday wear, clean presentation, and easy styling.`,
+          description: `${title} from Sekiflex Collections — designed for comfortable everyday wear and clean styling.`,
           category,
           usedFallback: true
         };
       }
 
-      const title = 'Sekiflex Signature Item';
+      const styles = [
+        'Sekiflex Casual Outfit',
+        'Sekiflex Streetwear Piece',
+        'Sekiflex Everyday Wear',
+        'Sekiflex Boutique Edition'
+      ];
+      const title = styles[Math.abs(Number(index || 0)) % styles.length];
       return {
         name: title,
-        description: 'Sekiflex Collections item ready for your storefront. Set up /api/describe and GEMINI_API_KEY on Vercel so AI reads the exact item from your photo.',
+        description: `${title} from Sekiflex Collections. Deploy api/describe + GEMINI_API_KEY on Vercel so AI reads exact garment/item details from each photo.`,
         category: 'Fashion & Apparel',
         usedFallback: true
       };
