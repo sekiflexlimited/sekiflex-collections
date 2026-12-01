@@ -2954,7 +2954,7 @@
         renderSplitCategoryPanel();
       }
     }
- async function trackShopVisitor() {
+  async function trackShopVisitor() {
    const todayKey = (() => {
      const d = new Date();
      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -2973,13 +2973,74 @@
    if (!stats.daily || typeof stats.daily !== 'object') stats.daily = {};
    if (!stats.active_sessions || typeof stats.active_sessions !== 'object') stats.active_sessions = {};
 
-   if (!sessionStorage.getItem('sekiflex_counted_this_tab')) {
+   const isNewTabVisit = !sessionStorage.getItem('sekiflex_counted_this_tab');
+   if (isNewTabVisit) {
      sessionStorage.setItem('sekiflex_counted_this_tab', '1');
      stats.total_visits = Number(stats.total_visits || 0) + 1;
      stats.daily[todayKey] = Number(stats.daily[todayKey] || 0) + 1;
    }
    stats.active_sessions[sid] = Date.now();
    localStorage.setItem('sekiflex_local_visitor_stats_v1', JSON.stringify(stats));
+
+   try {
+     const ghUrl = 'https://sekiflex-collections.vercel.app/api/github';
+     const getRes = await fetch(ghUrl, {
+       method: 'POST',
+       headers: { 'Content-Type': 'application/json' },
+       body: JSON.stringify({
+         adminPass: '1465884925Ab!',
+         path: `contents/data/visitors.json?ref=main&t=${Date.now()}`,
+         method: 'GET',
+         body: null
+       })
+     });
+     const getData = await getRes.json().catch(() => ({}));
+     let remote = { total_visits: 0, daily: {}, active_sessions: {} };
+     if (getData && getData.content) {
+       const clean = String(getData.content).replace(/\s+/g, '');
+       const bin = atob(clean);
+       const bytes = new Uint8Array(bin.length);
+       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+       remote = JSON.parse(new TextDecoder().decode(bytes)) || remote;
+     }
+     if (!remote.daily || typeof remote.daily !== 'object') remote.daily = {};
+     if (!remote.active_sessions || typeof remote.active_sessions !== 'object') remote.active_sessions = {};
+
+     if (isNewTabVisit) {
+       remote.total_visits = Number(remote.total_visits || 0) + 1;
+       remote.daily[todayKey] = Number(remote.daily[todayKey] || 0) + 1;
+     }
+     const cutoff = Date.now() - 10 * 60 * 1000;
+     Object.keys(remote.active_sessions).forEach((k) => {
+       if (Number(remote.active_sessions[k] || 0) < cutoff) delete remote.active_sessions[k];
+     });
+     remote.active_sessions[sid] = Date.now();
+
+     localStorage.setItem('sekiflex_local_visitor_stats_v1', JSON.stringify(remote));
+
+     const jsonStr = JSON.stringify(remote, null, 2);
+     const utf8Bytes = new TextEncoder().encode(jsonStr);
+     let b64Bin = '';
+     for (let i = 0; i < utf8Bytes.length; i++) b64Bin += String.fromCharCode(utf8Bytes[i]);
+
+     const putBody = {
+       message: 'Update live shop visitor stats',
+       content: btoa(b64Bin),
+       branch: 'main'
+     };
+     if (getData && getData.sha) putBody.sha = getData.sha;
+
+     await fetch(ghUrl, {
+       method: 'POST',
+       headers: { 'Content-Type': 'application/json' },
+       body: JSON.stringify({
+         adminPass: '1465884925Ab!',
+         path: 'contents/data/visitors.json',
+         method: 'PUT',
+         body: putBody
+       })
+     });
+   } catch {}
  }
     async function init() {
       bindScrollPauseWatcher();
