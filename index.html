@@ -396,13 +396,14 @@
           </button>
         </form>
 
-        <form id="verifyOtpForm" autocomplete="off" onsubmit="handleVerifySignupOtp(event)" class="hidden space-y-3">
+        <form id="verifyOtpForm" autocomplete="off" onsubmit="handleVerifySignupOtp(event)" class="space-y-3">
           <div class="bg-amber-500/10 border border-amber-400/30 rounded-2xl p-3 text-center text-xs text-stone-200">
             We sent a 6-digit verification code to <strong id="otpTargetEmail" class="text-amber-300"></strong>
           </div>
-          <input required id="signupOtpCode" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]{6,8}"
+          <label for="signupOtpCode" class="sr-only">6-Digit Verification Code</label>
+          <input required id="signupOtpCode" name="signupOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{6,8}"
             placeholder="Enter 6-digit code"
-            class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-3 text-center font-mono text-lg tracking-[0.3em] font-bold text-white focus:outline-none focus:border-amber-400" />
+            class="w-full bg-stone-950 focus:bg-stone-900 border border-amber-400/50 rounded-2xl px-4 py-3 text-center font-mono text-lg tracking-[0.3em] font-bold text-white focus:outline-none focus:border-amber-400" />
           <button type="submit" id="verifyOtpBtn"
             class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-3 rounded-2xl text-sm transition shadow-xs">
             Verify &amp; Go to Checkout →
