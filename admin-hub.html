@@ -16,17 +16,46 @@
       font-family: 'Plus Jakarta Sans', sans-serif;
     }
     .font-editorial { font-family: 'Playfair Display', serif; }
+
+    @keyframes liveBlinkPulse {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.8);
+      }
+      50% {
+        opacity: 0.35;
+        transform: scale(1.25);
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+      }
+    }
+
+    .live-blink-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background-color: #10b981;
+      animation: liveBlinkPulse 1.25s infinite ease-in-out;
+    }
   </style>
 </head>
 <body class="text-stone-100 min-h-screen flex flex-col justify-between p-4">
 
   <main class="my-auto max-w-md w-full mx-auto space-y-4">
-    <div class="bg-[#15120d] border border-amber-400/40 rounded-3xl p-6 space-y-5 shadow-2xl">
-      <div class="text-center space-y-1">
-        <span class="inline-block text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/35">
+    <div class="bg-[#15120d] border border-amber-400/40 rounded-3xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="handleHubBack()"
+          class="text-xs font-bold text-stone-300 hover:text-amber-300 bg-stone-900/90 border border-stone-700/80 px-3 py-1 rounded-full transition">
+          ← Back
+        </button>
+        <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
           Private Admin Access
         </span>
-        <h1 class="font-editorial text-2xl font-bold text-white pt-1">SEKIFLEX HUB</h1>
+      </div>
+
+      <div class="text-center space-y-0.5">
+        <h1 class="font-editorial text-2xl font-bold text-white">SEKIFLEX HUB</h1>
         <p class="text-xs text-stone-400">One sign-in unlocks Store Dashboard &amp; Dispatch Admin.</p>
       </div>
 
@@ -48,13 +77,16 @@
         </button>
       </form>
 
-      <!-- UNLOCKED HUB: LIVE VISITORS + CLEAN WORKSPACE LINKS -->
-      <div id="hubUnlockedPanel" class="hidden space-y-4">
+      <!-- UNLOCKED HUB: BLINKING LIVE VISITOR DETECTOR + COMPACT WORKSPACE CARDS -->
+      <div id="hubUnlockedPanel" class="hidden space-y-3.5">
         <div class="flex items-center justify-between text-[11px] px-1">
-          <span class="font-extrabold text-emerald-300">● Signed In</span>
+          <span class="inline-flex items-center gap-1.5 font-extrabold text-emerald-300">
+            <span class="live-blink-dot"></span>
+            <span>Live Detector Active</span>
+          </span>
           <div class="flex items-center gap-3">
             <button type="button" onclick="refreshVisitorStats(true)" class="font-bold text-amber-300 hover:underline">
-              ↻ Refresh Stats
+              ↻ Refresh
             </button>
             <button type="button" onclick="lockSekiflexHub()" class="font-bold text-stone-400 hover:text-rose-300">
               Lock
@@ -62,46 +94,58 @@
           </div>
         </div>
 
-        <!-- LIVE SHOP VISITORS: TODAY, TOTAL, CURRENTLY -->
-        <div class="bg-[#0f0c08] border border-amber-400/30 rounded-2xl p-3.5 space-y-2">
+        <!-- LIVE VISITORS: TODAY, TOTAL, CURRENTLY -->
+        <div class="bg-[#0f0c08] border border-amber-400/30 rounded-2xl p-3 space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Shop Visitors Live</span>
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+              <span class="live-blink-dot"></span>
+              <span>Shop Visitors Live</span>
+            </span>
             <span id="visitorSyncNote" class="text-[10px] text-stone-400">Live</span>
           </div>
           <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="bg-[#18130c] border border-amber-400/20 rounded-xl p-2.5">
+            <div class="bg-[#18130c] border border-amber-400/20 rounded-xl py-2 px-1.5">
               <p class="text-[10px] font-bold text-stone-400">Today</p>
-              <p id="statVisitorsToday" class="text-lg font-extrabold text-amber-300 mt-0.5">0</p>
+              <p id="statVisitorsToday" class="text-base font-extrabold text-amber-300 mt-0.5">0</p>
             </div>
-            <div class="bg-[#18130c] border border-amber-400/20 rounded-xl p-2.5">
+            <div class="bg-[#18130c] border border-amber-400/20 rounded-xl py-2 px-1.5">
               <p class="text-[10px] font-bold text-stone-400">Total</p>
-              <p id="statVisitorsTotal" class="text-lg font-extrabold text-white mt-0.5">0</p>
+              <p id="statVisitorsTotal" class="text-base font-extrabold text-white mt-0.5">0</p>
             </div>
-            <div class="bg-[#18130c] border border-emerald-400/25 rounded-xl p-2.5">
-              <p class="text-[10px] font-bold text-emerald-300/90">Currently</p>
-              <p id="statVisitorsCurrently" class="text-lg font-extrabold text-emerald-400 mt-0.5">0</p>
+            <div class="bg-[#18130c] border border-emerald-400/30 rounded-xl py-2 px-1.5">
+              <p class="inline-flex items-center justify-center gap-1 text-[10px] font-bold text-emerald-300">
+                <span class="live-blink-dot"></span>
+                <span>Currently</span>
+              </p>
+              <p id="statVisitorsCurrently" class="text-base font-extrabold text-emerald-400 mt-0.5">0</p>
             </div>
           </div>
         </div>
 
-        <!-- CLEAN WORKSPACE CARDS -->
-        <div class="space-y-2.5">
+        <!-- COMPACT SIDE-BY-SIDE CARDS: CARGO DISPATCH & STORE -->
+        <div class="grid grid-cols-2 gap-2.5">
           <a href="store-admin.html"
-            class="block rounded-2xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 p-4 shadow-lg transition">
+            class="rounded-2xl bg-gradient-to-br from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 p-3 shadow-md transition flex flex-col justify-between min-h-[92px]">
             <div class="flex items-center justify-between">
-              <span class="text-sm font-extrabold">Dispatch Admin</span>
-              <span class="text-sm font-black">→</span>
+              <span class="text-lg leading-none" aria-hidden="true">📦</span>
+              <span class="text-[10px] font-black uppercase tracking-wide bg-stone-950/15 px-2 py-0.5 rounded-full">Cargo</span>
             </div>
-            <p class="text-[11px] font-semibold text-stone-900/85 mt-0.5">Search orders, update status &amp; send email alerts</p>
+            <div class="mt-2">
+              <p class="text-xs font-extrabold leading-tight">Dispatch Admin</p>
+              <p class="text-[10px] font-semibold text-stone-900/80 truncate">Orders &amp; transit →</p>
+            </div>
           </a>
 
           <a href="admin.html"
-            class="block rounded-2xl bg-[#1c1710] hover:bg-[#251e14] border border-amber-400/40 text-white p-4 transition">
+            class="rounded-2xl bg-[#1b160f] hover:bg-[#241d14] border border-amber-400/40 text-white p-3 transition flex flex-col justify-between min-h-[92px]">
             <div class="flex items-center justify-between">
-              <span class="text-sm font-extrabold text-amber-200">Store Dashboard</span>
-              <span class="text-sm font-bold text-amber-300">→</span>
+              <span class="text-lg leading-none" aria-hidden="true">🛍️</span>
+              <span class="text-[10px] font-extrabold uppercase tracking-wide text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 rounded-full">Store</span>
             </div>
-            <p class="text-[11px] text-stone-400 mt-0.5">Manage products, categories, banners &amp; pricing</p>
+            <div class="mt-2">
+              <p class="text-xs font-extrabold text-amber-200 leading-tight">Store Dashboard</p>
+              <p class="text-[10px] text-stone-400 truncate">Items &amp; promos →</p>
+            </div>
           </a>
         </div>
       </div>
@@ -110,14 +154,15 @@
         <a href="index.html" class="font-bold text-stone-300 hover:text-amber-300 transition">
           ← Storefront
         </a>
-        <a href="track.html" class="font-bold text-amber-400/90 hover:text-amber-300 transition">
-          Live Order Tracker →
+        <a href="track.html" class="inline-flex items-center gap-1 font-bold text-amber-400 hover:text-amber-300 transition">
+          <span class="live-blink-dot"></span>
+          <span>Order Tracker →</span>
         </a>
       </div>
     </div>
   </main>
 
-  <footer class="pt-6 pb-2 text-center text-xs text-stone-500">
+  <footer class="pt-4 pb-2 text-center text-xs text-stone-500">
     Powered by <span class="text-amber-400/80 font-semibold">SEKIFLEX LIMITED</span>
   </footer>
 
@@ -127,6 +172,20 @@
     const GH_PROXY_URL = 'https://sekiflex-collections.vercel.app/api/github';
     const VISITORS_FILE = 'data/visitors.json';
     const LOCAL_VISITOR_KEY = 'sekiflex_local_visitor_stats_v1';
+    let visitorPollTimer = null;
+
+    function handleHubBack() {
+      const panel = document.getElementById('hubUnlockedPanel');
+      if (panel && !panel.classList.contains('hidden')) {
+        window.location.href = 'index.html';
+        return;
+      }
+      if (document.referrer && document.referrer.includes(window.location.hostname) && window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.location.href = 'index.html';
+      }
+    }
 
     function decodeUtf8Base64(b64) {
       const clean = String(b64 || '').replace(/\s+/g, '');
@@ -177,7 +236,7 @@
 
     async function refreshVisitorStats(showNote = false) {
       const noteEl = document.getElementById('visitorSyncNote');
-      if (showNote && noteEl) noteEl.textContent = 'Updating...';
+      if (showNote && noteEl) noteEl.textContent = 'Syncing...';
 
       let localData = {};
       try {
@@ -202,9 +261,9 @@
           localStorage.setItem(LOCAL_VISITOR_KEY, JSON.stringify(parsed));
           renderVisitorCards(computeVisitorCounts(parsed));
         }
-        if (noteEl) noteEl.textContent = 'Synced';
+        if (noteEl) noteEl.textContent = 'Live';
       } catch {
-        if (noteEl) noteEl.textContent = 'Local cache';
+        if (noteEl) noteEl.textContent = 'Live';
       }
     }
 
@@ -217,7 +276,15 @@
     function syncUnlockedState(showPanel) {
       document.getElementById('hubLoginForm')?.classList.toggle('hidden', showPanel);
       document.getElementById('hubUnlockedPanel')?.classList.toggle('hidden', !showPanel);
-      if (showPanel) refreshVisitorStats(false);
+      if (showPanel) {
+        refreshVisitorStats(false);
+        if (!visitorPollTimer) {
+          visitorPollTimer = setInterval(() => refreshVisitorStats(false), 15000);
+        }
+      } else if (visitorPollTimer) {
+        clearInterval(visitorPollTimer);
+        visitorPollTimer = null;
+      }
     }
 
     function unlockSekiflexHub(e) {
