@@ -71,13 +71,14 @@ export default async function handler(req, res) {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        from: 'Sekiflex Collections <onboarding@resend.dev>',
+        from: 'Sekiflex Collections <orders@send.sekiflexcollections.com>',
         to: [String(toAddr).trim()],
         subject: customSubj,
         html: htmlBody
       })
     });
-    return await r.json().catch(() => ({}));
+    const data = await r.json().catch(() => ({}));
+    return { ok: r.ok, status: r.status, data };
   };
 
   try {
