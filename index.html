@@ -63,7 +63,6 @@
       animation: trackZoomPulse 2.1s infinite ease-in-out;
     }
 
-    /* Category View Top 4 Promo Boxes */
     .skf-cat-promo4-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -126,7 +125,6 @@
       background: #18140e;
     }
 
-    /* Shop by Category Pill */
     .skf-cat-banner-pill {
       display: inline-flex;
       align-items: center;
@@ -151,7 +149,6 @@
       scroll-snap-align: start;
     }
 
-    /* Catalog Cards — 2-Column Layout in Previous Gold */
     .products-grid-home {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -242,7 +239,6 @@
       background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
     }
 
-    /* Tight 4-Column Circle Medallions */
     .skf-cat-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -349,7 +345,7 @@
 </head>
 <body class="sekiflex-luxury-bg text-stone-100 antialiased pb-24">
 
-  <!-- REGISTER / SIGN IN MODAL (FOR CHECKOUT OR ACCOUNT) -->
+  <!-- REGISTER / SIGN IN MODAL -->
   <div id="customerAuthGate" class="fixed inset-0 z-[80] hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-[#12141a] border border-amber-400/35 rounded-3xl max-w-md w-full overflow-hidden shadow-2xl my-auto">
       <div class="bg-gradient-to-r from-stone-950 via-[#181510] to-amber-950/80 text-white px-6 py-4 text-center space-y-1 relative border-b border-amber-400/20">
@@ -539,13 +535,13 @@
 
     <div class="max-w-5xl mx-auto px-3 pt-2 space-y-2.5">
 
-      <!-- HERO SECTION VIDEO BANNER (ADMIN CONTROLLED) -->
+      <!-- HERO SECTION VIDEO BANNER -->
       <section id="heroVideoSection" class="hidden rounded-2xl overflow-hidden bg-[#16130f] border border-amber-400/35 shadow-lg">
         <video id="heroVideoPlayer" controls autoplay muted loop playsinline
           class="w-full max-h-56 sm:max-h-72 object-cover object-top bg-black"></video>
       </section>
 
-      <!-- JUMIA-STYLE PEEK HERO PROMO SLIDER + PAGINATION DOTS + RIDER & CARGO -->
+      <!-- HERO PROMO SLIDER -->
       <section id="heroCarouselSection" class="space-y-1.5">
         <div id="bannerCarousel" class="flex gap-2.5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pr-4">
 
@@ -718,7 +714,7 @@
     </div>
   </div>
 
-  <!-- CATEGORY VIEW (4 ADMIN-CONTROLLED PROMO BOXES + TIGHT SHOP BY CATEGORY CIRCLES) -->
+  <!-- CATEGORY VIEW -->
   <div id="splitCategoryStoreView" class="hidden">
     <header class="sticky top-0 z-40 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/35 px-3 py-2 shadow-lg">
       <div class="max-w-5xl mx-auto flex items-center gap-2">
@@ -824,6 +820,18 @@
         </button>
       </div>
 
+      <!-- ORDER HISTORY CARD RIGHT ON ACCOUNT -->
+      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-editorial text-base font-bold text-amber-300">📜 My Order History</h3>
+            <p class="text-[11px] text-stone-400">Orders placed on this device — tap any code to track</p>
+          </div>
+          <a href="track.html" class="text-[11px] font-extrabold text-amber-300 hover:underline shrink-0">Track Page →</a>
+        </div>
+        <div id="accountOrderHistoryBox" class="space-y-2 text-xs"></div>
+      </div>
+
       <div class="grid grid-cols-2 gap-2.5">
         <a href="https://wa.me/2349069037617?text=Hello%20Sekiflex%20Collections%2C%20I%20need%20help%20with%20an%20order." target="_blank" rel="noopener"
           class="bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-xs py-3 px-3 rounded-2xl flex items-center justify-center gap-2 shadow transition">
@@ -919,7 +927,6 @@
         </div>
       </div>
 
-      <!-- SOCIAL LINKS BOX ON ACCOUNT SCREEN -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-4 text-center space-y-2.5">
         <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Follow Sekiflex Collections</p>
         <div class="grid grid-cols-2 gap-2.5 text-xs font-extrabold">
@@ -939,7 +946,6 @@
         </p>
       </div>
 
-      <!-- SEPARATE MARKETPLACE HUB BOX RIGHT BELOW TIKTOK / FACEBOOK BOX -->
       <div class="luxury-glass-card border border-amber-400/35 rounded-2xl p-4 text-center space-y-2.5">
         <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Marketplace Hub</p>
         <p class="text-xs text-stone-300">Explore seller tools and register as a vendor on Sekiflex Collections.</p>
@@ -950,6 +956,7 @@
       </div>
     </div>
   </div>
+
   <!-- FULL-SCREEN SCROLLABLE CART & CHECKOUT VIEW -->
   <div id="cartFullPageView" class="hidden min-h-screen pb-24">
     <header class="sticky top-0 z-40 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/25 px-3 py-2.5 shadow-lg">
@@ -1136,7 +1143,7 @@
     </div>
   </div>
 
-  <!-- FULL-SCREEN PRODUCT DETAIL VIEW WITH BUILT-IN FOLLOW BUTTON -->
+  <!-- FULL-SCREEN PRODUCT DETAIL VIEW -->
   <div id="productDetailModal" onclick="if(event.target === this) closeProductDetailModal();" class="fixed inset-0 z-[75] hidden bg-[#0d0c0a] overflow-y-auto">
     <div class="min-h-screen w-full bg-[#14110c] text-stone-100 flex flex-col justify-between pb-24">
       <div>
@@ -1160,7 +1167,6 @@
 
           <p id="detailModalDesc" class="text-xs text-stone-300 leading-relaxed whitespace-pre-line border-t border-stone-800 pt-2.5"></p>
 
-          <!-- BUILT-IN FOLLOW / UNFOLLOW BUTTON -->
           <button type="button" id="skfDirectFollowBtn" onclick="toggleModalFollow()"
             class="w-full py-2.5 px-3 rounded-xl bg-[#241b0e] border border-amber-500/50 text-amber-300 hover:bg-[#332614] text-xs font-extrabold transition">
             + Follow Sekiflex Collections
@@ -1294,7 +1300,7 @@
     </div>
   </div>
 
-  <!-- ABOUT / DELIVERY / SUPPORT / ORDERS / INBOX / REVIEWS / PRIVACY / REFUND / TERMS MODAL -->
+  <!-- INFO MODAL -->
   <div id="infoModal" onclick="if(event.target === this) this.classList.add('hidden');" class="fixed inset-0 z-[75] hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-[#12141a] text-white border border-amber-400/25 rounded-3xl max-w-md w-full p-5 space-y-3.5 shadow-2xl my-auto max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-stone-800 pb-2.5">
@@ -1353,13 +1359,13 @@
     </div>
   </div>
 
-  <!-- BOLD HIGH-CONTRAST FLOATING AI CIRCLE (SHIFTED UP TO bottom-24 right-3) -->
+  <!-- FLOATING AI CIRCLE -->
   <button type="button" id="skfAiFloatingBtn" onclick="toggleSkfAiDrawer()" aria-label="Open AI Assistant" title="AI Assistant"
     class="fixed bottom-24 right-3 z-40 w-12 h-12 rounded-full bg-gradient-to-tr from-rose-600 via-pink-500 to-amber-300 text-white font-black text-base shadow-[0_0_24px_rgba(244,63,94,0.85)] ring-2 ring-white flex items-center justify-center transition">
     AI
   </button>
 
-  <!-- HIGH-CONTRAST AI ASSISTANT DRAWER -->
+  <!-- AI ASSISTANT DRAWER -->
   <div id="skfAiDrawer" class="hidden fixed inset-x-3 bottom-36 z-[85] max-w-md mx-auto bg-[#0f172a] border-2 border-rose-400 rounded-2xl p-4 shadow-[0_18px_45px_rgba(0,0,0,0.9)] space-y-3">
     <div class="flex items-center justify-between border-b border-slate-700 pb-2">
       <span class="text-xs font-extrabold text-rose-300">✦ Sekiflex AI Assistant</span>
@@ -1379,8 +1385,7 @@
 
   <script>
     const STORE_WHATSAPP_NUMBER = '2349069037617';
-    const TIKTOK_URL = 'https://www.tiktok.com/@sekiflex_collections?_r=1&_t=ZS-9BbSAFjxrZW';
-    const FACEBOOK_URL = 'https://www.facebook.com/share/1G3ErASdHa/';
+    const CUSTOMER_ORDERS_KEY = 'sekiflex_customer_orders_v1';
     const ROTATION_MINUTES = 1;
     const AKWA_IBOM_SHIPPING_FEE = 2000;
 
@@ -1406,6 +1411,7 @@
     let cart = JSON.parse(localStorage.getItem('sekiflex_cart') || '[]');
     let likedIds = JSON.parse(localStorage.getItem('sekiflex_liked_items_v1') || '[]');
     let storeReviews = JSON.parse(localStorage.getItem('sekiflex_reviews_v1') || '[]');
+    let customerOrdersHistory = JSON.parse(localStorage.getItem(CUSTOMER_ORDERS_KEY) || '[]');
     let wallPromoCards = JSON.parse(localStorage.getItem('sekiflex_wall_promo_cards_v1') || 'null') || [...DEFAULT_WALL_PROMO_CARDS];
     let followedVendorIds = new Set(JSON.parse(localStorage.getItem('skf_followed_vendors_v1') || '[]'));
     let activeProductDetailId = null;
@@ -1423,7 +1429,6 @@
     let toastTimer = null;
     let currentCustomer = JSON.parse(localStorage.getItem('sekiflex_local_customer_v1') || 'null');
     let returnToCheckoutAfterAuth = false;
-    let pendingSignupData = { name: '', email: '', phone: '' };
     let pendingResetEmail = '';
     let bannerAutoTimer = null;
     let bannerPauseUntil = 0;
@@ -1475,6 +1480,28 @@
         html: `<span class="skf-policy-badge">Effective Date: 24 November 2026</span><p>All orders are subject to availability and payment verification under the laws of the Federal Republic of Nigeria.</p><div class="skf-policy-tagline">Sekiflex Collections – Shop with Confidence.</div>`
       }
     };
+
+    function renderAccountOrderHistory() {
+      const box = document.getElementById('accountOrderHistoryBox');
+      if (!box) return;
+      if (!Array.isArray(customerOrdersHistory) || !customerOrdersHistory.length) {
+        box.innerHTML = '<p class="text-stone-400 text-xs">No orders recorded yet on this device. Once you check out, your tracking codes and order history appear here.</p>';
+        return;
+      }
+      box.innerHTML = customerOrdersHistory.slice(0, 10).map(ord => `
+        <div class="flex items-center justify-between gap-2 bg-stone-950/80 border border-amber-400/20 rounded-xl p-2.5">
+          <div class="min-w-0">
+            <p class="font-mono font-bold text-xs text-amber-300">${ord.tracking_number}</p>
+            <p class="text-[11px] text-stone-200 truncate">${ord.package_description}</p>
+            <p class="text-[10px] text-stone-400">₦${Number(ord.total_amount || 0).toLocaleString()} • ${ord.status}</p>
+          </div>
+          <a href="track.html?tracking=${encodeURIComponent(ord.tracking_number)}"
+            class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-stone-950 font-extrabold text-[10px] shrink-0">
+            Track
+          </a>
+        </div>
+      `).join('');
+    }
 
     window.toggleSkfAiDrawer = function () {
       document.getElementById('skfAiDrawer')?.classList.toggle('hidden');
@@ -2077,6 +2104,7 @@
           document.getElementById('featuredStripSection').classList.remove('hidden');
           startFeaturedAutoScroll();
         }
+        startBannerAutoShift();
       }
       applyCatalogFilters();
     }
@@ -2378,6 +2406,7 @@
         openCartReview();
       } else if (tab === 'account') {
         updatePushBadge();
+        renderAccountOrderHistory();
         showOnlyMainView('accountFullPageView');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -2899,6 +2928,7 @@
       bindScrollPauseWatcher();
       bindCategoryDelegationOnce();
       updatePushBadge();
+      renderAccountOrderHistory();
       lastRotationSlot = Math.floor(Date.now() / (ROTATION_MINUTES * 60 * 1000));
       selectStarRating(5);
       renderReviews();
@@ -3268,11 +3298,41 @@
       const productLinksEntries = cart.map(i => ({ id: i.id, name: i.name, url: getProductShareUrl(i.id) }));
       const productLinksText = productLinksEntries.map(x => `${x.name}: ${x.url}`).join('\n');
       const custName = document.getElementById('custName').value.trim() || currentCustomer?.name || 'Customer';
+      const custEmail = document.getElementById('custEmail').value.trim() || currentCustomer?.email || '';
+      const custPhone = document.getElementById('custPhone').value.trim() || currentCustomer?.phone || '';
       const orderStatus = 'Order processing';
       const payStatus = isPod ? 'Pay on delivery (pending)' : 'Awaiting payment';
 
+      const orderRecord = {
+        id: 'ord_' + Date.now(),
+        tracking_number: tracking,
+        customer_name: custName,
+        customer_phone: custPhone,
+        customer_email: custEmail,
+        package_description: summary,
+        destination,
+        order_amount: sub,
+        delivery_amount: currentShippingFee,
+        total_amount: total,
+        status: orderStatus,
+        payment_status: payStatus,
+        payment_method: isPod ? 'Payment on Delivery' : paidBank,
+        sender_ref: senderRef,
+        courier_name: fulfillmentMode === 'pickup' ? 'Uyo HQ Pickup' : 'Sekiflex Dispatch',
+        estimate_delivery: currentEstDays || '1-3 business days',
+        created_at: new Date().toISOString()
+      };
+
+      customerOrdersHistory.unshift(orderRecord);
+      localStorage.setItem(CUSTOMER_ORDERS_KEY, JSON.stringify(customerOrdersHistory));
+      renderAccountOrderHistory();
+
+      if (window.SekiflexStore && typeof window.SekiflexStore.createOrder === 'function') {
+        try { await window.SekiflexStore.createOrder(orderRecord); } catch (err) { console.warn('Store order sync note:', err); }
+      }
+
       const waOrderText = encodeURIComponent(
-        `Hello Sekiflex Collections! I have placed an order.\nTracking Code: ${tracking}\nStatus: ${orderStatus} (${payStatus})\nName: ${custName}\nItems: ${summary}\nProduct Links:\n${productLinksText}\nMethod: ${fulfillmentMode === 'pickup' ? 'Walk-In Store Pickup (Urua Ekpa, Uyo)' : destination}\nTotal Amount (incl. shipping): ₦${total.toLocaleString()}\nPayment Option: ${isPod ? 'Payment on Delivery (Akwa Ibom)' : paidBank}\n` + (isPod ? '' : `Sender/Ref: ${senderRef}`)
+        `Hello Sekiflex Collections! I have placed an order.\nTracking Code: ${tracking}\nStatus: ${orderStatus} (${payStatus})\nName: ${custName}\nPhone: ${custPhone}\nItems: ${summary}\nProduct Links:\n${productLinksText}\nMethod: ${fulfillmentMode === 'pickup' ? 'Walk-In Store Pickup (Urua Ekpa, Uyo)' : destination}\nTotal Amount (incl. shipping): ₦${total.toLocaleString()}\nPayment Option: ${isPod ? 'Payment on Delivery (Akwa Ibom)' : paidBank}\n` + (isPod ? '' : `Sender/Ref: ${senderRef}`)
       );
       document.getElementById('orderWhatsappConfirmBtn').href = `https://wa.me/${STORE_WHATSAPP_NUMBER}?text=${waOrderText}`;
 
