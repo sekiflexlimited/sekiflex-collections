@@ -38,13 +38,13 @@
         </a>
         <div>
           <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-amber-400">SEKIFLEX STORE ADMIN</p>
-          <h1 class="font-editorial text-base sm:text-lg font-bold text-white leading-tight">Product Catalog &amp; Multi-Photo Upload</h1>
+          <h1 class="font-editorial text-base sm:text-lg font-bold text-white leading-tight">Store Dashboard, Banners &amp; Shipping</h1>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
         <a href="admin.html" class="bg-[#19150e] hover:bg-[#231d14] border border-amber-400/35 text-amber-200 text-xs font-bold px-3 py-1.5 rounded-full transition">
-          Orders
+          Cargo / Orders
         </a>
         <a href="index.html" class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3 py-1.5 rounded-full transition">
           Shop ↗
@@ -54,6 +54,110 @@
   </header>
 
   <main class="max-w-5xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- FREE SHIPPING TOGGLE + BANNERS & VIDEO BANNER MANAGER -->
+    <section class="bg-[#12100c] border border-amber-400/35 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between gap-3 flex-wrap border-b border-stone-800 pb-3">
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">STORE PROMOS, VIDEO &amp; FREE SHIPPING</p>
+          <h2 class="font-editorial text-lg font-bold text-white">Banners, Hero Video &amp; Free Shipping</h2>
+        </div>
+
+        <button type="button" id="freeShippingToggleBtn" onclick="toggleStoreFreeShipping()"
+          class="px-4 py-2 rounded-xl text-xs font-extrabold transition shadow border">
+          Free Shipping: OFF
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- MAIN PROMO BANNER -->
+        <div class="bg-[#18140e] border border-amber-400/25 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-extrabold text-amber-300 uppercase tracking-wider">Main Promo Banner</h3>
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-stone-200 cursor-pointer">
+              <input id="mainBannerActive" type="checkbox" class="accent-amber-500 w-4 h-4" />
+              <span>Active</span>
+            </label>
+          </div>
+          <input id="mainBannerText" type="text" placeholder="Promo headline text..."
+            class="w-full bg-[#12100c] border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+          <input id="mainBannerImg" type="text" placeholder="Banner image URL or upload file below"
+            class="w-full bg-[#12100c] border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+          <input type="file" accept="image/*" onchange="uploadBannerImageFile(event, 'mainBannerImg')"
+            class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-extrabold file:bg-stone-800 file:text-amber-300" />
+        </div>
+
+        <!-- SECOND STORE ANNOUNCEMENT BANNER -->
+        <div class="bg-[#18140e] border border-amber-400/25 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-extrabold text-amber-300 uppercase tracking-wider">Second Announcement Banner</h3>
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-stone-200 cursor-pointer">
+              <input id="secondBannerActive" type="checkbox" class="accent-amber-500 w-4 h-4" />
+              <span>Active</span>
+            </label>
+          </div>
+          <input id="secondBannerText" type="text" placeholder="Store announcement text..."
+            class="w-full bg-[#12100c] border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+          <input id="secondBannerImg" type="text" placeholder="Announcement image URL or upload file below"
+            class="w-full bg-[#12100c] border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+          <input type="file" accept="image/*" onchange="uploadBannerImageFile(event, 'secondBannerImg')"
+            class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-extrabold file:bg-stone-800 file:text-amber-300" />
+        </div>
+      </div>
+
+      <!-- HERO VIDEO BANNER -->
+      <div class="bg-[#18140e] border border-amber-400/25 rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-xs font-extrabold text-amber-300 uppercase tracking-wider">Hero Video Banner</h3>
+          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-stone-200 cursor-pointer">
+            <input id="heroVideoActive" type="checkbox" class="accent-amber-500 w-4 h-4" />
+            <span>Show Hero Video</span>
+          </label>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="heroVideoUrl" type="text" placeholder="Video URL (.mp4 / stream link)"
+            class="sm:col-span-2 bg-[#12100c] border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+          <input type="file" accept="video/*" onchange="uploadHeroVideoFile(event)"
+            class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-extrabold file:bg-stone-800 file:text-amber-300" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <p id="bannerConfigStatus" class="text-xs font-bold text-amber-300"></p>
+        <button type="button" id="saveBannersBtn" onclick="saveBannersAndHeroConfig()"
+          class="bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 text-xs font-extrabold px-5 py-2.5 rounded-xl transition shadow">
+          Save Banners &amp; Video Settings
+        </button>
+      </div>
+    </section>
+
+    <!-- COUNTRY & STATE SHIPPING FEES MANAGER -->
+    <section class="bg-[#12100c] border border-amber-400/35 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-800 pb-3">
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">DELIVERY ZONES &amp; AMOUNTS</p>
+          <h2 class="font-editorial text-lg font-bold text-white">Country &amp; State Shipping Rates</h2>
+        </div>
+        <span id="shippingConfigStatus" class="text-xs font-bold text-amber-300"></span>
+      </div>
+
+      <form onsubmit="handleSaveShippingZone(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 bg-[#18140e] border border-amber-400/25 rounded-2xl p-3.5">
+        <input id="shipCountryInput" type="text" required value="Nigeria" placeholder="Country (e.g. Nigeria)"
+          class="bg-[#12100c] border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+        <input id="shipStateInput" type="text" placeholder="State (e.g. Akwa Ibom)"
+          class="bg-[#12100c] border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+        <input id="shipFeeInput" type="number" min="0" step="1" required placeholder="Fee (₦, e.g. 2000)"
+          class="bg-[#12100c] border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+        <input id="shipDaysInput" type="text" value="1-3 business days" placeholder="Est. days"
+          class="bg-[#12100c] border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+        <button type="submit"
+          class="bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-xs px-4 py-2 rounded-xl transition">
+          Save Rate
+        </button>
+      </form>
+
+      <div id="shippingZonesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+    </section>
 
     <!-- ADD / EDIT PRODUCT FORM (AUTO-DETECTS & CREATES CATEGORY WITH ZERO DUPLICATES) -->
     <section class="bg-[#12100c] border border-amber-400/35 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
@@ -170,6 +274,8 @@
     const CONFIG_FILE = 'data/store-config.json';
     const PRODUCTS_CACHE_KEY = 'sekiflex_products_cache';
     const CATS_CACHE_KEY = 'sekiflex_cats_cache';
+    const ZONES_CACHE_KEY = 'sekiflex_zones_cache';
+    const FREE_SHIP_KEY = 'sekiflex_free_shipping_v1';
 
     const CATEGORY_RULES = [
       { name: 'Dresses', keywords: ['dress', 'gown', 'bodycon', 'maxi', 'midi', 'mini dress', 'jumpsuit', 'romper'] },
@@ -185,6 +291,9 @@
 
     let storeProducts = [];
     let storeCategories = [];
+    let storeShippingZones = [];
+    let storeSettingsList = [];
+    let freeShippingEnabled = localStorage.getItem(FREE_SHIP_KEY) === '1';
     let currentProductImages = [];
 
     function encodeUtf8Base64(str) {
@@ -282,6 +391,25 @@
         };
         reader.readAsDataURL(file);
       });
+    }
+
+    async function uploadBannerImageFile(event, targetInputId) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const dataUrl = await compressImageFileToDataUrl(file, 900, 0.82);
+      const input = document.getElementById(targetInputId);
+      if (input && dataUrl) input.value = dataUrl;
+    }
+
+    function uploadHeroVideoFile(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const input = document.getElementById('heroVideoUrl');
+        if (input && ev.target?.result) input.value = String(ev.target.result);
+      };
+      reader.readAsDataURL(file);
     }
 
     async function handleMultiPhotoSelection(event) {
@@ -386,6 +514,219 @@
       return res.json().catch(() => ({}));
     }
 
+    function updateFreeShippingButtonUi() {
+      const btn = document.getElementById('freeShippingToggleBtn');
+      if (!btn) return;
+      if (freeShippingEnabled) {
+        btn.textContent = 'Free Shipping: ON';
+        btn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold transition shadow bg-emerald-500 text-stone-950 border-emerald-300';
+      } else {
+        btn.textContent = 'Free Shipping: OFF';
+        btn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold transition shadow bg-stone-900 text-amber-300 border-amber-400/35';
+      }
+    }
+
+    async function saveConfigSnapshot(commitMessage) {
+      localStorage.setItem(FREE_SHIP_KEY, freeShippingEnabled ? '1' : '0');
+      localStorage.setItem(ZONES_CACHE_KEY, JSON.stringify(storeShippingZones));
+      localStorage.setItem(CATS_CACHE_KEY, JSON.stringify(storeCategories));
+      updateFreeShippingButtonUi();
+      renderShippingZonesList();
+
+      const { data: cfgData, sha: cfgSha } = await readGithubFile(CONFIG_FILE, {});
+      const cfgObj = (cfgData && typeof cfgData === 'object' && !Array.isArray(cfgData)) ? cfgData : {};
+      const nextPayload = {
+        ...cfgObj,
+        categories: storeCategories,
+        shipping_zones: storeShippingZones,
+        store_settings: storeSettingsList
+      };
+      await writeGithubFile(CONFIG_FILE, nextPayload, cfgSha, commitMessage);
+    }
+
+    function populateBannerInputsFromSettings() {
+      const mainRow = storeSettingsList.find(s => s.id === 'main') || {};
+      const secondRow = storeSettingsList.find(s => s.id === 'second') || {};
+      const videoRow = storeSettingsList.find(s => s.id === 'hero_video') || mainRow || {};
+      const freeRow = storeSettingsList.find(s => s.id === 'free_shipping') || {};
+
+      document.getElementById('mainBannerActive').checked = Boolean(mainRow.banner_active);
+      document.getElementById('mainBannerText').value = mainRow.banner_text || '';
+      document.getElementById('mainBannerImg').value = mainRow.banner_image_url || '';
+
+      document.getElementById('secondBannerActive').checked = Boolean(secondRow.banner_active);
+      document.getElementById('secondBannerText').value = secondRow.banner_text || '';
+      document.getElementById('secondBannerImg').value = secondRow.banner_image_url || '';
+
+      document.getElementById('heroVideoActive').checked = Boolean(videoRow.hero_video_active);
+      document.getElementById('heroVideoUrl').value = videoRow.hero_video_url || '';
+
+      freeShippingEnabled = Boolean(
+        freeRow.banner_active === true &&
+        String(freeRow.banner_text || '').toUpperCase().includes('FREE_SHIPPING_ON')
+      ) || localStorage.getItem(FREE_SHIP_KEY) === '1';
+      updateFreeShippingButtonUi();
+    }
+
+    function upsertSettingRow(rowObj) {
+      const idx = storeSettingsList.findIndex(s => s.id === rowObj.id);
+      if (idx >= 0) storeSettingsList[idx] = { ...storeSettingsList[idx], ...rowObj };
+      else storeSettingsList.push(rowObj);
+    }
+
+    async function toggleStoreFreeShipping() {
+      freeShippingEnabled = !freeShippingEnabled;
+      upsertSettingRow({
+        id: 'free_shipping',
+        banner_active: freeShippingEnabled,
+        banner_text: freeShippingEnabled ? 'FREE_SHIPPING_ON' : 'FREE_SHIPPING_OFF'
+      });
+      const statusEl = document.getElementById('bannerConfigStatus');
+      if (statusEl) statusEl.textContent = `Saving Free Shipping ${freeShippingEnabled ? 'ON' : 'OFF'}...`;
+      try {
+        await saveConfigSnapshot(`Toggle free shipping ${freeShippingEnabled ? 'ON' : 'OFF'}`);
+        if (statusEl) statusEl.textContent = `Free Shipping is now ${freeShippingEnabled ? 'ON' : 'OFF'}.`;
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Saved locally; sync note: ' + (err.message || err);
+      }
+    }
+
+    async function saveBannersAndHeroConfig() {
+      const btn = document.getElementById('saveBannersBtn');
+      const statusEl = document.getElementById('bannerConfigStatus');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+      }
+      if (statusEl) statusEl.textContent = 'Saving promo banners and hero video...';
+
+      upsertSettingRow({
+        id: 'main',
+        banner_active: Boolean(document.getElementById('mainBannerActive')?.checked),
+        banner_text: (document.getElementById('mainBannerText')?.value || '').trim(),
+        banner_image_url: (document.getElementById('mainBannerImg')?.value || '').trim(),
+        banner_color: 'gold'
+      });
+
+      upsertSettingRow({
+        id: 'second',
+        banner_active: Boolean(document.getElementById('secondBannerActive')?.checked),
+        banner_text: (document.getElementById('secondBannerText')?.value || '').trim(),
+        banner_image_url: (document.getElementById('secondBannerImg')?.value || '').trim(),
+        banner_color: 'gold'
+      });
+
+      upsertSettingRow({
+        id: 'hero_video',
+        hero_video_active: Boolean(document.getElementById('heroVideoActive')?.checked),
+        hero_video_url: (document.getElementById('heroVideoUrl')?.value || '').trim()
+      });
+
+      upsertSettingRow({
+        id: 'free_shipping',
+        banner_active: freeShippingEnabled,
+        banner_text: freeShippingEnabled ? 'FREE_SHIPPING_ON' : 'FREE_SHIPPING_OFF'
+      });
+
+      try {
+        await saveConfigSnapshot('Update store banners, hero video & free shipping');
+        if (statusEl) statusEl.textContent = 'Banners & hero video settings saved!';
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Saved locally; sync note: ' + (err.message || err);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Save Banners & Video Settings';
+        }
+      }
+    }
+
+    function renderShippingZonesList() {
+      const box = document.getElementById('shippingZonesList');
+      if (!box) return;
+      if (!Array.isArray(storeShippingZones) || !storeShippingZones.length) {
+        box.innerHTML = `<p class="col-span-full text-xs text-stone-400">No custom shipping rates added yet. Use the form above to add any country or state rate.</p>`;
+        return;
+      }
+
+      box.innerHTML = storeShippingZones.map((z, idx) => {
+        const cName = z.country_name || 'Nigeria';
+        const sName = z.state_name || 'All States';
+        const fee = Number(z.delivery_fee_ngn || 0);
+        const days = z.estimated_days || '1-4 business days';
+        return `
+          <div class="bg-[#18140e] border border-amber-400/25 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0 text-xs">
+              <p class="font-extrabold text-white truncate">${escapeHtml(sName)}, ${escapeHtml(cName)}</p>
+              <p class="text-[11px] font-bold text-amber-400">₦${fee.toLocaleString()} • <span class="text-stone-400 font-normal">${escapeHtml(days)}</span></p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="prefillShippingZone(${idx})"
+                class="px-2.5 py-1 rounded-lg bg-stone-900 border border-amber-400/35 text-amber-300 text-[10px] font-extrabold">
+                Edit
+              </button>
+              <button type="button" onclick="deleteShippingZone(${idx})"
+                class="px-2 py-1 rounded-lg bg-rose-950/80 border border-rose-500/40 text-rose-200 text-[10px] font-extrabold">
+                ✕
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function prefillShippingZone(idx) {
+      const z = storeShippingZones[idx];
+      if (!z) return;
+      document.getElementById('shipCountryInput').value = z.country_name || 'Nigeria';
+      document.getElementById('shipStateInput').value = z.state_name || '';
+      document.getElementById('shipFeeInput').value = z.delivery_fee_ngn ?? 0;
+      document.getElementById('shipDaysInput').value = z.estimated_days || '1-4 business days';
+    }
+
+    async function handleSaveShippingZone(e) {
+      e.preventDefault();
+      const country = (document.getElementById('shipCountryInput')?.value || '').trim();
+      const state = (document.getElementById('shipStateInput')?.value || '').trim();
+      const fee = Number(document.getElementById('shipFeeInput')?.value || 0);
+      const days = (document.getElementById('shipDaysInput')?.value || '').trim() || '1-4 business days';
+      const statusEl = document.getElementById('shippingConfigStatus');
+
+      if (!country) return;
+      const newZone = {
+        country_name: country,
+        state_name: state || '',
+        delivery_fee_ngn: fee,
+        estimated_days: days
+      };
+
+      const matchIdx = storeShippingZones.findIndex(z =>
+        String(z.country_name || '').toLowerCase() === country.toLowerCase() &&
+        String(z.state_name || '').toLowerCase() === state.toLowerCase()
+      );
+      if (matchIdx >= 0) storeShippingZones[matchIdx] = { ...storeShippingZones[matchIdx], ...newZone };
+      else storeShippingZones.unshift(newZone);
+
+      if (statusEl) statusEl.textContent = 'Saving rate...';
+      try {
+        await saveConfigSnapshot(`Save shipping rate for ${state || country}: ₦${fee}`);
+        if (statusEl) statusEl.textContent = `Saved ${state || country} rate (₦${fee.toLocaleString()}).`;
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Saved locally; sync note: ' + (err.message || err);
+      }
+    }
+
+    async function deleteShippingZone(idx) {
+      const z = storeShippingZones[idx];
+      if (!z) return;
+      storeShippingZones.splice(idx, 1);
+      const statusEl = document.getElementById('shippingConfigStatus');
+      try {
+        await saveConfigSnapshot(`Remove shipping rate ${z.state_name || z.country_name}`);
+        if (statusEl) statusEl.textContent = 'Shipping rate removed.';
+      } catch {}
+    }
+
     async function ensureUniqueCategoryCreated(detectedName) {
       const cleanName = String(detectedName || 'Featured Collection').trim();
       const targetKey = normalizeCategoryKey(cleanName);
@@ -398,7 +739,6 @@
         } catch {}
       }
 
-      // Deduplicate existing list first
       const seenKeys = new Set();
       const deduped = [];
       for (const c of cats) {
@@ -440,7 +780,12 @@
         }
         await writeGithubFile(
           CONFIG_FILE,
-          { ...cfgObj, categories: mergedRemoteCats },
+          {
+            ...cfgObj,
+            categories: mergedRemoteCats,
+            shipping_zones: storeShippingZones,
+            store_settings: storeSettingsList
+          },
           cfgSha,
           `Auto-create category ${cleanName}`
         );
@@ -464,8 +809,25 @@
             storeCategories = cfg.categories;
             localStorage.setItem(CATS_CACHE_KEY, JSON.stringify(storeCategories));
           }
+          if (Array.isArray(cfg?.shipping_zones)) {
+            storeShippingZones = cfg.shipping_zones;
+            localStorage.setItem(ZONES_CACHE_KEY, JSON.stringify(storeShippingZones));
+          }
+          if (Array.isArray(cfg?.store_settings)) {
+            storeSettingsList = cfg.store_settings;
+          }
         }
       } catch {}
+
+      if (!storeShippingZones.length) {
+        try {
+          const cachedZones = JSON.parse(localStorage.getItem(ZONES_CACHE_KEY) || '[]');
+          if (Array.isArray(cachedZones)) storeShippingZones = cachedZones;
+        } catch {}
+      }
+
+      populateBannerInputsFromSettings();
+      renderShippingZonesList();
 
       let items = [];
       try {
@@ -652,6 +1014,7 @@
       }
     }
 
+    updateFreeShippingButtonUi();
     renderSelectedPhotosPreview();
     updateLiveAutoCategoryHint();
     loadStoreProducts(false);
