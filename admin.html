@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17191d">
   <title>Staff Dashboard | SEKIFLEX COLLECTIONS</title>
+  <script>
+    (function () {
+      const exp = Number(localStorage.getItem('sekiflex_hub_session_exp_v1') || '0');
+      if (!exp || Date.now() > exp) {
+        localStorage.removeItem('sekiflex_hub_session_exp_v1');
+        window.location.replace('admin-hub.html');
+      }
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
@@ -27,42 +36,17 @@
 
 <main class="admin-shell">
 
-  <section id="admin-login">
-    <div class="admin-heading">
-      <div>
-        <p class="eyebrow">SEKIFLEX LIMITED · ADMIN ACCESS ONLY</p>
-        <h1>Staff <em>login.</em></h1>
-        <p>Restricted to authorized administrator only.</p>
-      </div>
-    </div>
-
-    <div class="admin-card">
-      <h2>Secure sign in</h2>
-      <form id="admin-login-form" class="admin-form" autocomplete="off">
-        <div class="form-grid">
-          <label class="wide">Email address
-            <input id="admin-email" type="email" autocomplete="off" value="" required>
-          </label>
-          <label class="wide">Password
-            <input id="admin-password" type="password" autocomplete="new-password" required>
-          </label>
-        </div>
-        <button class="btn btn-gold" type="submit">Sign in →</button>
-        <p id="login-message" class="form-message" role="status"></p>
-      </form>
-    </div>
-  </section>
-
-  <section id="admin-dashboard" hidden style="display:none;">
+  <section id="admin-dashboard">
     <div class="admin-heading">
       <div>
         <p class="eyebrow">SEKIFLEX COLLECTIONS · MANAGEMENT</p>
         <h1>Order <em>dashboard.</em></h1>
         <p>Register orders, manage payments and update deliveries.</p>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <span id="storeSessionClock" style="font-size:12px;font-weight:700;color:#16a34a;">Session Active</span>
         <a href="store-admin.html" class="btn btn-gold" style="text-decoration:none;">Dispatch View →</a>
-        <button id="admin-logout" class="btn btn-outline" type="button">Log out</button>
+        <button id="admin-logout" class="btn btn-outline" type="button">Lock</button>
       </div>
     </div>
 
@@ -95,15 +79,15 @@
     </div>
 
     <section class="admin-card">
-      <div class="card-heading">
+      <div class="card-heading" onclick="toggleRegisterOrderBox()" style="cursor:pointer;user-select:none;">
         <div>
           <p class="eyebrow">NEW CUSTOMER ORDER</p>
           <h2>Register an order</h2>
         </div>
-        <span class="sc-chip">SC TRACKING</span>
+        <span id="registerOrderToggleChip" class="sc-chip">Open ↓</span>
       </div>
 
-      <form id="order-form" class="admin-form">
+      <form id="order-form" class="admin-form" style="display:none;margin-top:14px;">
         <div class="form-grid">
 
           <label>Customer name
@@ -238,7 +222,7 @@
       <label for="order-search" style="display:block;margin-top:16px;">Search by tracking number, customer or destination</label>
       <input id="order-search" type="search" placeholder="Search orders..." style="width:100%;height:48px;padding:0 13px;border:1px solid #dcd6ca;margin-top:8px;font:inherit;font-size:12px;">
 
-      <div id="orders-list" style="margin-top:22px;">
+      <div id="orders-list" style="margin-top:18px;">
         <p class="small-note">Loading registered orders...</p>
       </div>
     </section>
@@ -268,10 +252,17 @@
     };
   }
 
+  window.toggleRegisterOrderBox = function () {
+    const form = document.getElementById("order-form");
+    const chip = document.getElementById("registerOrderToggleChip");
+    if (!form) return;
+    const isHidden = form.style.display === "none";
+    form.style.display = isHidden ? "block" : "none";
+    if (chip) chip.textContent = isHidden ? "Hide ↑" : "Open ↓";
+  };
+
   (function () {
-    const ADMIN_EMAIL = "sekiflexcollections@gmail.com";
-    const ADMIN_PASS = "1465884925Ab!";
-    const SHARED_UNLOCK_KEY = "sekiflex_admin_session_v1";
+    const HUB_SESSION_EXP_KEY = "sekiflex_hub_session_exp_v1";
 
     const STATUS_CHOICES = [
       "Order processing",
@@ -296,14 +287,7 @@
     const yearEl = document.getElementById("year");
     if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
-    const loginSection = document.getElementById("admin-login");
-    const dashSection = document.getElementById("admin-dashboard");
-    const loginForm = document.getElementById("admin-login-form");
-    const emailInput = document.getElementById("admin-email");
-    const passInput = document.getElementById("admin-password");
-    const msgEl = document.getElementById("login-message");
     const logoutBtn = document.getElementById("admin-logout");
-
     const orderForm = document.getElementById("order-form");
     const orderMsgEl = document.getElementById("order-message");
     const ordersListEl = document.getElementById("orders-list");
@@ -313,6 +297,29 @@
     const refreshCancelBtn = document.getElementById("refresh-cancel-requests");
 
     let cachedOrders = [];
+    let expandedDashboardOrderCode = null;
+
+    function enforceHubFifteenMinuteSession() {
+      const exp = Number(localStorage.getItem(HUB_SESSION_EXP_KEY) || "0");
+      const rem = exp - Date.now();
+      if (!exp || rem <= 0) {
+        localStorage.removeItem(HUB_SESSION_EXP_KEY);
+        window.location.replace("admin-hub.html");
+        return false;
+      }
+      const clockEl = document.getElementById("storeSessionClock");
+      if (clockEl) {
+        const mins = Math.floor(rem / 60000);
+        const secs = Math.floor((rem % 60000) / 1000);
+        clockEl.textContent = `Session ${mins}:${String(secs).padStart(2, "0")}`;
+      }
+      return true;
+    }
+
+    window.toggleDashboardOrderCard = function (trackingCode) {
+      expandedDashboardOrderCode = (expandedDashboardOrderCode === trackingCode) ? null : trackingCode;
+      renderOrdersList();
+    };
 
     function escapeHtml(str) {
       return String(str || "")
@@ -320,52 +327,6 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
-    }
-
-    function isUnlocked() {
-      return sessionStorage.getItem("sekiflex_hub_unlocked") === "1"
-        || sessionStorage.getItem("sekiflex_dispatch_unlocked") === "1"
-        || localStorage.getItem(SHARED_UNLOCK_KEY) === "1";
-    }
-
-    function setUnlockedSession() {
-      sessionStorage.setItem("sekiflex_hub_unlocked", "1");
-      sessionStorage.setItem("sekiflex_dispatch_unlocked", "1");
-      localStorage.setItem(SHARED_UNLOCK_KEY, "1");
-    }
-
-    function clearUnlockedSession() {
-      sessionStorage.removeItem("sekiflex_hub_unlocked");
-      sessionStorage.removeItem("sekiflex_dispatch_unlocked");
-      localStorage.removeItem(SHARED_UNLOCK_KEY);
-    }
-
-    function showDashboard() {
-      if (msgEl) msgEl.textContent = "";
-      if (loginSection) {
-        loginSection.hidden = true;
-        loginSection.style.display = "none";
-      }
-      if (dashSection) {
-        dashSection.hidden = false;
-        dashSection.style.display = "block";
-      }
-      loadAllDashboardOrders();
-    }
-
-    function showLogin(reason) {
-      if (dashSection) {
-        dashSection.hidden = true;
-        dashSection.style.display = "none";
-      }
-      if (loginSection) {
-        loginSection.hidden = false;
-        loginSection.style.display = "block";
-      }
-      if (msgEl) {
-        msgEl.textContent = reason || "";
-        msgEl.style.color = "#b91c1c";
-      }
     }
 
     function updateStats(orders) {
@@ -450,6 +411,7 @@
         const curStatus = ord.status || "Order processing";
         const curPay = ord.payment_status || "Awaiting payment";
         const total = Number(ord.total_amount || 0) || (Number(ord.order_amount || 0) + Number(ord.delivery_amount || 0));
+        const isOpen = expandedDashboardOrderCode === code;
 
         const stOptions = STATUS_CHOICES.map(s =>
           `<option value="${escapeHtml(s)}" ${curStatus === s ? "selected" : ""}>${escapeHtml(s)}</option>`
@@ -460,36 +422,47 @@
         ).join("") + (!PAYMENT_CHOICES.includes(curPay) ? `<option value="${escapeHtml(curPay)}" selected>${escapeHtml(curPay)}</option>` : "");
 
         return `
-          <div style="border:1px solid rgba(212,175,55,0.35);border-radius:14px;padding:14px;margin-bottom:12px;background:rgba(255,255,255,0.03);">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <div>
-                <strong style="font-family:monospace;font-size:14px;color:#eab308;">${escapeHtml(code)}</strong>
-                <span style="margin-left:8px;font-weight:700;">${escapeHtml(ord.customer_name || "Customer")}</span>
-                <span style="font-size:12px;opacity:0.8;">(${escapeHtml(ord.customer_phone || "No phone")})</span>
+          <div style="border:1px solid rgba(212,175,55,0.35);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:rgba(255,255,255,0.03);">
+            <div onclick="window.toggleDashboardOrderCard('${safeCodeJs}')" style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;user-select:none;">
+              <div style="min-width:0;">
+                <div>
+                  <strong style="font-family:monospace;font-size:13px;color:#eab308;">${escapeHtml(code)}</strong>
+                  <span style="margin-left:6px;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid rgba(234,179,8,0.45);color:#fde68a;">${escapeHtml(curStatus)}</span>
+                </div>
+                <div style="font-size:12px;margin-top:4px;">
+                  <strong>${escapeHtml(ord.customer_name || "Customer")}</strong> • <strong style="color:#eab308;">${escapeHtml(ord.currency || "NGN")} ${total.toLocaleString()}</strong>
+                </div>
               </div>
-              <strong style="color:#eab308;">${escapeHtml(ord.currency || "NGN")} ${total.toLocaleString()}</strong>
+              <span style="font-size:11px;font-weight:700;color:#eab308;border:1px solid rgba(234,179,8,0.4);padding:6px 10px;border-radius:10px;shrink:0;">
+                ${isOpen ? "Hide ↑" : "Open ↓"}
+              </span>
             </div>
-            <div style="font-size:12px;line-height:1.6;opacity:0.9;margin-bottom:10px;">
-              <div><strong>Items:</strong> ${escapeHtml(ord.package_description || "—")}</div>
-              <div><strong>Destination:</strong> ${escapeHtml(ord.destination || "—")}</div>
-              ${ord.customer_email ? `<div><strong>Email:</strong> ${escapeHtml(ord.customer_email)}</div>` : ""}
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px;">
-              <select id="dash_st_${idx}" style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
-                ${stOptions}
-              </select>
-              <select id="dash_pay_${idx}" style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
-                ${payOptions}
-              </select>
-              <input id="dash_note_${idx}" type="text" value="${escapeHtml(ord.custom_note || "")}" placeholder="Dispatch note..."
-                style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <a href="track.html?tracking=${encodeURIComponent(code)}" target="_blank" style="font-size:12px;color:#eab308;">Live Tracker →</a>
-              <button type="button" class="btn btn-gold" style="padding:8px 14px;font-size:12px;"
-                onclick="window.skfSaveDashboardOrder('${safeCodeJs}', ${idx}, this)">
-                Save &amp; Notify
-              </button>
+
+            <div style="display:${isOpen ? "block" : "none"};margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.1);">
+              <div style="font-size:12px;line-height:1.65;opacity:0.92;margin-bottom:10px;">
+                <div><strong>Phone:</strong> ${escapeHtml(ord.customer_phone || "No phone")}</div>
+                ${ord.customer_email ? `<div><strong>Email:</strong> ${escapeHtml(ord.customer_email)}</div>` : ""}
+                <div><strong>Payment:</strong> ${escapeHtml(curPay)}</div>
+                <div><strong>Items:</strong> ${escapeHtml(ord.package_description || "—")}</div>
+                <div><strong>Destination:</strong> ${escapeHtml(ord.destination || "—")}</div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px;">
+                <select id="dash_st_${idx}" style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
+                  ${stOptions}
+                </select>
+                <select id="dash_pay_${idx}" style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
+                  ${payOptions}
+                </select>
+                <input id="dash_note_${idx}" type="text" value="${escapeHtml(ord.custom_note || "")}" placeholder="Dispatch note..."
+                  style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <a href="track.html?tracking=${encodeURIComponent(code)}" target="_blank" style="font-size:12px;color:#eab308;">Live Tracker →</a>
+                <button type="button" class="btn btn-gold" style="padding:8px 14px;font-size:12px;"
+                  onclick="window.skfSaveDashboardOrder('${safeCodeJs}', ${idx}, this)">
+                  Save &amp; Notify
+                </button>
+              </div>
             </div>
           </div>
         `;
@@ -497,6 +470,7 @@
     }
 
     async function loadAllDashboardOrders() {
+      if (!enforceHubFifteenMinuteSession()) return;
       try {
         if (window.SekiflexStore && typeof window.SekiflexStore.getOrders === "function") {
           cachedOrders = await window.SekiflexStore.getOrders();
@@ -514,6 +488,7 @@
     }
 
     window.skfSaveDashboardOrder = async function (trackingCode, idx, btnEl) {
+      if (!enforceHubFifteenMinuteSession()) return;
       const nextStatus = document.getElementById(`dash_st_${idx}`)?.value || "Order processing";
       const nextPay = document.getElementById(`dash_pay_${idx}`)?.value || "Awaiting payment";
       const nextNote = (document.getElementById(`dash_note_${idx}`)?.value || "").trim();
@@ -548,6 +523,7 @@
     };
 
     window.skfDecideCancellation = async function (trackingNumber, decision) {
+      if (!enforceHubFifteenMinuteSession()) return;
       if (!trackingNumber) return;
       const isApprove = decision === "approve";
       const nextStatus = isApprove ? "Cancelled" : "Order processing";
@@ -570,6 +546,7 @@
     if (orderForm) {
       orderForm.addEventListener("submit", async function (e) {
         e.preventDefault();
+        if (!enforceHubFifteenMinuteSession()) return;
         const orderAmt = Number(document.getElementById("order-amount")?.value || 0);
         const delivAmt = Number(document.getElementById("delivery-amount")?.value || 0);
         const randCode = `SC-2026-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -620,26 +597,10 @@
       });
     }
 
-    if (loginForm) {
-      loginForm.addEventListener("submit", function (e) {
-        e.preventDefault();
-        const typedEmail = String(emailInput?.value || "").trim().toLowerCase();
-        const typedPass = String(passInput?.value || "").trim();
-        if (typedEmail !== ADMIN_EMAIL || typedPass !== ADMIN_PASS) {
-          showLogin("Access denied: Invalid admin email or password.");
-          return;
-        }
-        setUnlockedSession();
-        showDashboard();
-      });
-    }
-
     if (logoutBtn) {
       logoutBtn.addEventListener("click", function () {
-        clearUnlockedSession();
-        if (emailInput) emailInput.value = "";
-        if (passInput) passInput.value = "";
-        showLogin("");
+        localStorage.removeItem(HUB_SESSION_EXP_KEY);
+        window.location.replace("admin-hub.html");
       });
     }
 
@@ -647,11 +608,9 @@
     if (refreshOrdersBtn) refreshOrdersBtn.addEventListener("click", loadAllDashboardOrders);
     if (refreshCancelBtn) refreshCancelBtn.addEventListener("click", loadAllDashboardOrders);
 
-    if (isUnlocked()) {
-      setUnlockedSession();
-      showDashboard();
-    } else {
-      showLogin("");
+    if (enforceHubFifteenMinuteSession()) {
+      setInterval(enforceHubFifteenMinuteSession, 1000);
+      loadAllDashboardOrders();
     }
   })();
 </script>
