@@ -1128,16 +1128,38 @@
 
         <input id="custNotes" type="text" placeholder="Delivery/pickup note or size preference (optional)" class="w-full border border-stone-800 bg-[#12141a] text-amber-100 placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
 
+        <!-- PROMO CODE BOX -->
+        <div class="bg-[#12141a] rounded-xl p-2.5 border border-amber-400/25 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="promoCodeInput" class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+              Promo / Discount Code
+            </label>
+            <button type="button" id="clearPromoBtn" onclick="clearAppliedPromoCode()" class="hidden text-[10px] font-bold text-amber-400 hover:underline">
+              Remove Code
+            </button>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="promoCodeInput" type="text" placeholder="Enter promo code"
+              class="flex-1 border border-stone-800 bg-stone-950 text-amber-100 placeholder:text-stone-500 rounded-xl px-3 py-2 text-xs uppercase tracking-wider focus:outline-none focus:border-amber-400" />
+            <button type="button" onclick="applyPromoCodeFromInput()"
+              class="bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold px-3.5 py-2 rounded-xl text-xs shrink-0 transition">
+              Apply
+            </button>
+          </div>
+          <p id="promoFeedbackText" class="hidden text-[11px] font-semibold leading-snug"></p>
+        </div>
+
         <div class="bg-[#12141a] rounded-xl p-2.5 text-xs space-y-1 border border-stone-800">
           <div class="flex justify-between text-stone-400"><span>Items Subtotal:</span><span id="subTotalText" class="font-semibold text-amber-200">₦0</span></div>
+          <div id="promoDiscountRow" class="hidden justify-between text-emerald-400"><span>Promo Discount (<span id="appliedPromoCodeLabel"></span>):</span><span id="promoDiscountText" class="font-bold">-₦0</span></div>
           <div class="flex justify-between text-stone-400"><span>Delivery (<span id="estDaysText">select state</span>):</span><span id="shipFeeText" class="font-semibold text-amber-200">—</span></div>
           <div class="flex justify-between font-bold text-sm border-t border-stone-800 pt-1"><span class="text-amber-200">Total to Pay:</span><span id="grandTotalText" class="text-amber-400">₦0</span></div>
         </div>
 
-        <div class="border border-amber-400/30 bg-[#12141a] rounded-2xl p-3 space-y-3">
-          <div class="flex items-center justify-between gap-2 pb-2 border-b border-stone-800/80">
+        <div class="border border-amber-400/35 bg-[#12141a] rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-stone-800/80">
             <div>
-              <p class="text-[10px] font-extrabold uppercase tracking-wider text-stone-400">Amount to Pay</p>
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300/80">Amount to Pay</p>
               <p id="payBoxAmountText" class="text-base font-extrabold text-amber-400">₦0</p>
             </div>
             <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shrink-0">
@@ -1145,26 +1167,26 @@
             </span>
           </div>
 
-          <div id="akwaIbomPodBox" class="hidden space-y-2 pt-0.5">
+          <div id="akwaIbomPodBox" class="space-y-2 pt-0.5">
             <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-              Akwa Ibom Courier Payment Option
+              Payment Option
             </p>
-            <div class="grid grid-cols-2 gap-1.5 bg-stone-950 p-1 rounded-xl border border-stone-800">
+            <div class="grid grid-cols-2 gap-2 bg-stone-950 p-1.5 rounded-xl border border-amber-400/25">
               <button type="button" id="btnPayOnlineMode" onclick="setPaymentMethodChoice('online')"
-                class="py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition">
+                class="py-2.5 px-2.5 rounded-lg text-xs font-extrabold tracking-wide bg-amber-500 text-stone-950 shadow-sm transition">
                 Pay Online Now
               </button>
               <button type="button" id="btnPayPodMode" onclick="setPaymentMethodChoice('pod')"
-                class="py-2 px-2 rounded-lg text-[11px] font-bold text-amber-200/80 hover:text-amber-300 transition">
+                class="py-2.5 px-2.5 rounded-lg text-xs font-extrabold tracking-wide text-amber-300 hover:bg-amber-500/10 transition">
                 Pay on Delivery (Akwa Ibom)
               </button>
             </div>
-            <p id="podStatusNote" class="text-[11px] text-emerald-300 leading-snug">
-              Pay on Delivery is available for Akwa Ibom courier deliveries (Total: <strong id="podTotalAmountText" class="text-amber-300">₦0</strong>).
+            <p id="podStatusNote" class="text-[11px] font-medium text-amber-200/90 leading-snug">
+              Pay on Delivery is exclusively available for courier deliveries within Akwa Ibom State.
             </p>
           </div>
 
-          <label class="flex items-start gap-2 text-[11px] text-stone-300 cursor-pointer pt-0.5">
+          <label class="flex items-start gap-2 text-[11px] text-stone-300 cursor-pointer pt-1 border-t border-stone-800/60">
             <input required id="checkoutTermsCheck" type="checkbox" class="mt-0.5 accent-amber-500 shrink-0" />
             <span>
               I accept the <button type="button" onclick="event.preventDefault(); openInfoModal('terms');" class="underline font-bold text-amber-400">Terms &amp; Conditions</button>,
@@ -1459,6 +1481,16 @@
     const ROTATION_MINUTES = 1;
     const AKWA_IBOM_SHIPPING_FEE = 2000;
 
+    // Configure your promo codes here:
+    // type: 'percent' (e.g. 10 = 10% off) or 'fixed' (e.g. 2000 = ₦2,000 off)
+    // expired: true/false (or expiresAt: 'YYYY-MM-DD')
+    const STORE_PROMO_CODES = {
+      'SEKIFLEX10': { type: 'percent', value: 10, expired: false, label: '10% Discount' },
+      'WELCOME2000': { type: 'fixed', value: 2000, expired: false, label: '₦2,000 Off' },
+      'VIP15': { type: 'percent', value: 15, expired: false, label: '15% VIP Discount' },
+      'EXPIRED2025': { type: 'percent', value: 10, expired: true, label: 'Expired Promo' }
+    };
+
     const DEFAULT_WALL_PROMO_CARDS = [
       { id: 'wall_1', title: 'New Arrivals', image: '', categoryKey: 'ALL' },
       { id: 'wall_2', title: "Men's Wear", image: '', categoryKey: 'ALL' },
@@ -1496,6 +1528,7 @@
     let pictureSearchFileName = '';
     let fulfillmentMode = 'delivery';
     let paymentOption = 'online';
+    let appliedPromoCode = '';
     let currentShippingFee = 0;
     let currentEstDays = 'select state';
     let currentCustomer = JSON.parse(localStorage.getItem('sekiflex_local_customer_v1') || 'null');
@@ -4411,6 +4444,78 @@
       sel.innerHTML = '<option value="">Select State...</option>' + NIGERIA_STATES.map(st => `<option value="${st}">${st}</option>`).join('');
     }
 
+    function isPromoExpired(promoObj) {
+      if (!promoObj) return false;
+      if (promoObj.expired === true) return true;
+      if (promoObj.expiresAt) {
+        const endOfDay = new Date(`${promoObj.expiresAt}T23:59:59`).getTime();
+        if (!Number.isNaN(endOfDay) && Date.now() > endOfDay) return true;
+      }
+      return false;
+    }
+
+    function getPromoDiscountAmount(subtotal) {
+      if (!appliedPromoCode) return 0;
+      const promo = STORE_PROMO_CODES[appliedPromoCode];
+      if (!promo || isPromoExpired(promo) || subtotal <= 0) return 0;
+      if (promo.type === 'percent') {
+        return Math.min(subtotal, Math.round((subtotal * Number(promo.value || 0)) / 100));
+      }
+      return Math.min(subtotal, Math.max(0, Number(promo.value || 0)));
+    }
+
+    function setPromoFeedback(message, isSuccess) {
+      const fb = document.getElementById('promoFeedbackText');
+      if (!fb) return;
+      if (!message) {
+        fb.textContent = '';
+        fb.classList.add('hidden');
+        return;
+      }
+      fb.textContent = message;
+      fb.className = `text-[11px] font-semibold leading-snug ${isSuccess ? 'text-emerald-400' : 'text-rose-400'}`;
+      fb.classList.remove('hidden');
+    }
+
+    function applyPromoCodeFromInput() {
+      const input = document.getElementById('promoCodeInput');
+      const raw = (input?.value || '').trim().toUpperCase();
+      if (!raw) {
+        appliedPromoCode = '';
+        setPromoFeedback('Please enter a promo code.', false);
+        renderCart();
+        return;
+      }
+
+      const promo = STORE_PROMO_CODES[raw];
+      if (!promo) {
+        appliedPromoCode = '';
+        setPromoFeedback('This promo code is not valid.', false);
+        renderCart();
+        return;
+      }
+
+      if (isPromoExpired(promo)) {
+        appliedPromoCode = '';
+        setPromoFeedback('This promo code has expired.', false);
+        renderCart();
+        return;
+      }
+
+      appliedPromoCode = raw;
+      const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const disc = getPromoDiscountAmount(sub);
+      setPromoFeedback(`Promo code ${raw} applied — you save ₦${disc.toLocaleString()}!`, true);
+      renderCart();
+    }
+
+    function clearAppliedPromoCode() {
+      appliedPromoCode = '';
+      const input = document.getElementById('promoCodeInput');
+      if (input) input.value = '';
+      setPromoFeedback('', false);
+      renderCart();
+    }
     function isAkwaIbomCourierSelected() {
       if (fulfillmentMode !== 'delivery') return false;
       const country = (document.getElementById('custCountry')?.value || '').trim().toLowerCase();
@@ -4419,42 +4524,80 @@
     }
 
     function setPaymentMethodChoice(choice) {
-      if (choice === 'pod' && !isAkwaIbomCourierSelected()) {
-        paymentOption = 'online';
+      const noteEl = document.getElementById('podStatusNote');
+      const totalStr = (document.getElementById('grandTotalText')?.textContent || '₦0').trim();
+
+      if (choice === 'pod') {
+        if (!isAkwaIbomCourierSelected()) {
+          paymentOption = 'online';
+          syncPaymentOptionUi();
+          if (noteEl) {
+            noteEl.className = 'text-[11px] font-semibold text-amber-300 leading-snug';
+            noteEl.textContent = 'Pay on Delivery is exclusively available for courier deliveries within Akwa Ibom State. Please select Akwa Ibom as your delivery state to use this option, or proceed with Pay Online Now.';
+          }
+          return;
+        }
+        paymentOption = 'pod';
         syncPaymentOptionUi();
+        if (noteEl) {
+          noteEl.className = 'text-[11px] font-semibold text-emerald-300 leading-snug';
+          noteEl.innerHTML = `Pay on Delivery is active for your Akwa Ibom courier order (Total: <strong class="text-amber-300">${totalStr}</strong>).`;
+        }
         return;
       }
-      paymentOption = choice === 'pod' ? 'pod' : 'online';
+
+      paymentOption = 'online';
       syncPaymentOptionUi();
+      if (noteEl) {
+        if (isAkwaIbomCourierSelected()) {
+          noteEl.className = 'text-[11px] font-semibold text-emerald-300 leading-snug';
+          noteEl.innerHTML = `Pay on Delivery is available for Akwa Ibom courier deliveries (Total: <strong class="text-amber-300">${totalStr}</strong>).`;
+        } else {
+          noteEl.className = 'text-[11px] font-medium text-amber-200/90 leading-snug';
+          noteEl.textContent = 'Pay on Delivery is exclusively available for courier deliveries within Akwa Ibom State.';
+        }
+      }
     }
 
     function syncPaymentOptionUi() {
-      const podBox = document.getElementById('akwaIbomPodBox');
       const btnOnline = document.getElementById('btnPayOnlineMode');
       const btnPod = document.getElementById('btnPayPodMode');
       const submitBtn = document.getElementById('submitBtn');
+      const noteEl = document.getElementById('podStatusNote');
+      const totalStr = (document.getElementById('grandTotalText')?.textContent || '₦0').trim();
       const podEligible = isAkwaIbomCourierSelected();
 
       if (!podEligible && paymentOption === 'pod') {
         paymentOption = 'online';
       }
 
-      if (podBox) {
-        podBox.classList.toggle('hidden', !podEligible);
-      }
+      const isPodActive = podEligible && paymentOption === 'pod';
 
       if (btnOnline && btnPod) {
-        if (podEligible && paymentOption === 'pod') {
-          btnPod.className = 'py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition';
-          btnOnline.className = 'py-2 px-2 rounded-lg text-[11px] font-bold text-amber-200/80 hover:text-amber-300 transition';
+        if (isPodActive) {
+          btnPod.className = 'py-2.5 px-2.5 rounded-lg text-xs font-extrabold tracking-wide bg-amber-500 text-stone-950 shadow-sm transition';
+          btnOnline.className = 'py-2.5 px-2.5 rounded-lg text-xs font-extrabold tracking-wide text-amber-300 hover:bg-amber-500/10 transition';
         } else {
-          btnOnline.className = 'py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition';
-          btnPod.className = 'py-2 px-2 rounded-lg text-[11px] font-bold text-amber-200/80 hover:text-amber-300 transition';
+          btnOnline.className = 'py-2.5 px-2.5 rounded-lg text-xs font-extrabold tracking-wide bg-amber-500 text-stone-950 shadow-sm transition';
+          btnPod.className = 'py-2.5 px-2.5 rounded-lg text-xs font-extrabold tracking-wide text-amber-300 hover:bg-amber-500/10 transition';
+        }
+      }
+
+      if (noteEl && !noteEl.textContent.includes('exclusively available for courier deliveries within Akwa Ibom State. Please select')) {
+        if (isPodActive) {
+          noteEl.className = 'text-[11px] font-semibold text-emerald-300 leading-snug';
+          noteEl.innerHTML = `Pay on Delivery is active for your Akwa Ibom courier order (Total: <strong class="text-amber-300">${totalStr}</strong>).`;
+        } else if (podEligible) {
+          noteEl.className = 'text-[11px] font-semibold text-emerald-300 leading-snug';
+          noteEl.innerHTML = `Pay on Delivery is available for Akwa Ibom courier deliveries (Total: <strong class="text-amber-300">${totalStr}</strong>).`;
+        } else {
+          noteEl.className = 'text-[11px] font-medium text-amber-200/90 leading-snug';
+          noteEl.textContent = 'Pay on Delivery is exclusively available for courier deliveries within Akwa Ibom State.';
         }
       }
 
       if (submitBtn && !submitBtn.disabled) {
-        submitBtn.textContent = (podEligible && paymentOption === 'pod')
+        submitBtn.textContent = isPodActive
           ? 'Confirm Pay on Delivery Order'
           : 'Proceed to Payment →';
       }
@@ -4929,12 +5072,34 @@
     function renderCart() {
       const count = cart.reduce((s, i) => s + i.qty, 0);
       const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const grandTotal = sub + currentShippingFee;
+      const promoDiscount = getPromoDiscountAmount(sub);
+      const discountedSub = Math.max(0, sub - promoDiscount);
+      const grandTotal = discountedSub + currentShippingFee;
+
       document.getElementById('cartCount').textContent = count;
       document.getElementById('cartReviewSubTotal').textContent = '₦' + sub.toLocaleString();
       const btnTotalLabel = document.getElementById('checkoutBtnTotalLabel');
-      if (btnTotalLabel) btnTotalLabel.textContent = '₦' + sub.toLocaleString();
+      if (btnTotalLabel) btnTotalLabel.textContent = '₦' + discountedSub.toLocaleString();
       document.getElementById('subTotalText').textContent = '₦' + sub.toLocaleString();
+
+      const promoRow = document.getElementById('promoDiscountRow');
+      const promoLabelEl = document.getElementById('appliedPromoCodeLabel');
+      const promoTextEl = document.getElementById('promoDiscountText');
+      const clearPromoBtn = document.getElementById('clearPromoBtn');
+
+      if (promoRow && promoLabelEl && promoTextEl) {
+        if (appliedPromoCode && promoDiscount > 0) {
+          promoLabelEl.textContent = appliedPromoCode;
+          promoTextEl.textContent = '-₦' + promoDiscount.toLocaleString();
+          promoRow.classList.remove('hidden');
+          promoRow.classList.add('flex');
+          if (clearPromoBtn) clearPromoBtn.classList.remove('hidden');
+        } else {
+          promoRow.classList.add('hidden');
+          promoRow.classList.remove('flex');
+          if (clearPromoBtn) clearPromoBtn.classList.add('hidden');
+        }
+      }
 
       if (fulfillmentMode === 'pickup') document.getElementById('shipFeeText').textContent = 'FREE (₦0)';
       else if (freeShippingMode) document.getElementById('shipFeeText').textContent = 'FREE (₦0)';
@@ -5051,6 +5216,9 @@
       productLinksEntries,
       productLinksText,
       sub,
+      promoCodeUsed,
+      promoDiscountAmount,
+      discountedSub,
       total,
       orderStatus,
       payStatus,
@@ -5074,7 +5242,10 @@
         package_description: summary,
         destination,
         product_links: productLinksEntries,
-        order_amount: sub,
+        subtotal_before_promo: sub,
+        promo_code: promoCodeUsed || '',
+        promo_discount: promoDiscountAmount || 0,
+        order_amount: discountedSub,
         delivery_amount: currentShippingFee,
         total_amount: total,
         status: orderStatus,
@@ -5109,6 +5280,8 @@
               customerPhone: custPhone,
               trackingNumber: tracking,
               items: summary,
+              promoCode: promoCodeUsed || '',
+              promoDiscount: promoDiscountAmount || 0,
               totalAmount: total,
               status: orderStatus,
               paymentStatus: payStatus,
@@ -5129,8 +5302,11 @@
         } catch (nErr) {}
       }
 
+      const promoLine = promoCodeUsed && promoDiscountAmount > 0
+        ? `\nPromo Code: ${promoCodeUsed} (-₦${promoDiscountAmount.toLocaleString()})`
+        : '';
       const waOrderText = encodeURIComponent(
-        `Hello Sekiflex Collections! I have placed an order.\nTracking Code: ${tracking}\nStatus: ${orderStatus} (${payStatus})\nName: ${custName}\nPhone: ${custPhone}\nItems: ${summary}\nProduct Links:\n${productLinksText}\nMethod: ${fulfillmentMode === 'pickup' ? 'Walk-In Store Pickup (Urua Ekpa, Uyo)' : destination}\nTotal Amount (incl. shipping): ₦${total.toLocaleString()}\nPayment Option: ${paymentMethodLabel}` + (paymentRefValue ? `\nReference: ${paymentRefValue}` : '')
+        `Hello Sekiflex Collections! I have placed an order.\nTracking Code: ${tracking}\nStatus: ${orderStatus} (${payStatus})\nName: ${custName}\nPhone: ${custPhone}\nItems: ${summary}${promoLine}\nProduct Links:\n${productLinksText}\nMethod: ${fulfillmentMode === 'pickup' ? 'Walk-In Store Pickup (Urua Ekpa, Uyo)' : destination}\nTotal Amount (incl. shipping): ₦${total.toLocaleString()}\nPayment Option: ${paymentMethodLabel}` + (paymentRefValue ? `\nReference: ${paymentRefValue}` : '')
       );
       document.getElementById('orderWhatsappConfirmBtn').href = `https://wa.me/${STORE_WHATSAPP_NUMBER}?text=${waOrderText}`;
 
@@ -5149,6 +5325,8 @@
       }
 
       cart = [];
+      appliedPromoCode = '';
+      setPromoFeedback('', false);
       saveCart();
       document.getElementById('checkoutForm').reset();
       prefillCustomerCheckout();
@@ -5196,7 +5374,9 @@
       const originalBtnText = isPod ? 'Confirm Pay on Delivery Order' : 'Proceed to Payment →';
 
       const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const total = sub + currentShippingFee;
+      const promoDiscountAmount = getPromoDiscountAmount(sub);
+      const discountedSub = Math.max(0, sub - promoDiscountAmount);
+      const total = discountedSub + currentShippingFee;
       const tracking = 'SC-2026-' + Math.random().toString(36).substring(2, 8).toUpperCase();
       const summary = cart.map(i => `${i.qty}x ${i.name}`).join('; ');
       const productLinksEntries = cart.map(i => ({ id: i.id, name: i.name, url: getProductShareUrl(i.id) }));
@@ -5226,6 +5406,9 @@
           productLinksEntries,
           productLinksText,
           sub,
+          promoCodeUsed: appliedPromoCode,
+          promoDiscountAmount,
+          discountedSub,
           total,
           orderStatus: 'Order processing',
           payStatus: 'Pay on delivery (pending)',
@@ -5309,6 +5492,9 @@
                 productLinksEntries,
                 productLinksText,
                 sub,
+                promoCodeUsed: appliedPromoCode,
+                promoDiscountAmount,
+                discountedSub,
                 total,
                 orderStatus: 'Paid & Confirmed',
                 payStatus: 'Paid',
