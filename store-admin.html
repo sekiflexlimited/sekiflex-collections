@@ -92,7 +92,7 @@
           <div>
             <h2 class="font-editorial text-lg font-bold text-amber-300 group-hover:text-amber-200">Store Portal</h2>
             <p class="text-xs text-stone-300 leading-relaxed mt-0.5">
-              Free shipping switch, AI-identified products, videos, banners, state shipping rates &amp; vendors.
+              Upload products at top, wipe &amp; re-upload fresh, free shipping, banners, shipping rates &amp; vendors.
             </p>
           </div>
           <span class="inline-flex items-center gap-1 text-xs font-extrabold text-amber-400 pt-1">
@@ -106,9 +106,9 @@
             🚚
           </div>
           <div>
-            <h2 class="font-editorial text-lg font-bold text-amber-300 group-hover:text-amber-200">Dispatch Portal</h2>
+            <h2 class="font-editorial text-lg font-bold text-amber-300 group-hover:text-amber-200">Dispatch &amp; Order History</h2>
             <p class="text-xs text-stone-300 leading-relaxed mt-0.5">
-              View &amp; edit orders, update statuses, write custom customer tracking notes &amp; dispatch ETAs.
+              Publish orders to `data/orders.json`, view customer order history, update statuses &amp; send alerts.
             </p>
           </div>
           <span class="inline-flex items-center gap-1 text-xs font-extrabold text-amber-400 pt-1">
@@ -130,7 +130,7 @@
       </a>
 
       <div class="pt-2 border-t border-amber-400/15 flex items-center justify-between text-xs">
-        <a href="track.html" class="text-amber-300 hover:underline font-semibold">📦 Customer Tracking Page</a>
+        <a href="track.html" class="text-amber-300 hover:underline font-semibold">📦 Customer Tracking &amp; History Page</a>
         <button type="button" onclick="signOutPortal()" class="text-rose-300 hover:text-rose-200 font-bold">Sign Out</button>
       </div>
     </div>
@@ -147,7 +147,7 @@
         </button>
         <div>
           <h1 id="workspaceHeading" class="font-editorial text-base sm:text-lg font-bold text-amber-300">Store Portal</h1>
-          <p class="text-[10px] text-emerald-400 font-semibold">Connected permanently via Vercel ✓</p>
+          <p class="text-[10px] text-emerald-400 font-semibold">Saved to GitHub JSON via Vercel ✓</p>
         </div>
       </div>
 
@@ -158,7 +158,7 @@
         </button>
         <button type="button" id="switchToDispatchBtn" onclick="openWorkspace('dispatch')"
           class="text-xs px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold">
-          🚚 Dispatch Portal
+          🚚 Dispatch &amp; History
         </button>
         <a href="index.html" class="text-xs px-3 py-1.5 rounded-xl bg-stone-900 border border-stone-700 text-stone-200 font-semibold">Storefront</a>
         <button id="reloadAllBtn" type="button" class="text-xs px-3 py-1.5 rounded-xl bg-stone-900 border border-stone-700 text-amber-300 font-semibold">Refresh</button>
@@ -166,25 +166,44 @@
       </div>
     </header>
 
-    <!-- DISPATCH PORTAL SECTION -->
+    <!-- DISPATCH PORTAL + ORDER HISTORY SECTION -->
     <div id="dispatchPortalView" class="hidden space-y-5">
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/15 pb-3">
           <div>
-            <h2 class="font-editorial font-bold text-lg text-amber-300">🚚 Dispatch &amp; Order Tracking <span id="orderCountBadge" class="font-sans text-xs font-normal text-stone-400">(0)</span></h2>
-            <p class="text-xs text-stone-400">Edit any order, change status, or write a custom message that shows when the customer tracks their order</p>
+            <h2 class="font-editorial font-bold text-lg text-amber-300">🚚 Dispatch, Order History &amp; Notifications <span id="orderCountBadge" class="font-sans text-xs font-normal text-stone-400">(0)</span></h2>
+            <p class="text-xs text-stone-400">Publish orders to `data/orders.json` so customer tracking works, view full customer order history, and send WhatsApp/Email/SMS alerts</p>
           </div>
-          <input id="orderSearchInput" type="search" placeholder="Search SC tracking code, phone, or name..." class="skf-input rounded-xl px-3 py-2 text-xs w-full sm:w-64" />
+          <input id="orderSearchInput" type="search" placeholder="Search SC code, phone, or customer name..." class="skf-input rounded-xl px-3 py-2 text-xs w-full sm:w-64" />
         </div>
 
+        <!-- NOTIFICATION SETTINGS (YOUR STORE WHATSAPP / EMAIL) -->
+        <div class="grid sm:grid-cols-3 gap-2.5 bg-stone-950/80 border border-amber-400/20 rounded-2xl p-3.5 text-xs">
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">Your Store WhatsApp (e.g. 23480...)</label>
+            <input id="storeAlertWhatsapp" placeholder="2348012345678" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">Your Store Email (for alerts)</label>
+            <input id="storeAlertEmail" type="email" placeholder="orders@sekiflexcollections.com" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div class="flex items-end">
+            <button type="button" onclick="saveAlertContactSettings()" class="w-full px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold transition">
+              Save Alert Contacts
+            </button>
+          </div>
+        </div>
+        <p id="alertContactMsg" class="text-xs font-semibold hidden"></p>
+
+        <!-- LOG / PUBLISH NEW ORDER INTO data/orders.json -->
         <form id="orderForm" class="grid sm:grid-cols-3 gap-3 bg-stone-950/60 p-4 rounded-2xl border border-amber-400/20">
-          <input id="oTracking" required placeholder="Tracking Code (e.g. SC-2026-8K9M2P) *" class="skf-input rounded-xl px-3 py-2.5 text-xs uppercase" />
+          <input id="oTracking" required placeholder="Tracking Code (e.g. SC-2026-9C9B82) *" class="skf-input rounded-xl px-3 py-2.5 text-xs uppercase" />
           <input id="oCustomerName" required placeholder="Customer Full Name *" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
-          <input id="oCustomerPhone" required placeholder="Customer Phone (e.g. 08012345678) *" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
-          <input id="oCustomerEmail" type="email" placeholder="Customer Email (for order updates)" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
-          <input id="oItems" required placeholder="Items Ordered (e.g. 1x Royal Silk Kaftan) *" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
+          <input id="oCustomerPhone" required placeholder="Customer Phone (e.g. 08012347617) *" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
+          <input id="oCustomerEmail" type="email" placeholder="Customer Email (optional)" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
+          <input id="oItems" required placeholder="Items Ordered (e.g. 1x Blue Denim Jeans) *" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
           <input id="oTotal" type="number" required placeholder="Total Amount in NGN *" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
-          <input id="oDestination" required placeholder="Destination / Delivery Address (e.g. Uyo, Akwa Ibom) *" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
+          <input id="oDestination" required placeholder="Destination / Delivery Address *" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
           <select id="oStatus" class="skf-input rounded-xl px-3 py-2.5 text-xs">
             <option value="Order processing">Order processing</option>
             <option value="Payment confirmed">Payment confirmed</option>
@@ -198,21 +217,103 @@
           </select>
           <input id="oCourier" placeholder="Dispatch Rider / Courier (default: Sekiflex Dispatch)" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
           <input id="oEta" placeholder="Estimated Delivery (default: 1-3 business days)" class="skf-input rounded-xl px-3 py-2.5 text-xs" />
-          <textarea id="oCustomNote" rows="2" placeholder="Custom Tracking Note for Customer (optional — e.g. Customs clearance in progress / Rider calling shortly)..." class="sm:col-span-3 skf-input rounded-xl px-3 py-2 text-xs"></textarea>
+          <textarea id="oCustomNote" rows="2" placeholder="Custom Tracking Note for Customer (optional)..." class="sm:col-span-3 skf-input rounded-xl px-3 py-2 text-xs"></textarea>
           <button type="submit" id="addOrderBtn" class="sm:col-span-3 bg-amber-500 hover:bg-amber-400 text-stone-950 py-2.5 rounded-xl text-xs font-extrabold transition">
-            Save Dispatch Order
+            Publish &amp; Save Order to History
           </button>
           <p id="orderMsg" class="sm:col-span-3 text-xs font-semibold hidden"></p>
         </form>
 
-        <div id="ordersList" class="space-y-3"></div>
+        <!-- CUSTOMER ORDER HISTORY GROUPED BY CUSTOMER -->
+        <div class="space-y-2.5 pt-1">
+          <h3 class="font-editorial font-bold text-base text-amber-300">📜 Customer Order History</h3>
+          <p class="text-xs text-stone-400">See every order placed by a customer, with quick WhatsApp, Email &amp; SMS notification buttons for both you and the customer</p>
+          <div id="customerHistoryList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- ALL DISPATCH ORDERS LIST -->
+        <div class="space-y-2.5 pt-2 border-t border-amber-400/15">
+          <h3 class="font-editorial font-bold text-base text-amber-300">📋 All Orders (`data/orders.json`)</h3>
+          <div id="ordersList" class="space-y-3"></div>
+        </div>
       </div>
     </div>
 
-    <!-- STORE PORTAL SECTION -->
+    <!-- STORE PORTAL SECTION (ADD PRODUCT AT TOP + WIPE ALL OPTION) -->
     <div id="storePortalView" class="hidden space-y-5">
 
-      <!-- STANDALONE FREE SHIPPING ON/OFF CONTROL CARD -->
+      <!-- 1. ADD NEW PRODUCT AT THE VERY TOP -->
+      <div class="luxury-glass-card border-2 border-amber-400/50 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-editorial font-bold text-lg text-amber-300">➕ Add New Product (Type Exact Name + Price + Picture)</h2>
+            <p class="text-xs text-stone-400">Enter your real product name and selling price, upload the picture, and publish straight to your store</p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40">
+            TOP UPLOAD
+          </span>
+        </div>
+
+        <form id="prodForm" class="grid sm:grid-cols-2 gap-3.5">
+          <input id="pName" required oninput="syncCategoryFromFormInputs()" placeholder="Exact Product Name (e.g. Blue Wide-Leg Denim Jeans) *" class="skf-input rounded-xl px-3 py-2.5 text-sm font-semibold" />
+          <input id="pPrice" type="number" required placeholder="Selling Price in NGN (e.g. 8000) *" class="skf-input rounded-xl px-3 py-2.5 text-sm font-bold" />
+
+          <input id="pComparePrice" type="number" placeholder="Original Price Before Discount (optional)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
+          <input id="pStock" type="number" required value="10" placeholder="Stock Quantity" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
+
+          <input id="pCustomCategory" placeholder="Category (e.g. Fashion & Apparel, Skincare & Masks)" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
+
+          <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
+            <label class="block text-xs font-bold text-amber-300">Product Picture (Upload image file OR paste URL)</label>
+            <input id="pImgFile" type="file" accept="image/*" class="text-xs block w-full text-stone-300" />
+            <input id="pImgUrl" placeholder="Or paste image URL (auto-filled after upload)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <p id="pUploadStatus" class="text-xs text-stone-400 hidden"></p>
+          </div>
+
+          <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
+            <label class="block text-xs font-bold text-amber-300">Product Video (Upload MP4/MOV/WebM OR paste URL)</label>
+            <input id="pVidFile" type="file" accept="video/*" class="text-xs block w-full text-stone-300" />
+            <input id="pVidUrl" placeholder="Or paste video URL (auto-filled after video upload)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+            <p id="pVidUploadStatus" class="text-xs text-stone-400 hidden"></p>
+          </div>
+
+          <textarea id="pDesc" rows="2" placeholder="Product description (optional — auto-fills cleanly if left blank)..." class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-sm"></textarea>
+
+          <div class="sm:col-span-2 flex flex-wrap gap-4 text-xs font-medium text-stone-200">
+            <label class="flex items-center gap-1.5"><input id="pFeatured" type="checkbox" class="accent-amber-500" /> Featured</label>
+            <label class="flex items-center gap-1.5"><input id="pNew" type="checkbox" checked class="accent-amber-500" /> New Arrival</label>
+            <label class="flex items-center gap-1.5"><input id="pBest" type="checkbox" class="accent-amber-500" /> Best Seller</label>
+          </div>
+
+          <button id="addProdBtn" type="submit"
+            class="sm:col-span-2 bg-amber-500 hover:bg-amber-400 text-stone-950 py-3 rounded-xl text-sm font-extrabold transition">
+            Publish Product to Store
+          </button>
+          <p id="prodMsg" class="sm:col-span-2 text-xs font-medium hidden"></p>
+        </form>
+      </div>
+
+      <!-- 2. STORE PRODUCTS + DELETE ALL PRODUCTS BUTTON -->
+      <div class="luxury-glass-card border border-amber-400/35 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-editorial font-bold text-lg text-amber-300">🛍️ Store Products <span id="prodCountBadge" class="font-sans text-xs font-normal text-stone-400">(0)</span></h2>
+            <p class="text-xs text-stone-400">Delete all products to start a fresh upload, or expand to edit/delete single items</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+            <button id="deleteAllProductsBtn" type="button" onclick="deleteAllProductsFresh()"
+              class="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-extrabold shrink-0 transition">
+              🗑️ Delete All Products
+            </button>
+            <input id="searchInput" type="search" oninput="renderProducts()" placeholder="Search product name..." class="skf-input rounded-xl px-3 py-2 text-xs flex-1 min-w-0 sm:w-52" />
+            <button type="button" onclick="document.getElementById('searchInput').value=''; renderProducts();" class="px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs font-bold text-stone-300 hover:text-white shrink-0">Reset</button>
+          </div>
+        </div>
+        <p id="bulkFillMsg" class="text-xs font-semibold hidden"></p>
+        <div id="adminProducts" class="space-y-3"></div>
+      </div>
+
+      <!-- 3. STANDALONE FREE SHIPPING ON/OFF CONTROL CARD -->
       <div class="luxury-glass-card border-2 border-amber-400/45 rounded-2xl p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -236,86 +337,12 @@
         <p id="freeShippingMsg" class="text-xs font-semibold hidden"></p>
       </div>
 
-      <!-- COLLAPSIBLE LIVE STORE PRODUCTS -->
-      <div class="luxury-glass-card border border-amber-400/35 rounded-2xl p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="font-editorial font-bold text-lg text-amber-300">🛍️ Store Products <span id="prodCountBadge" class="font-sans text-xs font-normal text-stone-400">(0)</span></h2>
-            <p class="text-xs text-stone-400">Hidden by default to keep your screen neat — toggle open, search, or generate single/all products</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
-            <button id="bulkFillAllBtn" type="button" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold shrink-0">
-              ✨ Generate All Names &amp; Descriptions
-            </button>
-            <input id="searchInput" type="search" oninput="renderProducts()" placeholder="Search product name..." class="skf-input rounded-xl px-3 py-2 text-xs flex-1 min-w-0 sm:w-52" />
-            <button type="button" onclick="document.getElementById('searchInput').value=''; renderProducts();" class="px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs font-bold text-stone-300 hover:text-white shrink-0">Reset</button>
-          </div>
-        </div>
-        <p id="bulkFillMsg" class="text-xs font-semibold hidden"></p>
-        <div id="adminProducts" class="space-y-3"></div>
-      </div>
-
-      <!-- ADD NEW PRODUCT (UPLOAD PICTURE + PRICE -> AI IDENTIFY & GENERATE) -->
-      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="font-editorial font-bold text-lg text-amber-300">➕ Add New Product (Upload Picture + Price → Generate)</h2>
-            <p class="text-xs text-stone-400">Upload your product picture, set the selling price, and tap Generate to fill name, description &amp; category</p>
-          </div>
-          <button id="formGenerateBtnTop" type="button" onclick="applySmartNameAndDescriptionToForm()"
-            class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold transition">
-            ✨ Generate Name &amp; Description
-          </button>
-        </div>
-        <form id="prodForm" class="grid sm:grid-cols-2 gap-3.5">
-          <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
-            <label class="block text-xs font-bold text-amber-300">Product Picture (Upload any image file OR paste URL)</label>
-            <input id="pImgFile" type="file" accept="image/*" class="text-xs block w-full text-stone-300" />
-            <input id="pImgUrl" placeholder="Or paste image URL (auto-filled after upload)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
-            <p id="pUploadStatus" class="text-xs text-stone-400 hidden"></p>
-          </div>
-
-          <input id="pPrice" type="number" required placeholder="Selling Price in NGN (e.g. 15000) *" class="skf-input rounded-xl px-3 py-2.5 text-sm font-bold" />
-          <input id="pComparePrice" type="number" placeholder="Original Price Before Discount (optional)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <input id="pName" oninput="syncCategoryFromFormInputs()" placeholder="Generated product name (fills automatically or click Generate)" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <input id="pStock" type="number" required value="10" placeholder="Stock Quantity" class="skf-input rounded-xl px-3 py-2.5 text-sm" />
-          <input id="pCustomCategory" placeholder="Category Name (auto-detected from item &amp; name)" class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-xs" />
-
-          <div class="sm:col-span-2 border border-amber-400/20 rounded-xl p-4 bg-stone-950/60 space-y-2.5">
-            <label class="block text-xs font-bold text-amber-300">Product Video (Upload MP4/MOV/WebM OR paste URL)</label>
-            <input id="pVidFile" type="file" accept="video/*" class="text-xs block w-full text-stone-300" />
-            <input id="pVidUrl" placeholder="Or paste video URL (auto-filled after video upload)" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
-            <p id="pVidUploadStatus" class="text-xs text-stone-400 hidden"></p>
-          </div>
-
-          <textarea id="pDesc" rows="2" placeholder="Generated product description (editable anytime)..." class="sm:col-span-2 skf-input rounded-xl px-3 py-2.5 text-sm"></textarea>
-
-          <div class="sm:col-span-2 flex flex-wrap gap-4 text-xs font-medium text-stone-200">
-            <label class="flex items-center gap-1.5"><input id="pFeatured" type="checkbox" class="accent-amber-500" /> Featured</label>
-            <label class="flex items-center gap-1.5"><input id="pNew" type="checkbox" checked class="accent-amber-500" /> New Arrival</label>
-            <label class="flex items-center gap-1.5"><input id="pBest" type="checkbox" class="accent-amber-500" /> Best Seller</label>
-          </div>
-
-          <div class="sm:col-span-2 grid sm:grid-cols-2 gap-2.5">
-            <button id="formGenerateBtnBottom" type="button" onclick="applySmartNameAndDescriptionToForm()"
-              class="bg-stone-900 hover:bg-stone-800 border border-amber-400/45 text-amber-300 py-3 rounded-xl text-sm font-extrabold transition">
-              ✨ Generate Name &amp; Description
-            </button>
-            <button id="addProdBtn" type="submit"
-              class="bg-amber-500 hover:bg-amber-400 text-stone-950 py-3 rounded-xl text-sm font-extrabold transition">
-              Publish Product &amp; Auto-Assign Category
-            </button>
-          </div>
-          <p id="prodMsg" class="sm:col-span-2 text-xs font-medium hidden"></p>
-        </form>
-      </div>
-
-      <!-- FRESH AUTO-CATEGORIES -->
+      <!-- 4. FRESH AUTO-CATEGORIES -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="font-editorial font-bold text-lg text-amber-300">🗂️ Fresh Auto-Categories (Zero Duplicates)</h2>
-            <p class="text-xs text-stone-400">Tap "Auto-Group All Products Fresh" to merge duplicate categories and group all clothes, bags, shoes &amp; beauty items cleanly</p>
+            <p class="text-xs text-stone-400">Tap "Auto-Group All Products Fresh" to group products cleanly without duplicate categories</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button id="clearAllCatsBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-900/80 hover:bg-rose-800 border border-rose-500/40 text-rose-100 text-xs font-extrabold">
@@ -330,7 +357,7 @@
         <div id="categoriesList" class="space-y-2 max-h-60 overflow-y-auto"></div>
       </div>
 
-      <!-- PROMO BANNERS & STOREFRONT VIDEO -->
+      <!-- 5. PROMO BANNERS & STOREFRONT VIDEO -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
         <div>
           <h2 class="font-editorial font-bold text-lg text-amber-300">📣 Promo Banners &amp; Storefront Video</h2>
@@ -371,7 +398,7 @@
         <p id="configMsg" class="text-xs font-semibold hidden"></p>
       </div>
 
-      <!-- STATE & COUNTRY SHIPPING ZONES -->
+      <!-- 6. STATE & COUNTRY SHIPPING ZONES -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -384,7 +411,7 @@
         <div id="zonesList" class="grid sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto"></div>
       </div>
 
-      <!-- SELLERS HUB VENDORS -->
+      <!-- 7. SELLERS HUB VENDORS -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-5 space-y-4">
         <div>
           <h2 class="font-editorial font-bold text-lg text-amber-300">🏪 Sellers Hub Vendors</h2>
@@ -431,8 +458,8 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-stone-300 mb-1">Category (auto-matched without duplicates)</label>
-          <input id="editProdCategoryName" placeholder="Leave blank to auto-detect from product name" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
+          <label class="block text-xs font-semibold text-stone-300 mb-1">Category</label>
+          <input id="editProdCategoryName" placeholder="e.g. Fashion & Apparel, Skincare & Masks" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
         </div>
 
         <div class="grid sm:grid-cols-2 gap-3">
@@ -550,8 +577,8 @@
   <script>
     const ADMIN_PASS = '1465884925Ab!';
     const AUTH_SESSION_KEY = 'sekiflex_admin_pass_auth_v1';
+    const ALERT_CONTACT_KEY = 'sekiflex_alert_contacts_v1';
     const API_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/github';
-    const DESCRIBE_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/describe';
 
     const PRODUCTS_PATH = 'data/products.json';
     const CONFIG_PATH = 'data/store-config.json';
@@ -582,9 +609,7 @@
     let ordersCache = [];
     let ordersSha = '';
     let showAllAdminProducts = false;
-    let lastUploadedImageBase64 = '';
-    let lastUploadedImageMime = 'image/jpeg';
-    let lastUploadedFileName = '';
+    let confirmAllDeleteStep = false;
 
     function fetchWithTimeout(url, options = {}, ms = 25000) {
       const controller = new AbortController();
@@ -607,7 +632,7 @@
       document.getElementById('dispatchPortalView')?.classList.toggle('hidden', !isDispatch);
 
       const heading = document.getElementById('workspaceHeading');
-      if (heading) heading.textContent = isDispatch ? 'Dispatch Portal' : 'Store Portal';
+      if (heading) heading.textContent = isDispatch ? 'Dispatch & Order History' : 'Store Portal';
 
       const storeBtn = document.getElementById('switchToStoreBtn');
       const dispBtn = document.getElementById('switchToDispatchBtn');
@@ -622,6 +647,7 @@
           : 'text-xs px-3 py-1.5 rounded-xl bg-stone-900 border border-amber-400/30 text-amber-200 font-bold';
       }
 
+      loadAlertContactInputs();
       await loadAllData();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -663,159 +689,6 @@
         throw new Error(data.message || `Server error (${res.status})`);
       }
       return data;
-    }
-
-    function canonicalizeCategoryLabel(label) {
-      const clean = String(label || '').trim().replace(/\s+/g, ' ');
-      const low = clean.toLowerCase();
-      if (!low) return '';
-      if (/(skincare|skin|mask|serum|cream|lotion|cleanser|toner|retinol|ampoule|collagen|facial)/i.test(low)) {
-        return 'Skincare & Masks';
-      }
-      if (/(makeup|cosmetic|lip|gloss|lipstick|liner|mascara|powder|blush|foundation|beauty)/i.test(low)) {
-        return 'Makeup & Beauty';
-      }
-      if (/(bag|handbag|purse|tote|clutch|backpack|wallet)/i.test(low)) {
-        return 'Bags & Handbags';
-      }
-      if (/(shoe|footwear|heel|sneaker|sandal|slipper|boot|loafer|slide)/i.test(low)) {
-        return 'Footwear & Shoes';
-      }
-      if (/(jewelry|jewellery|watch|necklace|bracelet|earring|ring|bangle|chain)/i.test(low)) {
-        return 'Jewelry & Watches';
-      }
-      if (/(hair|wig|frontal|closure|bundle|extension)/i.test(low)) {
-        return 'Hair & Wigs';
-      }
-      if (/(perfume|fragrance|scent|mist|spray|oud|cologne)/i.test(low)) {
-        return 'Perfumes & Scents';
-      }
-      if (/(glass|sunglass|belt|hat|cap|scarf|accessor)/i.test(low)) {
-        return 'Fashion Accessories';
-      }
-      if (/(fashion|apparel|cloth|wear|outfit|dress|gown|shirt|polo|trouser|jean|top|skirt|suit|set|kaftan|short)/i.test(low)) {
-        return 'Fashion & Apparel';
-      }
-      return clean.replace(/\b\w/g, c => c.toUpperCase());
-    }
-
-    function detectCategoryLabelFromProduct(name, desc, explicitCat, price = 0) {
-      const custom = canonicalizeCategoryLabel(explicitCat);
-      if (custom) return custom;
-
-      const text = ` ${name || ''} ${desc || ''} `.toLowerCase();
-      const rules = [
-        { label: 'Skincare & Masks', keys: ['mask', 'serum', 'cream', 'lotion', 'cleanser', 'toner', 'retinol', 'ampoule', 'collagen', 'facial', 'skin'] },
-        { label: 'Makeup & Beauty', keys: ['lip', 'gloss', 'lipstick', 'liner', 'eyeliner', 'mascara', 'eyeshadow', 'blush', 'foundation', 'powder', 'makeup', 'cosmetic', 'compact'] },
-        { label: 'Bags & Handbags', keys: ['bag', 'handbag', 'purse', 'clutch', 'tote', 'backpack', 'wallet', 'crossbody'] },
-        { label: 'Footwear & Shoes', keys: ['shoe', 'heel', 'sneaker', 'sandal', 'slipper', 'boot', 'loafer', 'slide', 'footwear', 'flat', 'mule'] },
-        { label: 'Jewelry & Watches', keys: ['necklace', 'bracelet', 'earring', 'ring', 'watch', 'bangle', 'anklet', 'chain', 'jewelry', 'jewellery'] },
-        { label: 'Hair & Wigs', keys: ['wig', 'hair', 'frontal', 'closure', 'bundle', 'extension'] },
-        { label: 'Perfumes & Scents', keys: ['perfume', 'fragrance', 'body mist', 'spray', 'oud', 'cologne', 'scent'] },
-        { label: 'Fashion Accessories', keys: ['sunglass', 'glass', 'belt', 'hat', 'cap', 'scarf', 'accessory', 'accessories'] },
-        { label: 'Fashion & Apparel', keys: ['dress', 'gown', 'shirt', 'top', 'blouse', 'polo', 'jean', 'trouser', 'pant', 'short', 'skirt', 'set', 'kaftan', 'hoodie', 'jacket', 'outfit', 'wear'] }
-      ];
-
-      for (const rule of rules) {
-        if (rule.keys.some(k => text.includes(k))) return rule.label;
-      }
-      if (Number(price || 0) > 0 && Number(price || 0) <= 2500) {
-        return 'Skincare & Masks';
-      }
-      return 'Fashion & Apparel';
-    }
-
-    function extractCleanWords(rawText) {
-      const cleaned = String(rawText || '')
-        .replace(/\.[a-z0-9]{2,5}$/i, '')
-        .replace(/sekiflex/gi, '')
-        .replace(/collection\s*piece\s*#?\d*/gi, '')
-        .replace(/signature\s*item/gi, '')
-        .replace(/\d+/g, '')
-        .replace(/[^a-zA-Z\s&-]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (!cleaned || cleaned.length < 3) return '';
-      return cleaned.replace(/\b\w/g, c => c.toUpperCase());
-    }
-
-    function fallbackProductCopy({ hintName = '', fileName = '', imageUrl = '', index = 0, price = 0 }) {
-      const urlName = String(imageUrl || '').split('/').pop() || '';
-      const words = extractCleanWords(hintName) || extractCleanWords(fileName) || extractCleanWords(urlName);
-      const category = detectCategoryLabelFromProduct(words, '', '', price);
-
-      if (words) {
-        const title = words.toLowerCase().startsWith('sekiflex') ? words : `Sekiflex ${words}`;
-        return {
-          name: title,
-          description: `${title} from Sekiflex Collections — designed for comfortable daily use and easy styling.`,
-          category,
-          usedFallback: true
-        };
-      }
-
-      if (category === 'Skincare & Masks') {
-        const maskNames = [
-          'Sekiflex Hydrating Facial Mask',
-          'Sekiflex Brightening Skin Mask',
-          'Sekiflex Nourishing Care Packet'
-        ];
-        const title = maskNames[Math.abs(Number(index || 0)) % maskNames.length];
-        return {
-          name: title,
-          description: `${title} from Sekiflex Collections. Add api/describe + a Google AI Studio GEMINI_API_KEY on Vercel for exact photo ingredient/variant naming.`,
-          category: 'Skincare & Masks',
-          usedFallback: true
-        };
-      }
-
-      const apparelNames = [
-        'Sekiflex Casual Wear Piece',
-        'Sekiflex Everyday Outfit',
-        'Sekiflex Boutique Garment'
-      ];
-      const title = apparelNames[Math.abs(Number(index || 0)) % apparelNames.length];
-      return {
-        name: title,
-        description: `${title} from Sekiflex Collections. Add api/describe + a Google AI Studio GEMINI_API_KEY on Vercel for exact photo identification.`,
-        category: 'Fashion & Apparel',
-        usedFallback: true
-      };
-    }
-
-    async function callVisionDescribe({ imageBase64 = '', mimeType = 'image/jpeg', imageUrl = '', hintName = '', fileName = '', index = 0, price = 0 }) {
-      try {
-        const res = await fetchWithTimeout(DESCRIBE_ENDPOINT, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            adminPass: ADMIN_PASS,
-            imageBase64,
-            mimeType,
-            imageUrl,
-            hintName
-          })
-        }, 25000);
-
-        const data = await res.json().catch(() => ({}));
-        const cleanedAiName = extractCleanWords(data.name || '');
-        if (!res.ok || !cleanedAiName || /^sekiflex$/i.test(cleanedAiName)) {
-          throw new Error(data.message || `AI vision error (${res.status})`);
-        }
-        const fullAiName = cleanedAiName.toLowerCase().startsWith('sekiflex')
-          ? cleanedAiName
-          : `Sekiflex ${cleanedAiName}`;
-
-        return {
-          name: fullAiName,
-          description: String(data.description || '').trim(),
-          category: String(data.category || detectCategoryLabelFromProduct(fullAiName, data.description, '', price)).trim(),
-          usedFallback: false
-        };
-      } catch (err) {
-        const fb = fallbackProductCopy({ hintName, fileName, imageUrl, index, price });
-        return { ...fb, fallbackReason: err.message };
-      }
     }
 
     async function readJsonFile(path, fallback) {
@@ -877,11 +750,6 @@
       const repoPath = `${folder}/${fileName}`;
 
       const base64Data = await readFileAsBase64(file);
-      if (!isVideo) {
-        lastUploadedImageBase64 = base64Data;
-        lastUploadedImageMime = file.type || 'image/jpeg';
-        lastUploadedFileName = file.name || '';
-      }
 
       await ghProxyCall(`contents/${repoPath}`, 'PUT', {
         message: `Upload ${isVideo ? 'video' : 'image'} ${fileName}`,
@@ -895,134 +763,71 @@
       return publicUrl;
     }
 
+    function canonicalizeCategoryLabel(label) {
+      const clean = String(label || '').trim().replace(/\s+/g, ' ');
+      const low = clean.toLowerCase();
+      if (!low) return '';
+      if (/(skincare|skin|mask|serum|cream|lotion|cleanser|toner|retinol|ampoule|collagen|facial)/i.test(low)) {
+        return 'Skincare & Masks';
+      }
+      if (/(makeup|cosmetic|lip|gloss|lipstick|liner|mascara|powder|blush|foundation|beauty)/i.test(low)) {
+        return 'Makeup & Beauty';
+      }
+      if (/(bag|handbag|purse|tote|clutch|backpack|wallet)/i.test(low)) {
+        return 'Bags & Handbags';
+      }
+      if (/(shoe|footwear|heel|sneaker|sandal|slipper|boot|loafer|slide)/i.test(low)) {
+        return 'Footwear & Shoes';
+      }
+      if (/(jewelry|jewellery|watch|necklace|bracelet|earring|ring|bangle|chain)/i.test(low)) {
+        return 'Jewelry & Watches';
+      }
+      if (/(hair|wig|frontal|closure|bundle|extension)/i.test(low)) {
+        return 'Hair & Wigs';
+      }
+      if (/(perfume|fragrance|scent|mist|spray|oud|cologne)/i.test(low)) {
+        return 'Perfumes & Scents';
+      }
+      if (/(glass|sunglass|belt|hat|cap|scarf|accessor)/i.test(low)) {
+        return 'Fashion Accessories';
+      }
+      if (/(fashion|apparel|cloth|wear|outfit|dress|gown|shirt|polo|trouser|jean|top|skirt|suit|set|kaftan|short)/i.test(low)) {
+        return 'Fashion & Apparel';
+      }
+      return clean.replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function detectCategoryLabelFromProduct(name, desc, explicitCat) {
+      const custom = canonicalizeCategoryLabel(explicitCat);
+      if (custom) return custom;
+
+      const text = ` ${name || ''} ${desc || ''} `.toLowerCase();
+      const rules = [
+        { label: 'Skincare & Masks', keys: ['mask', 'serum', 'cream', 'lotion', 'cleanser', 'toner', 'retinol', 'ampoule', 'collagen', 'facial', 'skin'] },
+        { label: 'Makeup & Beauty', keys: ['lip', 'gloss', 'lipstick', 'liner', 'eyeliner', 'mascara', 'eyeshadow', 'blush', 'foundation', 'powder', 'makeup', 'cosmetic', 'compact'] },
+        { label: 'Bags & Handbags', keys: ['bag', 'handbag', 'purse', 'clutch', 'tote', 'backpack', 'wallet', 'crossbody'] },
+        { label: 'Footwear & Shoes', keys: ['shoe', 'heel', 'sneaker', 'sandal', 'slipper', 'boot', 'loafer', 'slide', 'footwear', 'flat', 'mule'] },
+        { label: 'Jewelry & Watches', keys: ['necklace', 'bracelet', 'earring', 'ring', 'watch', 'bangle', 'anklet', 'chain', 'jewelry', 'jewellery'] },
+        { label: 'Hair & Wigs', keys: ['wig', 'hair', 'frontal', 'closure', 'bundle', 'extension'] },
+        { label: 'Perfumes & Scents', keys: ['perfume', 'fragrance', 'body mist', 'spray', 'oud', 'cologne', 'scent'] },
+        { label: 'Fashion Accessories', keys: ['sunglass', 'glass', 'belt', 'hat', 'cap', 'scarf', 'accessory', 'accessories'] },
+        { label: 'Fashion & Apparel', keys: ['dress', 'gown', 'shirt', 'top', 'blouse', 'polo', 'jean', 'trouser', 'pant', 'short', 'skirt', 'set', 'kaftan', 'hoodie', 'jacket', 'outfit', 'wear'] }
+      ];
+
+      for (const rule of rules) {
+        if (rule.keys.some(k => text.includes(k))) return rule.label;
+      }
+      return 'Fashion & Apparel';
+    }
+
     function syncCategoryFromFormInputs() {
       const nameVal = document.getElementById('pName')?.value || '';
       const descVal = document.getElementById('pDesc')?.value || '';
-      const priceVal = Number(document.getElementById('pPrice')?.value || 0);
       const catEl = document.getElementById('pCustomCategory');
       if (catEl && !catEl.dataset.manual) {
-        catEl.value = detectCategoryLabelFromProduct(nameVal, descVal, '', priceVal);
+        catEl.value = detectCategoryLabelFromProduct(nameVal, descVal, '');
       }
     }
-
-    function setFormGeneratingState(isLoading) {
-      const topBtn = document.getElementById('formGenerateBtnTop');
-      const botBtn = document.getElementById('formGenerateBtnBottom');
-      [topBtn, botBtn].forEach(b => {
-        if (!b) return;
-        b.disabled = isLoading;
-        b.textContent = isLoading ? 'Generating...' : '✨ Generate Name & Description';
-      });
-    }
-
-    window.applySmartNameAndDescriptionToForm = async function () {
-      const nameInput = document.getElementById('pName');
-      const descInput = document.getElementById('pDesc');
-      const catInput = document.getElementById('pCustomCategory');
-      const priceVal = Number(document.getElementById('pPrice')?.value || 0);
-      const imgUrl = (document.getElementById('pImgUrl')?.value || '').trim();
-
-      setFormGeneratingState(true);
-      try {
-        const result = await callVisionDescribe({
-          imageBase64: lastUploadedImageBase64,
-          mimeType: lastUploadedImageMime,
-          imageUrl: imgUrl,
-          hintName: nameInput?.value.trim() || '',
-          fileName: lastUploadedFileName,
-          index: productsCache.length,
-          price: priceVal
-        });
-
-        if (nameInput && result.name) nameInput.value = result.name;
-        if (descInput && result.description) descInput.value = result.description;
-        if (catInput) {
-          catInput.value = detectCategoryLabelFromProduct(result.name, result.description, result.category, priceVal);
-          delete catInput.dataset.manual;
-        }
-        showInlineNotice('prodMsg', `Applied "${result.name}" — check price and tap Publish!`, false);
-      } catch (err) {
-        showInlineNotice('prodMsg', 'Error: ' + err.message, true);
-      } finally {
-        setFormGeneratingState(false);
-      }
-    };
-
-    window.generateSingleProduct = async function (id) {
-      const idx = productsCache.findIndex(item => String(item.id) === String(id));
-      if (idx === -1) return;
-
-      const current = productsCache[idx];
-      const picUrl = (Array.isArray(current.images) && current.images[0]) ? current.images[0] : (current.image_url || '');
-      const priceVal = Number(current.base_price || 0);
-
-      showInlineNotice('prodMsg', `Generating name & description for product #${idx + 1}...`, false);
-      try {
-        const result = await callVisionDescribe({
-          imageUrl: picUrl,
-          hintName: '',
-          index: idx,
-          price: priceVal
-        });
-        const catObj = ensureUniqueCategory(detectCategoryLabelFromProduct(result.name, result.description, result.category, priceVal));
-        productsCache[idx] = {
-          ...current,
-          name: result.name,
-          description: result.description || current.description,
-          category_id: catObj.id,
-          category_name: catObj.name
-        };
-        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Ensure category: ${catObj.name}`);
-        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Generate product copy: ${result.name}`);
-        renderCategories();
-        renderProducts();
-        showInlineNotice('prodMsg', `Updated & saved "${result.name}" (${catObj.name})!`, false);
-      } catch (err) {
-        showInlineNotice('prodMsg', 'Error: ' + err.message, true);
-      }
-    };
-
-    document.getElementById('bulkFillAllBtn').addEventListener('click', async () => {
-      const btn = document.getElementById('bulkFillAllBtn');
-      btn.disabled = true;
-      btn.textContent = 'Generating All...';
-      try {
-        configCache.categories = [];
-        let updatedCount = 0;
-        const nextProducts = [];
-        for (let idx = 0; idx < productsCache.length; idx += 1) {
-          const p = productsCache[idx];
-          const picUrl = (Array.isArray(p.images) && p.images[0]) ? p.images[0] : (p.image_url || '');
-          const priceVal = Number(p.base_price || 0);
-          const result = await callVisionDescribe({
-            imageUrl: picUrl,
-            hintName: '',
-            index: idx,
-            price: priceVal
-          });
-          const catObj = ensureUniqueCategory(detectCategoryLabelFromProduct(result.name, result.description, result.category, priceVal));
-          updatedCount += 1;
-          nextProducts.push({
-            ...p,
-            name: result.name,
-            description: result.description || p.description,
-            category_id: catObj.id,
-            category_name: catObj.name
-          });
-        }
-        productsCache = nextProducts;
-        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Sync categories for all products');
-        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, 'Generate names & descriptions for all products');
-        renderCategories();
-        renderProducts();
-        showInlineNotice('bulkFillMsg', `Updated ${updatedCount} products with names, descriptions & categories.`, false);
-      } catch (err) {
-        showInlineNotice('bulkFillMsg', 'Error: ' + err.message, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '✨ Generate All Names & Descriptions';
-      }
-    });
 
     function normalizeCatKey(label) {
       return String(label || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -1109,6 +914,153 @@
         ordersSha = ordRes.sha || ordersSha;
       } catch {}
       renderOrders();
+      renderCustomerOrderHistory();
+    }
+
+    // NOTIFICATIONS & CUSTOMER ORDER HISTORY
+    function loadAlertContactInputs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(ALERT_CONTACT_KEY) || '{}');
+        const waEl = document.getElementById('storeAlertWhatsapp');
+        const emEl = document.getElementById('storeAlertEmail');
+        if (waEl && saved.whatsapp) waEl.value = saved.whatsapp;
+        if (emEl && saved.email) emEl.value = saved.email;
+      } catch {}
+    }
+
+    window.saveAlertContactSettings = function () {
+      const whatsapp = (document.getElementById('storeAlertWhatsapp')?.value || '').trim().replace(/[^0-9]/g, '');
+      const email = (document.getElementById('storeAlertEmail')?.value || '').trim();
+      localStorage.setItem(ALERT_CONTACT_KEY, JSON.stringify({ whatsapp, email }));
+      showInlineNotice('alertContactMsg', 'Saved your store WhatsApp & Email alert contacts.', false);
+    };
+
+    function formatPhoneForWhatsapp(rawPhone) {
+      const digits = String(rawPhone || '').replace(/[^0-9]/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('234')) return digits;
+      if (digits.startsWith('0')) return '234' + digits.slice(1);
+      return digits;
+    }
+
+    function buildOrderAlertMessage(o) {
+      const total = Number(o.order_amount || 0) + Number(o.delivery_amount || 0);
+      return [
+        `Sekiflex Collections Order Update`,
+        `Tracking: ${o.tracking_number || 'N/A'}`,
+        `Customer: ${o.customer_name || 'Customer'} (${o.customer_phone || ''})`,
+        `Items: ${o.package_description || ''}`,
+        `Total: ₦${total.toLocaleString()}`,
+        `Status: ${o.status || 'Order processing'}`,
+        `Destination: ${o.destination || ''}`,
+        o.custom_note ? `Note: ${o.custom_note}` : '',
+        `Track: https://sekiflexcollections.com/track.html`
+      ].filter(Boolean).join('\n');
+    }
+
+    window.sendCustomerWhatsappAlert = function (idx) {
+      const o = ordersCache[idx];
+      if (!o) return;
+      const phone = formatPhoneForWhatsapp(o.customer_phone);
+      const text = encodeURIComponent(buildOrderAlertMessage(o));
+      const url = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    };
+
+    window.sendStoreOwnerWhatsappAlert = function (idx) {
+      const o = ordersCache[idx];
+      if (!o) return;
+      const saved = JSON.parse(localStorage.getItem(ALERT_CONTACT_KEY) || '{}');
+      const ownerPhone = formatPhoneForWhatsapp(saved.whatsapp || '');
+      const text = encodeURIComponent(`[ADMIN COPY]\n${buildOrderAlertMessage(o)}`);
+      const url = ownerPhone ? `https://wa.me/${ownerPhone}?text=${text}` : `https://wa.me/?text=${text}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    };
+
+    window.sendOrderEmailAlert = function (idx) {
+      const o = ordersCache[idx];
+      if (!o) return;
+      const saved = JSON.parse(localStorage.getItem(ALERT_CONTACT_KEY) || '{}');
+      const toList = [o.customer_email, saved.email].filter(Boolean).join(',');
+      const subject = encodeURIComponent(`Sekiflex Collections Order ${o.tracking_number || ''} — ${o.status || 'Update'}`);
+      const body = encodeURIComponent(buildOrderAlertMessage(o));
+      window.location.href = `mailto:${encodeURIComponent(toList)}?subject=${subject}&body=${body}`;
+    };
+
+    window.sendOrderSmsAlert = function (idx) {
+      const o = ordersCache[idx];
+      if (!o) return;
+      const digits = String(o.customer_phone || '').replace(/[^0-9+]/g, '');
+      const body = encodeURIComponent(`Sekiflex Order ${o.tracking_number}: ${o.status}. Track at sekiflexcollections.com/track.html`);
+      window.location.href = `sms:${digits}?body=${body}`;
+    };
+
+    function renderCustomerOrderHistory() {
+      const container = document.getElementById('customerHistoryList');
+      if (!container) return;
+
+      const q = (document.getElementById('orderSearchInput')?.value || '').trim().toLowerCase();
+      const matchedOrders = ordersCache
+        .map((o, idx) => ({ ...o, _idx: idx }))
+        .filter(o =>
+          !q ||
+          String(o.tracking_number || '').toLowerCase().includes(q) ||
+          String(o.customer_name || '').toLowerCase().includes(q) ||
+          String(o.customer_phone || '').toLowerCase().includes(q)
+        );
+
+      if (!matchedOrders.length) {
+        container.innerHTML = '<p class="text-xs text-stone-400">No customer order history found yet. Publish an order above so it saves to `data/orders.json`.</p>';
+        return;
+      }
+
+      const groups = new Map();
+      matchedOrders.forEach(o => {
+        const phoneKey = String(o.customer_phone || '').replace(/[^0-9]/g, '') || (o.customer_name || 'Customer').toLowerCase();
+        if (!groups.has(phoneKey)) {
+          groups.set(phoneKey, {
+            customer_name: o.customer_name || 'Customer',
+            customer_phone: o.customer_phone || '',
+            customer_email: o.customer_email || '',
+            orders: []
+          });
+        }
+        groups.get(phoneKey).orders.push(o);
+      });
+
+      container.innerHTML = Array.from(groups.values()).map(grp => {
+        const spent = grp.orders.reduce((sum, item) => sum + Number(item.order_amount || 0) + Number(item.delivery_amount || 0), 0);
+        const rowsHtml = grp.orders.map(item => {
+          const itemTotal = Number(item.order_amount || 0) + Number(item.delivery_amount || 0);
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-amber-400/15 pt-2.5 mt-2.5 text-xs">
+              <div class="space-y-0.5">
+                <p class="font-mono font-bold text-amber-300">${item.tracking_number || 'Order'} • <span class="font-sans text-emerald-300">${item.status || 'Order processing'}</span></p>
+                <p class="text-stone-200">${item.package_description || ''} — <strong class="text-amber-400">₦${itemTotal.toLocaleString()}</strong></p>
+                <p class="text-[11px] text-stone-400">${item.destination || ''}${item.custom_note ? ` • Note: ${item.custom_note}` : ''}</p>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                <button type="button" onclick="sendCustomerWhatsappAlert(${item._idx})" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">WhatsApp Customer</button>
+                <button type="button" onclick="sendStoreOwnerWhatsappAlert(${item._idx})" class="px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 border border-amber-400/30 text-amber-200 font-bold">WhatsApp Me</button>
+                <button type="button" onclick="sendOrderEmailAlert(${item._idx})" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 font-bold">Email</button>
+                <button type="button" onclick="sendOrderSmsAlert(${item._idx})" class="px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 font-bold">SMS</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="border border-amber-400/25 rounded-xl p-3.5 bg-stone-950/75">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="font-bold text-sm text-white">${grp.customer_name} <span class="text-xs font-normal text-amber-300">(${grp.customer_phone || 'No phone'})</span></p>
+                <p class="text-[11px] text-stone-400">${grp.orders.length} order(s) • Total: <strong class="text-amber-400">₦${spent.toLocaleString()}</strong>${grp.customer_email ? ` • ${grp.customer_email}` : ''}</p>
+              </div>
+            </div>
+            ${rowsHtml}
+          </div>
+        `;
+      }).join('');
     }
 
     // DISPATCH PORTAL
@@ -1162,7 +1114,7 @@
       const btn = document.getElementById('addOrderBtn');
       const msg = document.getElementById('orderMsg');
       btn.disabled = true;
-      btn.textContent = 'Saving Dispatch Order...';
+      btn.textContent = 'Publishing Order...';
       msg.classList.add('hidden');
 
       try {
@@ -1197,15 +1149,16 @@
         };
 
         ordersCache.unshift(newOrder);
-        ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Add order: ${tracking}`);
+        ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Publish order: ${tracking}`);
         e.target.reset();
         renderOrders();
-        showInlineNotice('orderMsg', `Order ${tracking} saved!`, false);
+        renderCustomerOrderHistory();
+        showInlineNotice('orderMsg', `Published ${tracking} to data/orders.json and added to Customer Order History!`, false);
       } catch (err) {
         showInlineNotice('orderMsg', 'Error: ' + err.message, true);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Save Dispatch Order';
+        btn.textContent = 'Publish & Save Order to History';
       }
     });
 
@@ -1240,6 +1193,7 @@
         ordersCache[idx].custom_note = document.getElementById('editOrderCustomNote').value.trim();
         ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Update order ${ordersCache[idx].tracking_number}`);
         renderOrders();
+        renderCustomerOrderHistory();
         closeEditOrderModal();
       } catch (err) {
         showInlineNotice('orderMsg', 'Error: ' + err.message, true);
@@ -1257,6 +1211,7 @@
           ordersCache[idx].payment_status = 'Payment confirmed';
         }
         renderOrders();
+        renderCustomerOrderHistory();
         ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Update order ${ordersCache[idx].tracking_number}: ${newStatus}`);
         showInlineNotice('orderMsg', `Status updated to "${newStatus}".`, false);
       } catch (err) {
@@ -1270,6 +1225,7 @@
         const code = ordersCache[idx].tracking_number || 'this order';
         ordersCache.splice(idx, 1);
         renderOrders();
+        renderCustomerOrderHistory();
         ordersSha = await writeJsonFile(ORDERS_PATH, ordersSha, ordersCache, `Delete order ${code}`);
         showInlineNotice('orderMsg', `Removed order ${code}.`, false);
       } catch (err) {
@@ -1440,7 +1396,7 @@
             <span class="font-semibold text-stone-100">${c.name} <span class="text-amber-400 font-normal">(${count} items)</span></span>
             <button type="button" onclick="removeCategory(${idx})" class="text-rose-400 font-semibold">Remove</button>
           </div>`;
-      }).join('') || '<p class="text-xs text-stone-400">No categories yet — upload a product or tap "Auto-Group All Products Fresh".</p>';
+      }).join('') || '<p class="text-xs text-stone-400">No categories yet — publish a product or tap "Auto-Group All Products Fresh".</p>';
     }
 
     document.getElementById('clearAllCatsBtn').addEventListener('click', async () => {
@@ -1451,7 +1407,7 @@
         productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, 'Reset product category links');
         renderCategories();
         renderProducts();
-        showInlineNotice('catActionMsg', 'All old categories cleared! New uploads will auto-create clean categories without duplicates.', false);
+        showInlineNotice('catActionMsg', 'All old categories cleared!', false);
       } catch (err) {
         showInlineNotice('catActionMsg', 'Error: ' + err.message, true);
       }
@@ -1461,7 +1417,7 @@
       try {
         configCache.categories = [];
         productsCache = productsCache.map(p => {
-          const detectedLabel = detectCategoryLabelFromProduct(p.name, p.description, '', Number(p.base_price || 0));
+          const detectedLabel = detectCategoryLabelFromProduct(p.name, p.description, '');
           const catObj = ensureUniqueCategory(detectedLabel);
           return { ...p, category_id: catObj.id, category_name: catObj.name };
         });
@@ -1483,6 +1439,43 @@
         showInlineNotice('catActionMsg', 'Category removed.', false);
       } catch (err) {
         showInlineNotice('catActionMsg', 'Error: ' + err.message, true);
+      }
+    };
+
+    // DELETE ALL PRODUCTS TO START FRESH
+    window.deleteAllProductsFresh = async function () {
+      const btn = document.getElementById('deleteAllProductsBtn');
+      if (!confirmAllDeleteStep) {
+        confirmAllDeleteStep = true;
+        if (btn) btn.textContent = '⚠️ Tap Again to Wipe ALL Products';
+        showInlineNotice('bulkFillMsg', `Tap "Tap Again to Wipe ALL Products" to permanently delete all ${productsCache.length} products so you can upload fresh.`, true);
+        setTimeout(() => {
+          confirmAllDeleteStep = false;
+          if (btn) btn.textContent = '🗑️ Delete All Products';
+        }, 7000);
+        return;
+      }
+
+      confirmAllDeleteStep = false;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Deleting All...';
+      }
+      try {
+        productsCache = [];
+        configCache.categories = [];
+        configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, 'Reset categories for fresh product catalog');
+        productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, 'Delete all products for fresh upload');
+        renderCategories();
+        renderProducts();
+        showInlineNotice('bulkFillMsg', 'All products deleted! Use the Add New Product box at the top to upload your fresh products with exact names and prices.', false);
+      } catch (err) {
+        showInlineNotice('bulkFillMsg', 'Error: ' + err.message, true);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🗑️ Delete All Products';
+        }
       }
     };
 
@@ -1623,14 +1616,9 @@
         container.innerHTML = `
           <div class="border border-amber-400/25 rounded-xl p-4 bg-stone-950/70 flex flex-wrap items-center justify-between gap-3">
             <p class="text-xs text-stone-300"><strong>${productsCache.length} products</strong> collapsed so your admin screen stays clean.</p>
-            <div class="flex items-center gap-2 flex-wrap">
-              <button type="button" onclick="document.getElementById('bulkFillAllBtn').click()" class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-400/45 text-amber-300 text-xs font-extrabold">
-                ✨ Generate All
-              </button>
-              <button type="button" onclick="toggleAdminProductList()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold">
-                Show All Products (${productsCache.length})
-              </button>
-            </div>
+            <button type="button" onclick="toggleAdminProductList()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold">
+              Show All Products (${productsCache.length})
+            </button>
           </div>`;
         return;
       }
@@ -1670,7 +1658,6 @@
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0 flex-wrap">
-              <button type="button" onclick="generateSingleProduct('${safeId}')" class="text-xs px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 border border-amber-400/45 text-amber-300 font-extrabold transition">✨ Generate</button>
               <button type="button" onclick="openEditProdModal('${safeId}')" class="text-xs px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold transition">Edit</button>
               <button type="button" onclick="toggleActive('${safeId}')" class="text-xs px-3 py-1.5 rounded-lg border border-stone-700 text-stone-200 hover:bg-stone-800">${isLive ? 'Hide' : 'Show'}</button>
               <button type="button" onclick="deleteProduct('${safeId}')" class="text-xs px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold hover:bg-rose-500">Delete</button>
@@ -1690,7 +1677,6 @@
       try {
         const url = await uploadMediaFileToGitHub(file, document.getElementById('pUploadStatus'));
         document.getElementById('pImgUrl').value = url;
-        await applySmartNameAndDescriptionToForm();
       } catch (err) {
         const st = document.getElementById('pUploadStatus');
         st.textContent = 'Upload failed: ' + err.message;
@@ -1748,29 +1734,14 @@
 
       try {
         const imgUrl = document.getElementById('pImgUrl').value.trim();
+        const name = document.getElementById('pName').value.trim();
         const priceVal = Number(document.getElementById('pPrice').value || 0);
-        let name = document.getElementById('pName').value.trim();
-        let desc = document.getElementById('pDesc').value.trim();
-        let customCat = document.getElementById('pCustomCategory').value.trim();
+        const rawDesc = document.getElementById('pDesc').value.trim();
+        const customCat = document.getElementById('pCustomCategory').value.trim();
 
-        const generated = await callVisionDescribe({
-          imageBase64: lastUploadedImageBase64,
-          mimeType: lastUploadedImageMime,
-          imageUrl: imgUrl,
-          hintName: name,
-          fileName: lastUploadedFileName,
-          index: productsCache.length,
-          price: priceVal
-        });
-
-        if (!name || /^\d+$/.test(name) || /^sekiflex\s*\d*/i.test(name)) {
-          name = generated.name;
-        }
-        if (!desc) desc = generated.description;
-        if (!customCat) customCat = generated.category;
-
-        const detectedLabel = detectCategoryLabelFromProduct(name, desc, customCat, priceVal);
+        const detectedLabel = detectCategoryLabelFromProduct(name, rawDesc, customCat);
         const catObj = ensureUniqueCategory(detectedLabel);
+        const desc = rawDesc || `${name} from Sekiflex Collections — ${catObj.name}.`;
 
         const vidUrl = document.getElementById('pVidUrl').value.trim();
         const cmpVal = document.getElementById('pComparePrice').value;
@@ -1800,19 +1771,17 @@
         configSha = await writeJsonFile(CONFIG_PATH, configSha, configCache, `Ensure category: ${catObj.name}`);
         productsSha = await writeJsonFile(PRODUCTS_PATH, productsSha, productsCache, `Add product: ${name}`);
         e.target.reset();
-        lastUploadedImageBase64 = '';
-        lastUploadedFileName = '';
         delete document.getElementById('pCustomCategory').dataset.manual;
         document.getElementById('pUploadStatus').classList.add('hidden');
         document.getElementById('pVidUploadStatus').classList.add('hidden');
         renderCategories();
         renderProducts();
-        showInlineNotice('prodMsg', `Published "${name}" under "${catObj.name}"!`, false);
+        showInlineNotice('prodMsg', `Published "${name}" (₦${priceVal.toLocaleString()}) under "${catObj.name}"!`, false);
       } catch (err) {
         showInlineNotice('prodMsg', 'Error: ' + err.message, true);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Publish Product & Auto-Assign Category';
+        btn.textContent = 'Publish Product to Store';
       }
     });
 
@@ -1864,8 +1833,7 @@
         const name = document.getElementById('editProdName').value.trim();
         const desc = document.getElementById('editProdDesc').value.trim();
         const customCat = document.getElementById('editProdCategoryName').value.trim();
-        const priceVal = Number(document.getElementById('editProdPrice').value || 0);
-        const detectedLabel = detectCategoryLabelFromProduct(name, desc, customCat, priceVal);
+        const detectedLabel = detectCategoryLabelFromProduct(name, desc, customCat);
         const catObj = ensureUniqueCategory(detectedLabel);
 
         const imgUrl = document.getElementById('editProdImgUrl').value.trim();
@@ -1878,7 +1846,7 @@
           name,
           category_id: catObj.id,
           category_name: catObj.name,
-          base_price: priceVal,
+          base_price: Number(document.getElementById('editProdPrice').value),
           compare_at_price: cmpVal ? Number(cmpVal) : null,
           stock_quantity: Number(document.getElementById('editProdStock').value || 0),
           images: imgUrl ? [imgUrl, ...oldImages.slice(1)] : [],
@@ -1951,7 +1919,10 @@
     });
 
     document.getElementById('reloadAllBtn').addEventListener('click', loadAllData);
-    document.getElementById('orderSearchInput').addEventListener('input', renderOrders);
+    document.getElementById('orderSearchInput').addEventListener('input', () => {
+      renderOrders();
+      renderCustomerOrderHistory();
+    });
 
     if (sessionStorage.getItem(AUTH_SESSION_KEY) === '1') {
       showPortalHub();
