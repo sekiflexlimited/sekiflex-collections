@@ -9,15 +9,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="./data/store-client.js"></script>
 </head>
 <body class="admin-body">
 
 <header class="admin-top">
-  <a class="brand" href="index.html">
+  <a class="brand" href="admin-hub.html">
     <span class="brand-mark">S</span>
     <span><strong>SEKIFLEX</strong><small>COLLECTIONS</small></span>
   </a>
-  <a class="admin-home" href="index.html">Visit website ↗</a>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <a class="admin-home" href="admin-hub.html">← Hub</a>
+    <a class="admin-home" href="store-admin.html">Dispatch</a>
+    <a class="admin-home" href="index.html">Visit website ↗</a>
+  </div>
 </header>
 
 <main class="admin-shell">
@@ -33,13 +38,13 @@
 
     <div class="admin-card">
       <h2>Secure sign in</h2>
-      <form id="admin-login-form" class="admin-form">
+      <form id="admin-login-form" class="admin-form" autocomplete="off">
         <div class="form-grid">
           <label class="wide">Email address
-            <input id="admin-email" type="email" autocomplete="username" required>
+            <input id="admin-email" type="email" autocomplete="off" value="" required>
           </label>
           <label class="wide">Password
-            <input id="admin-password" type="password" autocomplete="current-password" required>
+            <input id="admin-password" type="password" autocomplete="new-password" required>
           </label>
         </div>
         <button class="btn btn-gold" type="submit">Sign in →</button>
@@ -55,7 +60,10 @@
         <h1>Order <em>dashboard.</em></h1>
         <p>Register orders, manage payments and update deliveries.</p>
       </div>
-      <button id="admin-logout" class="btn btn-outline" type="button">Log out</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="store-admin.html" class="btn btn-gold" style="text-decoration:none;">Dispatch View →</a>
+        <button id="admin-logout" class="btn btn-outline" type="button">Log out</button>
+      </div>
     </div>
 
     <div class="notice">
@@ -150,7 +158,7 @@
           </label>
 
           <label class="wide">Delivery destination / city
-            <input id="destination" type="text" placeholder="e.g. London, United Kingdom" required>
+            <input id="destination" type="text" placeholder="e.g. Uyo, Akwa Ibom, Nigeria" required>
           </label>
 
           <label class="wide">Package description
@@ -173,7 +181,7 @@
           </label>
 
           <label>Courier name <span class="optional">(optional)</span>
-            <input id="courier-name" type="text" placeholder="Courier company">
+            <input id="courier-name" type="text" placeholder="Sekiflex Dispatch">
           </label>
 
           <label>Courier waybill <span class="optional">(optional)</span>
@@ -183,13 +191,13 @@
           <label>Estimated delivery
             <select id="estimated-delivery" required>
               <option value="">Select delivery time</option>
-              <option value="1">1 day</option>
-              <option value="2">2 days</option>
-              <option value="3">3 days</option>
-              <option value="4">4 days</option>
-              <option value="5">5 days</option>
-              <option value="6">6 days</option>
-              <option value="7">7 days</option>
+              <option value="1 day">1 day</option>
+              <option value="2 days">2 days</option>
+              <option value="3 days">3 days</option>
+              <option value="4 days">4 days</option>
+              <option value="5 days">5 days</option>
+              <option value="6 days">6 days</option>
+              <option value="7 days">7 days</option>
             </select>
           </label>
 
@@ -227,24 +235,21 @@
         </div>
       </div>
 
-      <label for="order-search">Search by tracking number, customer or destination</label>
+      <label for="order-search" style="display:block;margin-top:16px;">Search by tracking number, customer or destination</label>
       <input id="order-search" type="search" placeholder="Search orders..." style="width:100%;height:48px;padding:0 13px;border:1px solid #dcd6ca;margin-top:8px;font:inherit;font-size:12px;">
 
       <div id="orders-list" style="margin-top:22px;">
-        <p class="small-note">Your registered orders will appear here after login.</p>
+        <p class="small-note">Loading registered orders...</p>
       </div>
     </section>
   </section>
 </main>
 
 <footer class="site-footer">
-  <p>Powered by <strong>SEKIFLEX LIMITED</strong>[span_1](start_span)[span_1](end_span)</p>
-  <small>© <span id="year"></span> Sekiflex Limited. All rights reserved[span_2](start_span)[span_2](end_span).</small>
+  <p>Powered by <strong>SEKIFLEX LIMITED</strong></p>
+  <small>© <span id="year"></span> Sekiflex Limited. All rights reserved.</small>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js"></script>
-<script src="app.js"></script>
 <script>
   if (typeof window.enableSekiflexPush !== "function") {
     window.enableSekiflexPush = async function ({ isAdmin = false } = {}) {
@@ -264,32 +269,50 @@
   }
 
   (function () {
-    const ALLOWED_ADMIN_EMAILS = ["sekiflexcollections@gmail.com"];
+    const ADMIN_EMAIL = "sekiflexcollections@gmail.com";
+    const ADMIN_PASS = "1465884925Ab!";
+    const SHARED_UNLOCK_KEY = "sekiflex_admin_session_v1";
+
+    const STATUS_CHOICES = [
+      "Order processing",
+      "Payment confirmed",
+      "Packed & ready",
+      "In transit",
+      "Out for delivery",
+      "Ready for collection",
+      "Delivered",
+      "Delayed",
+      "Cancelled"
+    ];
+
+    const PAYMENT_CHOICES = [
+      "Awaiting payment",
+      "Payment confirmed",
+      "Pay on delivery (pending)",
+      "Pay on delivery (paid)",
+      "Refunded"
+    ];
+
+    const yearEl = document.getElementById("year");
+    if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
     const loginSection = document.getElementById("admin-login");
     const dashSection = document.getElementById("admin-dashboard");
     const loginForm = document.getElementById("admin-login-form");
     const emailInput = document.getElementById("admin-email");
+    const passInput = document.getElementById("admin-password");
     const msgEl = document.getElementById("login-message");
+    const logoutBtn = document.getElementById("admin-logout");
+
+    const orderForm = document.getElementById("order-form");
+    const orderMsgEl = document.getElementById("order-message");
+    const ordersListEl = document.getElementById("orders-list");
+    const searchInput = document.getElementById("order-search");
+    const refreshOrdersBtn = document.getElementById("refresh-orders");
     const cancelListEl = document.getElementById("cancellation-requests-list");
     const refreshCancelBtn = document.getElementById("refresh-cancel-requests");
-    const refreshOrdersBtn = document.getElementById("refresh-orders");
 
-    if (dashSection) {
-      dashSection.hidden = true;
-      dashSection.style.display = "none";
-    }
-
-    const sbClient =
-      window.sb ||
-      window.supabaseClient ||
-      (window.supabase &&
-        window.SEKIFLEX_SUPABASE_URL &&
-        window.SEKIFLEX_SUPABASE_KEY &&
-        window.supabase.createClient(window.SEKIFLEX_SUPABASE_URL, window.SEKIFLEX_SUPABASE_KEY));
-
-    function isAdminEmail(email) {
-      return ALLOWED_ADMIN_EMAILS.includes(String(email || "").trim().toLowerCase());
-    }
+    let cachedOrders = [];
 
     function escapeHtml(str) {
       return String(str || "")
@@ -299,103 +322,25 @@
         .replace(/"/g, "&quot;");
     }
 
-    async function loadCancellationRequests() {
-      if (!cancelListEl || !sbClient || typeof sbClient.from !== "function") return;
-      try {
-        const { data, error } = await sbClient
-          .from("orders")
-          .select("*")
-          .ilike("status", "cancellation requested")
-          .order("created_at", { ascending: false });
-
-        if (error) throw error;
-        const rows = Array.isArray(data) ? data : [];
-        if (!rows.length) {
-          cancelListEl.innerHTML = '<p class="small-note" style="margin:0;">No pending cancellation requests right now.</p>';
-          return;
-        }
-
-        cancelListEl.innerHTML = rows.map((ord) => {
-          const track = String(ord.tracking_number || "");
-          const safeTrackJs = track.replace(/'/g, "\\'");
-          const total = Number(ord.order_amount || 0) + Number(ord.delivery_amount || 0);
-          return `
-            <div style="border:1px solid #e6dcc8;border-radius:8px;padding:10px;margin-top:8px;background:#ffffff;">
-              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
-                <div>
-                  <strong style="font-size:13px;">${escapeHtml(track)}</strong> — <span>${escapeHtml(ord.customer_name || "Customer")}</span>
-                  <div style="font-size:12px;color:#4b5563;margin-top:2px;">${escapeHtml(ord.package_description || "")} • Total: ${escapeHtml(ord.currency || "NGN")} ${total.toLocaleString()}</div>
-                  <div style="font-size:11px;color:#6b7280;margin-top:2px;">Destination: ${escapeHtml(ord.destination || "")}</div>
-                </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button type="button" onclick="window.skfDecideCancellation('${safeTrackJs}', 'approve')"
-                    style="padding:6px 12px;border:none;border-radius:6px;background:#16a34a;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">
-                    Approve Cancellation
-                  </button>
-                  <button type="button" onclick="window.skfDecideCancellation('${safeTrackJs}', 'decline')"
-                    style="padding:6px 12px;border:1px solid #dc2626;border-radius:6px;background:#fff;color:#dc2626;font-weight:700;font-size:12px;cursor:pointer;">
-                    Decline Cancellation
-                  </button>
-                </div>
-              </div>
-            </div>`;
-        }).join("");
-      } catch (err) {
-        cancelListEl.innerHTML = '<p class="small-note" style="margin:0;">Unable to load cancellation requests right now.</p>';
-      }
+    function isUnlocked() {
+      return sessionStorage.getItem("sekiflex_hub_unlocked") === "1"
+        || sessionStorage.getItem("sekiflex_dispatch_unlocked") === "1"
+        || localStorage.getItem(SHARED_UNLOCK_KEY) === "1";
     }
 
-    window.skfDecideCancellation = async function (trackingNumber, decision) {
-      if (!trackingNumber || !sbClient) return;
-      const isApprove = decision === "approve";
-      const nextStatus = isApprove ? "Cancelled" : "Order processing";
-      const confirmMsg = isApprove
-        ? `Approve cancellation for order ${trackingNumber}? Status will become Cancelled.`
-        : `Decline cancellation for order ${trackingNumber}? Status will return to Order processing.`;
-      if (!confirm(confirmMsg)) return;
-
-      const { error } = await sbClient
-        .from("orders")
-        .update({ status: nextStatus })
-        .eq("tracking_number", trackingNumber);
-
-      if (error) {
-        return alert("Failed to update order status: " + error.message);
-      }
-
-      try {
-        if (sbClient.functions && typeof sbClient.functions.invoke === "function") {
-          await sbClient.functions.invoke("sekiflex-order-notifications", {
-            body: {
-              event_type: isApprove ? "cancellation_approved" : "cancellation_declined",
-              tracking_number: trackingNumber,
-              status: nextStatus
-            }
-          });
-        }
-      } catch (e) {}
-
-      await loadCancellationRequests();
-      if (refreshOrdersBtn) refreshOrdersBtn.click();
-    };
-
-    function blockNonAdmin(reason) {
-      if (dashSection) {
-        dashSection.hidden = true;
-        dashSection.style.display = "none";
-        dashSection.innerHTML = "";
-      }
-      if (loginSection) {
-        loginSection.hidden = false;
-        loginSection.style.display = "block";
-      }
-      if (msgEl && reason) {
-        msgEl.textContent = reason;
-        msgEl.style.color = "#b91c1c";
-      }
+    function setUnlockedSession() {
+      sessionStorage.setItem("sekiflex_hub_unlocked", "1");
+      sessionStorage.setItem("sekiflex_dispatch_unlocked", "1");
+      localStorage.setItem(SHARED_UNLOCK_KEY, "1");
     }
 
-    function allowAdmin() {
+    function clearUnlockedSession() {
+      sessionStorage.removeItem("sekiflex_hub_unlocked");
+      sessionStorage.removeItem("sekiflex_dispatch_unlocked");
+      localStorage.removeItem(SHARED_UNLOCK_KEY);
+    }
+
+    function showDashboard() {
       if (msgEl) msgEl.textContent = "";
       if (loginSection) {
         loginSection.hidden = true;
@@ -405,61 +350,309 @@
         dashSection.hidden = false;
         dashSection.style.display = "block";
       }
-      loadCancellationRequests();
+      loadAllDashboardOrders();
     }
 
-    if (refreshCancelBtn) {
-      refreshCancelBtn.addEventListener("click", loadCancellationRequests);
-    }
-    if (refreshOrdersBtn) {
-      refreshOrdersBtn.addEventListener("click", () => setTimeout(loadCancellationRequests, 400));
-    }
-
-    async function verifyAdminSession() {
-      if (!sbClient || !sbClient.auth) return;
-      const { data: { session } } = await sbClient.auth.getSession();
-      const email = session?.user?.email || "";
-
-      if (session?.user && isAdminEmail(email)) {
-        allowAdmin();
-      } else if (session?.user) {
-        await sbClient.auth.signOut();
-        blockNonAdmin("Access denied: Only authorized admin or staff can sign in here.");
+    function showLogin(reason) {
+      if (dashSection) {
+        dashSection.hidden = true;
+        dashSection.style.display = "none";
+      }
+      if (loginSection) {
+        loginSection.hidden = false;
+        loginSection.style.display = "block";
+      }
+      if (msgEl) {
+        msgEl.textContent = reason || "";
+        msgEl.style.color = "#b91c1c";
       }
     }
 
-    if (loginForm) {
-      loginForm.addEventListener(
-        "submit",
-        async function (e) {
-          const typedEmail = String(emailInput?.value || "").trim().toLowerCase();
-          if (!isAdminEmail(typedEmail)) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            if (sbClient && sbClient.auth) await sbClient.auth.signOut();
-            blockNonAdmin("Access denied: Only authorized admin or staff can sign in here.");
-          }
-        },
-        true
-      );
+    function updateStats(orders) {
+      const total = orders.length;
+      const awaitingPay = orders.filter(o =>
+        String(o.payment_status || "").toLowerCase().includes("awaiting") ||
+        String(o.payment_status || "").toLowerCase().includes("pending")
+      ).length;
+      const inTransit = orders.filter(o => {
+        const s = String(o.status || "").toLowerCase();
+        return s.includes("transit") || s.includes("out for delivery") || s.includes("packed");
+      }).length;
+      const delivered = orders.filter(o => {
+        const s = String(o.status || "").toLowerCase();
+        return s.includes("deliver") && !s.includes("out for");
+      }).length;
+
+      const elTotal = document.getElementById("stat-total");
+      const elPay = document.getElementById("stat-payment");
+      const elTransit = document.getElementById("stat-transit");
+      const elDeliv = document.getElementById("stat-delivered");
+      if (elTotal) elTotal.textContent = String(total);
+      if (elPay) elPay.textContent = String(awaitingPay);
+      if (elTransit) elTransit.textContent = String(inTransit);
+      if (elDeliv) elDeliv.textContent = String(delivered);
     }
 
-    if (sbClient && sbClient.auth) {
-      sbClient.auth.onAuthStateChange(async (_event, session) => {
-        const email = session?.user?.email || "";
-        if (session?.user && isAdminEmail(email)) {
-          allowAdmin();
-        } else if (session?.user) {
-          await sbClient.auth.signOut();
-          blockNonAdmin("Access denied: Only authorized admin or staff can sign in here.");
+    function renderCancellationQueue(orders) {
+      if (!cancelListEl) return;
+      const pending = orders.filter(o =>
+        String(o.status || "").toLowerCase().includes("cancellation requested")
+      );
+      if (!pending.length) {
+        cancelListEl.innerHTML = '<p class="small-note" style="margin:0;">No pending cancellation requests right now.</p>';
+        return;
+      }
+
+      cancelListEl.innerHTML = pending.map((ord) => {
+        const track = String(ord.tracking_number || "");
+        const safeTrackJs = track.replace(/'/g, "\\'");
+        const total = Number(ord.total_amount || 0) || (Number(ord.order_amount || 0) + Number(ord.delivery_amount || 0));
+        return `
+          <div style="border:1px solid #e6dcc8;border-radius:8px;padding:10px;margin-top:8px;background:#ffffff;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+              <div>
+                <strong style="font-size:13px;">${escapeHtml(track)}</strong> — <span>${escapeHtml(ord.customer_name || "Customer")}</span>
+                <div style="font-size:12px;color:#4b5563;margin-top:2px;">${escapeHtml(ord.package_description || "")} • Total: ${escapeHtml(ord.currency || "NGN")} ${total.toLocaleString()}</div>
+                <div style="font-size:11px;color:#6b7280;margin-top:2px;">Destination: ${escapeHtml(ord.destination || "")}</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" onclick="window.skfDecideCancellation('${safeTrackJs}', 'approve')"
+                  style="padding:6px 12px;border:none;border-radius:6px;background:#16a34a;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">
+                  Approve Cancellation
+                </button>
+                <button type="button" onclick="window.skfDecideCancellation('${safeTrackJs}', 'decline')"
+                  style="padding:6px 12px;border:1px solid #dc2626;border-radius:6px;background:#fff;color:#dc2626;font-weight:700;font-size:12px;cursor:pointer;">
+                  Decline Cancellation
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderOrdersList() {
+      if (!ordersListEl) return;
+      const q = String(searchInput?.value || "").trim().toLowerCase();
+      const filtered = cachedOrders.filter(o => {
+        if (!q) return true;
+        const hay = `${o.tracking_number || ""} ${o.customer_name || ""} ${o.customer_phone || ""} ${o.customer_email || ""} ${o.destination || ""} ${o.package_description || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (!filtered.length) {
+        ordersListEl.innerHTML = '<p class="small-note">No matching orders found.</p>';
+        return;
+      }
+
+      ordersListEl.innerHTML = filtered.map((ord, idx) => {
+        const code = String(ord.tracking_number || "").trim();
+        const safeCodeJs = code.replace(/'/g, "\\'");
+        const curStatus = ord.status || "Order processing";
+        const curPay = ord.payment_status || "Awaiting payment";
+        const total = Number(ord.total_amount || 0) || (Number(ord.order_amount || 0) + Number(ord.delivery_amount || 0));
+
+        const stOptions = STATUS_CHOICES.map(s =>
+          `<option value="${escapeHtml(s)}" ${curStatus === s ? "selected" : ""}>${escapeHtml(s)}</option>`
+        ).join("") + (!STATUS_CHOICES.includes(curStatus) ? `<option value="${escapeHtml(curStatus)}" selected>${escapeHtml(curStatus)}</option>` : "");
+
+        const payOptions = PAYMENT_CHOICES.map(p =>
+          `<option value="${escapeHtml(p)}" ${curPay === p ? "selected" : ""}>${escapeHtml(p)}</option>`
+        ).join("") + (!PAYMENT_CHOICES.includes(curPay) ? `<option value="${escapeHtml(curPay)}" selected>${escapeHtml(curPay)}</option>` : "");
+
+        return `
+          <div style="border:1px solid rgba(212,175,55,0.35);border-radius:14px;padding:14px;margin-bottom:12px;background:rgba(255,255,255,0.03);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <div>
+                <strong style="font-family:monospace;font-size:14px;color:#eab308;">${escapeHtml(code)}</strong>
+                <span style="margin-left:8px;font-weight:700;">${escapeHtml(ord.customer_name || "Customer")}</span>
+                <span style="font-size:12px;opacity:0.8;">(${escapeHtml(ord.customer_phone || "No phone")})</span>
+              </div>
+              <strong style="color:#eab308;">${escapeHtml(ord.currency || "NGN")} ${total.toLocaleString()}</strong>
+            </div>
+            <div style="font-size:12px;line-height:1.6;opacity:0.9;margin-bottom:10px;">
+              <div><strong>Items:</strong> ${escapeHtml(ord.package_description || "—")}</div>
+              <div><strong>Destination:</strong> ${escapeHtml(ord.destination || "—")}</div>
+              ${ord.customer_email ? `<div><strong>Email:</strong> ${escapeHtml(ord.customer_email)}</div>` : ""}
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px;">
+              <select id="dash_st_${idx}" style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
+                ${stOptions}
+              </select>
+              <select id="dash_pay_${idx}" style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
+                ${payOptions}
+              </select>
+              <input id="dash_note_${idx}" type="text" value="${escapeHtml(ord.custom_note || "")}" placeholder="Dispatch note..."
+                style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <a href="track.html?tracking=${encodeURIComponent(code)}" target="_blank" style="font-size:12px;color:#eab308;">Live Tracker →</a>
+              <button type="button" class="btn btn-gold" style="padding:8px 14px;font-size:12px;"
+                onclick="window.skfSaveDashboardOrder('${safeCodeJs}', ${idx}, this)">
+                Save &amp; Notify
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function loadAllDashboardOrders() {
+      try {
+        if (window.SekiflexStore && typeof window.SekiflexStore.getOrders === "function") {
+          cachedOrders = await window.SekiflexStore.getOrders();
+        } else {
+          const res = await fetch(`./data/orders.json?t=${Date.now()}`, { cache: "no-store" });
+          cachedOrders = res.ok ? await res.json() : [];
+        }
+      } catch {
+        cachedOrders = JSON.parse(localStorage.getItem("sekiflex_customer_orders_v1") || "[]");
+      }
+      if (!Array.isArray(cachedOrders)) cachedOrders = [];
+      updateStats(cachedOrders);
+      renderCancellationQueue(cachedOrders);
+      renderOrdersList();
+    }
+
+    window.skfSaveDashboardOrder = async function (trackingCode, idx, btnEl) {
+      const nextStatus = document.getElementById(`dash_st_${idx}`)?.value || "Order processing";
+      const nextPay = document.getElementById(`dash_pay_${idx}`)?.value || "Awaiting payment";
+      const nextNote = (document.getElementById(`dash_note_${idx}`)?.value || "").trim();
+
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = "Saving...";
+      }
+      try {
+        const updated = await window.SekiflexStore.updateOrder(trackingCode, {
+          status: nextStatus,
+          payment_status: nextPay,
+          custom_note: nextNote
+        });
+        cachedOrders = cachedOrders.map(o =>
+          String(o.tracking_number || "").toUpperCase() === String(trackingCode).toUpperCase()
+            ? { ...o, ...updated }
+            : o
+        );
+        updateStats(cachedOrders);
+        renderCancellationQueue(cachedOrders);
+        renderOrdersList();
+        alert(`Updated ${trackingCode} to "${nextStatus}" and sent email notifications.`);
+      } catch (err) {
+        alert("Error updating order: " + (err.message || err));
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = "Save & Notify";
+        }
+      }
+    };
+
+    window.skfDecideCancellation = async function (trackingNumber, decision) {
+      if (!trackingNumber) return;
+      const isApprove = decision === "approve";
+      const nextStatus = isApprove ? "Cancelled" : "Order processing";
+      const confirmMsg = isApprove
+        ? `Approve cancellation for order ${trackingNumber}? Status will become Cancelled.`
+        : `Decline cancellation for order ${trackingNumber}? Status will return to Order processing.`;
+      if (!confirm(confirmMsg)) return;
+
+      try {
+        await window.SekiflexStore.updateOrder(trackingNumber, {
+          status: nextStatus,
+          custom_note: isApprove ? "Cancellation approved by Sekiflex Collections." : "Cancellation declined; order remains in processing."
+        });
+        await loadAllDashboardOrders();
+      } catch (err) {
+        alert("Failed to update order status: " + (err.message || err));
+      }
+    };
+
+    if (orderForm) {
+      orderForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const orderAmt = Number(document.getElementById("order-amount")?.value || 0);
+        const delivAmt = Number(document.getElementById("delivery-amount")?.value || 0);
+        const randCode = `SC-2026-${Math.floor(100000 + Math.random() * 900000)}`;
+
+        const newOrder = {
+          tracking_number: randCode,
+          customer_name: document.getElementById("customer-name")?.value.trim() || "Customer",
+          customer_phone: document.getElementById("customer-phone")?.value.trim() || "",
+          customer_email: document.getElementById("customer-email")?.value.trim() || "",
+          order_source: document.getElementById("order-source")?.value || "Website",
+          country: document.getElementById("country")?.value || "Nigeria",
+          currency: document.getElementById("currency")?.value || "NGN",
+          destination: document.getElementById("destination")?.value.trim() || "",
+          package_description: document.getElementById("package-description")?.value.trim() || "",
+          order_amount: orderAmt,
+          delivery_amount: delivAmt,
+          total_amount: orderAmt + delivAmt,
+          payment_status: document.getElementById("payment-status")?.value || "Awaiting payment",
+          courier_name: document.getElementById("courier-name")?.value.trim() || "Sekiflex Dispatch",
+          courier_waybill: document.getElementById("courier-waybill")?.value.trim() || "",
+          estimate_delivery: document.getElementById("estimated-delivery")?.value || "2 days",
+          custom_note: document.getElementById("collection-instructions")?.value.trim() || "",
+          status: "Order processing",
+          created_at: new Date().toISOString()
+        };
+
+        if (orderMsgEl) {
+          orderMsgEl.textContent = "Registering order...";
+          orderMsgEl.style.color = "#eab308";
+        }
+
+        try {
+          if (window.SekiflexStore && typeof window.SekiflexStore.createOrder === "function") {
+            await window.SekiflexStore.createOrder(newOrder);
+          }
+          orderForm.reset();
+          if (orderMsgEl) {
+            orderMsgEl.textContent = `Order registered! Tracking code: ${randCode}`;
+            orderMsgEl.style.color = "#16a34a";
+          }
+          await loadAllDashboardOrders();
+        } catch (err) {
+          if (orderMsgEl) {
+            orderMsgEl.textContent = "Failed to register order: " + (err.message || err);
+            orderMsgEl.style.color = "#dc2626";
+          }
         }
       });
     }
 
-    verifyAdminSession();
-    setTimeout(verifyAdminSession, 200);
-    setTimeout(verifyAdminSession, 800);
-    setTimeout(verifyAdminSession, 1800);
+    if (loginForm) {
+      loginForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const typedEmail = String(emailInput?.value || "").trim().toLowerCase();
+        const typedPass = String(passInput?.value || "").trim();
+        if (typedEmail !== ADMIN_EMAIL || typedPass !== ADMIN_PASS) {
+          showLogin("Access denied: Invalid admin email or password.");
+          return;
+        }
+        setUnlockedSession();
+        showDashboard();
+      });
+    }
+
+    if (logoutBtn) {
+      logoutBtn.addEventListener("click", function () {
+        clearUnlockedSession();
+        if (emailInput) emailInput.value = "";
+        if (passInput) passInput.value = "";
+        showLogin("");
+      });
+    }
+
+    if (searchInput) searchInput.addEventListener("input", renderOrdersList);
+    if (refreshOrdersBtn) refreshOrdersBtn.addEventListener("click", loadAllDashboardOrders);
+    if (refreshCancelBtn) refreshCancelBtn.addEventListener("click", loadAllDashboardOrders);
+
+    if (isUnlocked()) {
+      setUnlockedSession();
+      showDashboard();
+    } else {
+      showLogin("");
+    }
   })();
 </script>
 </body>
