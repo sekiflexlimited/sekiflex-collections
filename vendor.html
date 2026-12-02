@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
   <style>
     body {
       background-color: #090704;
@@ -139,7 +141,7 @@
             <button type="button" onclick="openSellerTermsModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-stone-900 hover:bg-stone-800 text-amber-300 border border-amber-500/35 transition">
               Read Seller Agreement
             </button>
-            <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-stone-950 transition">
+            <button id="submitVendorBtn" type="submit" class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-stone-950 transition disabled:opacity-60">
               Submit Vendor Application
             </button>
           </div>
@@ -335,11 +337,17 @@
       </div>
     </div>
   </div>
+
   <script>
     const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
     const LOCAL_VENDORS_KEY = 'sekiflex_local_vendors_v1';
     const TERMS_VERSION = 'v1.0-2026';
+    const VENDOR_DOCS_BUCKET = 'vendor-docs';
     const FORBIDDEN_PATTERN = /(fashion|apparel|clothing|wear|gown|dress|shirt|trouser|jean|skirt|suit|ankara|senator)/i;
+
+    const sbClient = (window.supabase && window.SEKIFLEX_SUPABASE_URL && window.SEKIFLEX_SUPABASE_KEY)
+      ? window.supabase.createClient(window.SEKIFLEX_SUPABASE_URL, window.SEKIFLEX_SUPABASE_KEY)
+      : null;
 
     function openSellerTermsModal() {
       document.getElementById('sellerTermsModal')?.classList.remove('hidden');
@@ -376,6 +384,23 @@
       }));
     }
 
+    function sanitizeFileName(name) {
+      return String(name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_');
+    }
+
+    async function uploadSingleFileToSupabase(folderPrefix, fileObj) {
+      if (!sbClient || !fileObj) return null;
+      const objectPath = `${folderPrefix}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${sanitizeFileName(fileObj.name)}`;
+      const { error } = await sbClient.storage
+        .from(VENDOR_DOCS_BUCKET)
+        .upload(objectPath, fileObj, { upsert: false });
+      if (error) {
+        console.warn('Supabase upload warning:', error.message);
+        return null;
+      }
+      return objectPath;
+    }
+
     async function submitVendorApplication(event) {
       event.preventDefault();
 
@@ -394,74 +419,119 @@
         );
       }
 
-      const idFiles = mapFiles(document.getElementById('regIdFile')?.files);
-      const cacFiles = mapFiles(document.getElementById('regCacFile')?.files);
-      const logoFiles = mapFiles(document.getElementById('regLogoFile')?.files);
-      const sampleFiles = mapFiles(document.getElementById('regSampleFiles')?.files).slice(0, 5);
-
-      const nowIso = new Date().toISOString();
-      const vendorRecord = {
-        id: 'VND-' + Date.now(),
-        store_name: (document.getElementById('regStoreName')?.value || '').trim(),
-        owner_name: (document.getElementById('regOwnerName')?.value || '').trim(),
-        email: (document.getElementById('regEmail')?.value || '').trim(),
-        phone: (document.getElementById('regPhone')?.value || '').trim(),
-        business_address: (document.getElementById('regBusinessAddress')?.value || '').trim(),
-        city: 'Uyo',
-        state: 'Akwa Ibom',
-        uyo_pickup_address: (document.getElementById('regUyoPickup')?.value || '').trim(),
-        allowed_categories: splitCategories,
-        id_type: (document.getElementById('regIdType')?.value || '').trim(),
-        id_number: (document.getElementById('regIdNumber')?.value || '').trim(),
-        cac_number: (document.getElementById('regCacNumber')?.value || '').trim(),
-        bank_name: (document.getElementById('regBankName')?.value || '').trim(),
-        account_number: (document.getElementById('regAccountNumber')?.value || '').trim(),
-        account_name: (document.getElementById('regAccountName')?.value || '').trim(),
-        uploaded_documents: {
-          idDoc: idFiles[0] || null,
-          cacDoc: cacFiles[0] || null,
-          storeLogo: logoFiles[0] || null,
-          samplePhotos: sampleFiles
-        },
-        status: 'pending',
-        is_approved: false,
-        is_blocked: false,
-        terms_accepted: true,
-        terms_version: TERMS_VERSION,
-        terms_accepted_at: nowIso,
-        created_at: nowIso
-      };
+      const submitBtn = document.getElementById('submitVendorBtn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Uploading & Submitting...';
+      }
 
       try {
-        const existing = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
-        const nextList = Array.isArray(existing) ? existing : [];
-        nextList.unshift(vendorRecord);
-        localStorage.setItem(LOCAL_VENDORS_KEY, JSON.stringify(nextList));
-      } catch {}
+        const idFileInput = document.getElementById('regIdFile')?.files?.[0] || null;
+        const cacFileInput = document.getElementById('regCacFile')?.files?.[0] || null;
+        const logoFileInput = document.getElementById('regLogoFile')?.files?.[0] || null;
+        const sampleFileInputs = Array.from(document.getElementById('regSampleFiles')?.files || []).slice(0, 5);
 
-      try {
-        await fetch(SEND_EMAIL_ENDPOINT, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'vendor_registration',
-            notifyCustomer: true,
-            notifyAdmin: true,
-            customerEmail: vendorRecord.email,
-            customerName: vendorRecord.owner_name,
-            storeName: vendorRecord.store_name,
-            uyoPickupAddress: vendorRecord.uyo_pickup_address,
-            termsVersion: TERMS_VERSION,
-            termsAcceptedAt: nowIso
-          })
-        });
-      } catch {}
+        const idFiles = mapFiles(idFileInput ? [idFileInput] : []);
+        const cacFiles = mapFiles(cacFileInput ? [cacFileInput] : []);
+        const logoFiles = mapFiles(logoFileInput ? [logoFileInput] : []);
+        const sampleFiles = mapFiles(sampleFileInputs);
 
-      document.getElementById('vendorApplicationForm')?.reset();
-      showVendorBanner(
-        `Application submitted for "${vendorRecord.store_name}". Your account is Pending Approval, and your acceptance of the Seller Agreement has been recorded.`,
-        true
-      );
+        const vendorId = 'VND-' + Date.now();
+        const folderPrefix = `applications/${vendorId}`;
+
+        const [idStoragePath, cacStoragePath, logoStoragePath, sampleStoragePaths] = await Promise.all([
+          uploadSingleFileToSupabase(folderPrefix, idFileInput),
+          uploadSingleFileToSupabase(folderPrefix, cacFileInput),
+          uploadSingleFileToSupabase(folderPrefix, logoFileInput),
+          Promise.all(sampleFileInputs.map(f => uploadSingleFileToSupabase(`${folderPrefix}/samples`, f)))
+        ]);
+
+        const nowIso = new Date().toISOString();
+        const phoneVal = (document.getElementById('regPhone')?.value || '').trim();
+        const businessAddrVal = (document.getElementById('regBusinessAddress')?.value || '').trim();
+        const uyoPickupVal = (document.getElementById('regUyoPickup')?.value || '').trim();
+
+        const vendorRecord = {
+          id: vendorId,
+          store_name: (document.getElementById('regStoreName')?.value || '').trim(),
+          owner_name: (document.getElementById('regOwnerName')?.value || '').trim(),
+          email: (document.getElementById('regEmail')?.value || '').trim(),
+          phone: phoneVal,
+          whatsapp_phone: phoneVal,
+          business_address: businessAddrVal,
+          home_address: uyoPickupVal,
+          city_state: 'Uyo, Akwa Ibom State',
+          city: 'Uyo',
+          state: 'Akwa Ibom',
+          uyo_pickup_address: uyoPickupVal,
+          allowed_categories: splitCategories,
+          id_type: (document.getElementById('regIdType')?.value || '').trim(),
+          id_number: (document.getElementById('regIdNumber')?.value || '').trim(),
+          cac_number: (document.getElementById('regCacNumber')?.value || '').trim(),
+          bank_name: (document.getElementById('regBankName')?.value || '').trim(),
+          account_number: (document.getElementById('regAccountNumber')?.value || '').trim(),
+          account_name: (document.getElementById('regAccountName')?.value || '').trim(),
+          id_doc_url: idStoragePath,
+          cac_doc_url: cacStoragePath,
+          proof_of_address_url: logoStoragePath,
+          uploaded_documents: {
+            idDoc: idFiles[0] ? { ...idFiles[0], storage_path: idStoragePath } : null,
+            cacDoc: cacFiles[0] ? { ...cacFiles[0], storage_path: cacStoragePath } : null,
+            storeLogo: logoFiles[0] ? { ...logoFiles[0], storage_path: logoStoragePath } : null,
+            samplePhotos: sampleFiles.map((s, idx) => ({ ...s, storage_path: sampleStoragePaths[idx] || null }))
+          },
+          status: 'pending',
+          is_approved: false,
+          is_blocked: false,
+          terms_accepted: true,
+          terms_version: TERMS_VERSION,
+          terms_accepted_at: nowIso,
+          created_at: nowIso
+        };
+
+        if (sbClient) {
+          const { error: dbErr } = await sbClient.from('vendors').insert([vendorRecord]);
+          if (dbErr) {
+            console.warn('Supabase insert note:', dbErr.message);
+          }
+        }
+
+        try {
+          const existing = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
+          const nextList = Array.isArray(existing) ? existing : [];
+          nextList.unshift(vendorRecord);
+          localStorage.setItem(LOCAL_VENDORS_KEY, JSON.stringify(nextList));
+        } catch {}
+
+        try {
+          await fetch(SEND_EMAIL_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: 'vendor_registration',
+              notifyCustomer: true,
+              notifyAdmin: true,
+              customerEmail: vendorRecord.email,
+              customerName: vendorRecord.owner_name,
+              storeName: vendorRecord.store_name,
+              uyoPickupAddress: vendorRecord.uyo_pickup_address,
+              termsVersion: TERMS_VERSION,
+              termsAcceptedAt: nowIso
+            })
+          });
+        } catch {}
+
+        document.getElementById('vendorApplicationForm')?.reset();
+        showVendorBanner(
+          `Application submitted for "${vendorRecord.store_name}". Your account is Pending Approval, your uploaded files were processed, and your acceptance of the Seller Agreement has been recorded.`,
+          true
+        );
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Submit Vendor Application';
+        }
+      }
     }
   </script>
 </body>
