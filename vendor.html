@@ -111,6 +111,48 @@
       </div>
     </section>
 
+    <!-- VENDOR REGISTRATION & AGREEMENT ACCEPTANCE FORM -->
+    <section class="skf-card rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="border-b border-stone-800 pb-3">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">NEW SELLER ONBOARDING &amp; AGREEMENT</p>
+        <h2 class="font-editorial text-lg font-bold text-white">Register Vendor &amp; Accept Seller Agreement</h2>
+      </div>
+
+      <form id="vendorRegistrationForm" onsubmit="handleVendorRegistration(event)" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="regStoreName" type="text" required placeholder="Store / Business Name *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+          <input id="regOwnerName" type="text" required placeholder="Full Name of Owner / Applicant *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+          <input id="regEmail" type="email" required placeholder="Email Address *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+          <input id="regPhone" type="tel" required placeholder="Phone / WhatsApp Number *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+          <input id="regPickupAddress" type="text" required placeholder="Mandatory Pickup Address in Uyo, Akwa Ibom *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
+          <input id="regCategories" type="text" placeholder="Approved Non-Fashion Categories (comma-separated, e.g. Gadgets, Home Care)" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
+          <input id="regBankName" type="text" required placeholder="Bank Name *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+          <input id="regAccountNumber" type="text" required placeholder="Account Number *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+          <input id="regAccountName" type="text" required placeholder="Account Name *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
+        </div>
+
+        <label class="flex items-start gap-2.5 text-xs text-stone-300 cursor-pointer pt-1">
+          <input id="regAgreeTerms" type="checkbox" required class="mt-0.5 accent-amber-500 shrink-0" />
+          <span>
+            I have read and agree to the
+            <button type="button" onclick="openSellerTermsModal()" class="font-extrabold text-amber-400 underline hover:text-amber-300">
+              Vendor Terms &amp; Conditions and Seller Agreement
+            </button>
+            of Sekiflex Collections (operated under Sekiflex LTD). *
+          </span>
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="openSellerTermsModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-stone-900 hover:bg-stone-800 text-amber-300 border border-amber-500/30 transition">
+            Read Full Agreement
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-stone-950 transition">
+            Submit Vendor Registration
+          </button>
+        </div>
+      </form>
+    </section>
+
     <!-- 1. VENDOR APPLICATIONS & ACCOUNTS MANAGER -->
     <section class="skf-card rounded-2xl p-4 sm:p-5 space-y-4">
       <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-800 pb-3">
@@ -152,9 +194,9 @@
     </section>
   </main>
 
-  <!-- VENDOR TERMS & CONDITIONS AND SELLER AGREEMENT MODAL -->
+  <!-- FULL LINE-BY-LINE VENDOR TERMS & CONDITIONS AND SELLER AGREEMENT MODAL -->
   <div id="sellerTermsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="skf-card w-full max-w-2xl rounded-3xl overflow-hidden flex flex-col max-h-[86vh]">
+    <div class="skf-card w-full max-w-2xl rounded-3xl overflow-hidden flex flex-col max-h-[88vh]">
       <div class="px-5 py-4 border-b border-amber-500/25 flex items-center justify-between gap-2 bg-[#120e08]">
         <div>
           <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">SEKIFLEX COLLECTIONS · OPERATED UNDER SEKIFLEX LTD</p>
@@ -165,102 +207,176 @@
         </button>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-3.5 text-xs text-stone-200 leading-relaxed">
-        <p class="text-stone-300">Welcome to <strong>Sekiflex Collections</strong>. These Vendor Terms &amp; Conditions and Seller Agreement govern the registration, participation and activities of individuals or businesses that wish to sell products through the Sekiflex Collections marketplace. By registering as a vendor, submitting products for listing or accepting orders through our platform, you agree to comply with the terms outlined below.</p>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs text-stone-200 leading-relaxed">
+        <div class="space-y-2">
+          <p class="font-extrabold text-sm text-amber-300">VENDOR TERMS &amp; CONDITIONS AND SELLER AGREEMENT</p>
+          <p class="font-bold text-white">Sekiflex Collections</p>
+          <p class="font-semibold text-amber-200">Operated under Sekiflex LTD</p>
+          <p>Welcome to Sekiflex Collections. These Vendor Terms &amp; Conditions and Seller Agreement govern the registration, participation and activities of individuals or businesses that wish to sell products through the Sekiflex Collections marketplace.</p>
+          <p>By registering as a vendor, submitting products for listing or accepting orders through our platform, you agree to comply with the terms outlined below.</p>
+        </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <h4 class="font-extrabold text-amber-300">1. Vendor Registration and Approval</h4>
-          <p>All individuals or businesses wishing to become vendors must complete the required registration process. All vendor registrations are subject to review and approval by Sekiflex Collections. Submitting a registration does not automatically guarantee acceptance or access to the marketplace.</p>
-          <p>Sekiflex Collections reserves the right to approve, decline or request additional information from any applicant at its discretion. Vendors must provide accurate, complete and truthful registration information and must not create multiple accounts or provide misleading information to gain access to the platform.</p>
+          <p>All individuals or businesses wishing to become vendors must complete the required registration process.</p>
+          <p>All vendor registrations are subject to review and approval by Sekiflex Collections.</p>
+          <p>Submitting a registration does not automatically guarantee acceptance or access to the marketplace.</p>
+          <p>Sekiflex Collections reserves the right to approve, decline or request additional information from any applicant at its discretion.</p>
+          <p>Vendors must provide accurate, complete and truthful registration information.</p>
+          <p>Vendors must not create multiple accounts or provide misleading information to gain access to the platform.</p>
         </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <h4 class="font-extrabold text-amber-300">2. Vendor Information and Privacy</h4>
-          <p>Information collected during registration is used for identity verification, account management, business verification, payment processing, security and other legitimate operational purposes. Vendors may be required to provide personal, business, contact, identification, address and bank account information where necessary.</p>
-          <p>Information submitted by vendors will be handled responsibly and will not be publicly disclosed or shared unnecessarily. Sekiflex Collections will not sell vendors' personal information. Information may only be disclosed where necessary for legitimate business operations, payment processing, legal compliance, security or where required by applicable law.</p>
-          <p>Sekiflex Collections reserves the right to verify submitted information and request additional documents where necessary. Providing information does not guarantee approval as a vendor.</p>
+          <p>Information collected during registration is used for identity verification, account management, business verification, payment processing, security and other legitimate operational purposes.</p>
+          <p>Vendors may be required to provide personal, business, contact, identification, address and bank account information where necessary.</p>
+          <p>Information submitted by vendors will be handled responsibly and will not be publicly disclosed or shared unnecessarily.</p>
+          <p>Sekiflex Collections will not sell vendors' personal information. Information may only be disclosed where necessary for legitimate business operations, payment processing, legal compliance, security or where required by applicable law.</p>
+          <p>Sekiflex Collections reserves the right to verify submitted information and request additional documents where necessary.</p>
+          <p>Providing information does not guarantee approval as a vendor.</p>
         </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <h4 class="font-extrabold text-amber-300">3. Vendor Responsibilities and Product Listings</h4>
-          <p>Vendors are responsible for ensuring that all products they submit are genuine, accurately described and legally permitted for sale. Product descriptions, photographs, prices, availability and other listing information must be accurate and must not mislead customers.</p>
-          <p>Vendors must not upload stolen images, counterfeit products, prohibited items or products they do not have the right to sell. All product listings will remain in Pending Approval status until reviewed and approved by Sekiflex Collections. Vendors must not assume that submitting a product means it has been approved for public display or sale.</p>
-          <p>Sekiflex Collections reserves the right to approve, reject, edit, hide or remove any product listing that does not meet its standards or policies. Vendors must keep their product information and stock availability updated.</p>
+          <p>Vendors are responsible for ensuring that all products they submit are genuine, accurately described and legally permitted for sale.</p>
+          <p>Product descriptions, photographs, prices, availability and other listing information must be accurate and must not mislead customers.</p>
+          <p>Vendors must not upload stolen images, counterfeit products, prohibited items or products they do not have the right to sell.</p>
+          <p>All product listings will remain in Pending Approval status until reviewed and approved by Sekiflex Collections.</p>
+          <p>Vendors must not assume that submitting a product means it has been approved for public display or sale.</p>
+          <p>Sekiflex Collections reserves the right to approve, reject, edit, hide or remove any product listing that does not meet its standards or policies.</p>
+          <p>Vendors must keep their product information and stock availability updated.</p>
         </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <h4 class="font-extrabold text-amber-300">4. Product Categories and Restrictions</h4>
-          <p>Sekiflex Collections operates with specific product categories and marketplace arrangements. <strong>Fashion and Apparel Restriction:</strong> Fashion and apparel products, including clothing and other fashion-related collections designated for Sekiflex Collections, are exclusively managed and sold by Sekiflex Collections.</p>
-          <p>Independent vendors are not permitted to list, advertise or sell fashion and apparel products through the vendor marketplace. Sekiflex Collections reserves the right to determine which product categories are available to independent vendors and may introduce additional restrictions when necessary.</p>
+          <p>Sekiflex Collections operates with specific product categories and marketplace arrangements.</p>
+          <p>Fashion and Apparel Restriction:</p>
+          <p>Fashion and apparel products, including clothing and other fashion-related collections designated for Sekiflex Collections, are exclusively managed and sold by Sekiflex Collections.</p>
+          <p>Independent vendors are not permitted to list, advertise or sell fashion and apparel products through the vendor marketplace.</p>
+          <p>Sekiflex Collections reserves the right to determine which product categories are available to independent vendors and may introduce additional restrictions when necessary.</p>
         </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <h4 class="font-extrabold text-amber-300">5. Product Quality, Originality and Prohibited Products</h4>
-          <p>Vendors must ensure that products meet acceptable quality and safety standards. Counterfeit, fake, stolen, expired, dangerous, illegal or misleading products are strictly prohibited. Vendors must have the legal right to sell every product they list.</p>
-          <p>Sekiflex Collections may request proof of product authenticity, ownership or authorization. Any vendor found selling prohibited or fraudulent products may have their listings removed or their account suspended or terminated. Sekiflex Collections is not required to approve every product submitted to the marketplace.</p>
+          <p>Vendors must ensure that products meet acceptable quality and safety standards.</p>
+          <p>Counterfeit, fake, stolen, expired, dangerous, illegal or misleading products are strictly prohibited.</p>
+          <p>Vendors must have the legal right to sell every product they list.</p>
+          <p>Sekiflex Collections may request proof of product authenticity, ownership or authorization.</p>
+          <p>Any vendor found selling prohibited or fraudulent products may have their listings removed or their account suspended or terminated.</p>
+          <p>Sekiflex Collections is not required to approve every product submitted to the marketplace.</p>
         </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <h4 class="font-extrabold text-amber-300">6. Pricing, Commission and Vendor Payments</h4>
-          <p>Vendors are responsible for setting accurate product prices, subject to marketplace rules and any agreed charges or commissions. Any applicable commission, service charge or transaction fee will be communicated to vendors before it applies.</p>
-          <p>Following a successful purchase and confirmation of the transaction, vendor payments will generally be processed within <strong>24–48 hours</strong>. Payments will be sent only to the vendor's verified bank account registered with Sekiflex Collections, which must belong to the vendor or their properly authorized business.</p>
-          <p>Sekiflex Collections may delay payment where a transaction is under review, disputed, suspected to involve fraud, or affected by a payment or banking issue. Vendors are responsible for any applicable taxes, levies or other statutory obligations arising from their business activities.</p>
+          <p>Vendors are responsible for setting accurate product prices, subject to marketplace rules and any agreed charges or commissions.</p>
+          <p>Any applicable commission, service charge or transaction fee will be communicated to vendors before it applies.</p>
+          <p>Following a successful purchase and confirmation of the transaction, vendor payments will generally be processed within 24–48 hours.</p>
+          <p>Payments will be sent only to the vendor's verified bank account registered with Sekiflex Collections.</p>
+          <p>Vendors must ensure that their bank account details are correct and belong to them or their properly authorized business.</p>
+          <p>Sekiflex Collections may delay payment where a transaction is under review, disputed, suspected to involve fraud, or affected by a payment or banking issue.</p>
+          <p>Vendors are responsible for any applicable taxes, levies or other statutory obligations arising from their business activities.</p>
         </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <h4 class="font-extrabold text-amber-300">7. Orders, Packaging, Shipping and Delivery</h4>
-          <p>Vendors must process and prepare customer orders promptly after receiving an order notification and ensure products are properly packaged and ready for collection or dispatch. Every vendor must have a valid and verifiable physical pickup address within <strong>Uyo, Akwa Ibom State, Nigeria</strong> that is accurate, accessible and suitable for order collection or dispatch arrangements.</p>
-          <p>Vendors must cooperate with Sekiflex Collections and its designated delivery or logistics partners when fulfilling orders, must not provide false dispatch information or mark orders as delivered when not delivered, and must communicate promptly regarding stock shortages, delays or order issues.</p>
+          <p>Vendors must process and prepare customer orders promptly after receiving an order notification.</p>
+          <p>Vendors are responsible for ensuring that products are properly packaged and ready for collection or dispatch.</p>
+          <p>Every vendor must have a valid and verifiable physical pickup address within Uyo, Akwa Ibom State, Nigeria.</p>
+          <p>The pickup address must be accurate, accessible and suitable for order collection or dispatch arrangements.</p>
+          <p>Vendors must cooperate with Sekiflex Collections and its designated delivery or logistics partners when fulfilling orders.</p>
+          <p>Vendors must not provide false dispatch information or mark orders as delivered when they have not been delivered.</p>
+          <p>Vendors must communicate promptly regarding stock shortages, delays or other issues affecting an order.</p>
         </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <h4 class="font-extrabold text-amber-300">8. Returns, Refunds, Cancellations and Customer Complaints</h4>
-          <p>Vendors must cooperate with Sekiflex Collections in handling customer complaints, returns, replacements and refund requests. Products must match their descriptions, photographs and specifications at the time of purchase, and vendors may be held responsible for incorrect, damaged, defective, counterfeit or significantly misrepresented products.</p>
-          <p>Vendors must not independently refuse legitimate customer complaints or interfere with the marketplace's dispute-resolution process. Refunds, returns and cancellations will be handled in accordance with the Sekiflex Collections Refund, Returns and Payment Policy and applicable consumer protection laws.</p>
+          <p>Vendors must cooperate with Sekiflex Collections in handling customer complaints, returns, replacements and refund requests.</p>
+          <p>Products must match their descriptions, photographs and specifications at the time of purchase.</p>
+          <p>Vendors may be held responsible for incorrect, damaged, defective, counterfeit or significantly misrepresented products supplied to customers.</p>
+          <p>Vendors must not independently refuse legitimate customer complaints or interfere with the marketplace's dispute-resolution process.</p>
+          <p>Refunds, returns and cancellations will be handled in accordance with the Sekiflex Collections Refund, Returns and Payment Policy and applicable consumer protection laws.</p>
+          <p>Sekiflex Collections reserves the right to investigate complaints and determine appropriate action in accordance with its policies and applicable law.</p>
         </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <h4 class="font-extrabold text-amber-300">9. Fraud, Misconduct and Dishonest Activities</h4>
-          <p>Vendors must not use false identities or misleading registration information, engage in fraudulent transactions or payment manipulation, sell counterfeit/stolen/prohibited products, manipulate reviews or ratings, direct customers outside the platform to avoid charges or procedures, misuse customer information, or damage Sekiflex Collections' reputation, security or operations.</p>
+          <p>Vendors must not:</p>
+          <p>Use false identities or misleading registration information.</p>
+          <p>Engage in fraudulent transactions or payment manipulation.</p>
+          <p>Sell counterfeit, stolen or prohibited products.</p>
+          <p>Manipulate product reviews, ratings or customer feedback.</p>
+          <p>Direct customers outside the platform to avoid applicable marketplace charges or procedures.</p>
+          <p>Misuse customer information or contact customers for unauthorized purposes.</p>
+          <p>Engage in conduct that damages the reputation, security or operations of Sekiflex Collections.</p>
           <p>Any violation may result in listing removal, payment review, account suspension or permanent termination, subject to applicable law.</p>
         </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <h4 class="font-extrabold text-amber-300">10. Account Suspension, Termination and Data Deletion</h4>
-          <p>Sekiflex Collections reserves the right to suspend, restrict, reject or permanently terminate any vendor account where necessary to protect the marketplace, customers or business operations, or remove/suspend any product listing that violates policies or standards.</p>
-          <p>Vendors wishing to close their accounts and request deletion of personal information and associated account data may contact Sekiflex Collections through official support channels. Requests are reviewed under applicable data protection laws, certain records may be retained where required by law or for financial/dispute/security purposes, and closing an account does not cancel prior orders or obligations.</p>
+          <p>Sekiflex Collections reserves the right to suspend, restrict, reject or permanently terminate any vendor account where necessary to protect the marketplace, customers or business operations.</p>
+          <p>Such action may be taken for violations of these terms, suspected fraud, misleading information, poor business conduct, security concerns or other legitimate reasons.</p>
+          <p>Sekiflex Collections may remove or suspend any product listing that violates its policies or standards.</p>
+          <p>Vendors who wish to close their accounts and request the deletion of their personal information and associated account data may contact Sekiflex Collections through its official customer support channels.</p>
+          <p>Account and data deletion requests will be reviewed and handled in accordance with applicable data protection laws. Certain records may need to be retained where required by law, for legitimate financial records, dispute resolution or security purposes.</p>
+          <p>Closing a vendor account does not automatically cancel outstanding orders, financial obligations, unresolved complaints or other responsibilities incurred before closure.</p>
         </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <h4 class="font-extrabold text-amber-300">11. Sekiflex Collections' Rights and Responsibilities</h4>
-          <p>Sekiflex Collections operates and manages the marketplace, reviews registrations and listings before approval, sets rules/categories/procedures, updates policies when needed, facilitates order processing, payment coordination and support, and does not independently manufacture, inspect or guarantee every approved product. Vendors remain responsible for their products, descriptions, legal compliance and fulfilment obligations.</p>
+          <p>Sekiflex Collections operates and manages the marketplace through which approved independent vendors may display and sell eligible products.</p>
+          <p>Sekiflex Collections is responsible for reviewing vendor registrations and product listings before approval.</p>
+          <p>Sekiflex Collections reserves the right to establish marketplace rules, product categories, listing requirements and operational procedures.</p>
+          <p>Sekiflex Collections may update, modify or introduce policies when necessary to improve the marketplace and protect customers and vendors.</p>
+          <p>Sekiflex Collections will make reasonable efforts to facilitate order processing, payment coordination and customer support.</p>
+          <p>Approval of a vendor or product listing does not mean that Sekiflex Collections has independently manufactured, inspected or guaranteed every product.</p>
+          <p>Vendors remain responsible for their products, product descriptions, legal compliance and fulfilment obligations.</p>
+          <p>Nothing in this agreement removes any responsibility or liability that Sekiflex Collections cannot legally exclude under applicable law.</p>
         </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <h4 class="font-extrabold text-amber-300">12. Independent Vendor Relationship</h4>
-          <p>Vendors operate as independent sellers and are not employees, partners, agents or representatives of Sekiflex LTD or Sekiflex Collections merely by registering. Vendors handle their own business activities, taxes and legal obligations, and platform access grants no ownership over Sekiflex Collections' brand, name, website, platform or intellectual property.</p>
+          <p>Vendors operate as independent sellers and are not employees, partners, agents or representatives of Sekiflex LTD or Sekiflex Collections merely by registering on the marketplace.</p>
+          <p>Vendors are responsible for their own business activities, products, applicable taxes and legal obligations.</p>
+          <p>Permission to use the marketplace does not create ownership rights over the Sekiflex Collections brand, business name, website, platform or intellectual property.</p>
         </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <h4 class="font-extrabold text-amber-300">13. Changes to These Terms</h4>
-          <p>Sekiflex Collections reserves the right to revise or update these Vendor Terms &amp; Conditions when necessary, notifying vendors of significant changes through registered contact details or platform notifications, with continued use subject to the revised agreement as permitted by law.</p>
+          <p>Sekiflex Collections reserves the right to revise or update these Vendor Terms &amp; Conditions when necessary.</p>
+          <p>Where significant changes are made, vendors may be notified through their registered contact details or available platform notifications.</p>
+          <p>Continued use of the vendor platform after updated terms become effective will be subject to the revised agreement, to the extent permitted by law.</p>
         </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <h4 class="font-extrabold text-amber-300">14. Governing Law</h4>
-          <p>These terms shall be governed by the applicable laws of the Federal Republic of Nigeria, including relevant consumer protection and data protection legislation, and any disputes shall be handled in accordance with applicable Nigerian law.</p>
+          <p>These terms shall be governed by the applicable laws of the Federal Republic of Nigeria, including relevant consumer protection and data protection legislation.</p>
+          <p>Any disputes arising from this agreement shall be handled in accordance with applicable Nigerian law.</p>
         </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <h4 class="font-extrabold text-amber-300">15. Vendor Agreement and Acceptance</h4>
-          <p>By submitting a vendor registration or accepting these terms electronically, you confirm that you have read and understood this agreement, your information and documents are accurate and truthful, you will follow all marketplace rules and policies, registration and every product listing require approval, fashion and apparel are exclusively reserved for Sekiflex Collections, you provide a valid Uyo, Akwa Ibom State pickup address, payments go to your verified bank account under the payment terms, and Sekiflex Collections may suspend or terminate your account in accordance with this agreement.</p>
-          <p class="font-semibold text-amber-200 pt-1">Thank you for choosing Sekiflex Collections.<br/>Sekiflex Collections · Operated under Sekiflex LTD · Headquarters: Uyo, Akwa Ibom State, Nigeria.</p>
+          <p>By submitting a vendor registration or accepting these terms electronically, you confirm that:</p>
+          <p>You have read and understood these Vendor Terms &amp; Conditions and Seller Agreement.</p>
+          <p>The information and documents you provide are accurate and truthful.</p>
+          <p>You agree to follow all marketplace rules and operational policies.</p>
+          <p>You understand that vendor registration and every product listing require approval by Sekiflex Collections.</p>
+          <p>You understand that fashion and apparel products are exclusively reserved for Sekiflex Collections.</p>
+          <p>You agree to provide a valid pickup address in Uyo, Akwa Ibom State.</p>
+          <p>You agree to receive vendor payments through your verified bank account, subject to the payment terms above.</p>
+          <p>You accept that Sekiflex Collections may suspend or terminate your account in accordance with this agreement.</p>
+          <p class="pt-1">Thank you for choosing Sekiflex Collections.</p>
+          <p class="font-bold text-white">Sekiflex Collections</p>
+          <p class="font-semibold text-amber-200">Operated under Sekiflex LTD</p>
+          <p class="text-amber-300">Headquarters: Uyo, Akwa Ibom State, Nigeria.</p>
         </div>
       </div>
 
-      <div class="px-5 py-3.5 border-t border-amber-500/25 bg-[#120e08] flex items-center justify-end">
-        <button type="button" onclick="closeSellerTermsModal()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-stone-950">
-          Done Reading
+      <div class="px-5 py-3.5 border-t border-amber-500/25 bg-[#120e08] flex items-center justify-end gap-2">
+        <button type="button" onclick="closeSellerTermsModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-stone-300 bg-stone-900 border border-stone-700">
+          Close
+        </button>
+        <button type="button" onclick="acceptSellerTerms()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-stone-950">
+          ✓ I Have Read &amp; Accept Agreement
         </button>
       </div>
     </div>
@@ -276,6 +392,7 @@
     const LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_local_vendor_products_v1';
     const PRODUCTS_CACHE_KEY = 'sekiflex_products_cache';
     const TOKEN_KEY = 'sekiflex_gh_pat_v1';
+    const TERMS_VERSION = 'v1.0-2026';
     const FORBIDDEN_PATTERN = /(fashion|apparel|clothing|wear|gown|dress|shirt|trouser|jean|skirt|suit|ankara|senator)/i;
 
     let ghToken = localStorage.getItem(TOKEN_KEY) || '';
@@ -292,6 +409,12 @@
 
     function closeSellerTermsModal() {
       document.getElementById('sellerTermsModal')?.classList.add('hidden');
+    }
+
+    function acceptSellerTerms() {
+      const cb = document.getElementById('regAgreeTerms');
+      if (cb) cb.checked = true;
+      closeSellerTermsModal();
     }
 
     function escapeHtml(str) {
@@ -525,6 +648,58 @@
       return 'pending';
     }
 
+    async function handleVendorRegistration(event) {
+      event.preventDefault();
+
+      const agreed = Boolean(document.getElementById('regAgreeTerms')?.checked);
+      if (!agreed) {
+        openSellerTermsModal();
+        return showManagerBanner('Please read and accept the Vendor Terms & Conditions and Seller Agreement first.', false);
+      }
+
+      const storeName = (document.getElementById('regStoreName')?.value || '').trim();
+      const ownerName = (document.getElementById('regOwnerName')?.value || '').trim();
+      const email = (document.getElementById('regEmail')?.value || '').trim();
+      const phone = (document.getElementById('regPhone')?.value || '').trim();
+      const uyoPickupAddress = (document.getElementById('regPickupAddress')?.value || '').trim();
+      const rawCats = (document.getElementById('regCategories')?.value || '').trim();
+      const bankName = (document.getElementById('regBankName')?.value || '').trim();
+      const accountNumber = (document.getElementById('regAccountNumber')?.value || '').trim();
+      const accountName = (document.getElementById('regAccountName')?.value || '').trim();
+
+      const allowedCategories = rawCats
+        ? rawCats.split(',').map(s => s.trim()).filter(Boolean).filter(c => !FORBIDDEN_PATTERN.test(c))
+        : [];
+
+      const nowIso = new Date().toISOString();
+      const newVendor = {
+        id: 'VND-' + Date.now(),
+        store_name: storeName,
+        owner_name: ownerName,
+        email,
+        phone,
+        city: 'Uyo',
+        state: 'Akwa Ibom',
+        uyo_pickup_address: uyoPickupAddress,
+        allowed_categories: allowedCategories,
+        bank_name: bankName,
+        account_number: accountNumber,
+        account_name: accountName,
+        status: 'pending',
+        is_approved: false,
+        is_blocked: false,
+        terms_accepted: true,
+        terms_version: TERMS_VERSION,
+        terms_accepted_at: nowIso,
+        created_at: nowIso
+      };
+
+      vendorsList.unshift(newVendor);
+      await persistVendorsChanges(`Register pending vendor ${storeName}`);
+      document.getElementById('vendorRegistrationForm')?.reset();
+      showManagerBanner(`Vendor "${storeName}" registered as PENDING with Seller Agreement acceptance recorded.`, true);
+    }
+
     async function refreshAllVendorData(showBanner = false) {
       const [vRes, pRes] = await Promise.all([
         readRepoFile(VENDORS_PATH, []),
@@ -721,12 +896,12 @@
           Array.isArray(docs.samplePhotos) && docs.samplePhotos.length ? `Samples: ${docs.samplePhotos.length} file(s)` : ''
         ].filter(Boolean).join(' • ') || 'No file metadata';
 
-        const termsAcceptedAt = v.terms_accepted_at
+        const acceptedTime = v.terms_accepted_at
           ? new Date(v.terms_accepted_at).toLocaleString()
           : (v.created_at ? new Date(v.created_at).toLocaleString() : 'Recorded on registration');
-        const termsStatus = v.terms_accepted === false
+        const agreementLabel = v.terms_accepted === false
           ? 'Not Accepted'
-          : `Accepted (${escapeHtml(v.terms_version || 'v1.0-2026')} • ${escapeHtml(termsAcceptedAt)})`;
+          : `Accepted (${escapeHtml(v.terms_version || TERMS_VERSION)} • ${escapeHtml(acceptedTime)})`;
 
         const badgeMap = {
           pending: 'bg-yellow-500/15 text-yellow-300 border-yellow-400/40',
@@ -750,7 +925,7 @@
                 <p class="text-[11px] text-stone-400">Bank: ${escapeHtml(v.bank_name || '')} • ${escapeHtml(v.account_number || '')} • ${escapeHtml(v.account_name || '')}</p>
                 <p class="text-[11px] text-stone-400">KYC: ${escapeHtml(v.id_type || '')} (${escapeHtml(v.id_number || '')}) ${v.cac_number ? `• CAC: ${escapeHtml(v.cac_number)}` : ''}</p>
                 <p class="text-[11px] text-amber-200/80">Uploads: ${escapeHtml(docSummary)}</p>
-                <p class="text-[11px] text-emerald-300/90">Seller Agreement: ${termsStatus}</p>
+                <p class="text-[11px] text-emerald-300/90">Seller Agreement: ${agreementLabel}</p>
                 ${v.admin_note ? `<p class="text-[11px] text-rose-300">Admin Note: ${escapeHtml(v.admin_note)}</p>` : ''}
               </div>
             </div>
