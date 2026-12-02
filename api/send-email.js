@@ -25,6 +25,10 @@ export default async function handler(req, res) {
     customerPhone = '',
     trackingNumber = '',
     items = '',
+    orderItems = [],
+    vendorNames = [],
+    vendorStoreName = '',
+    vendor_store_name = '',
     productLinks = [],
     totalAmount = 0,
     status = 'Order processing',
@@ -45,7 +49,7 @@ export default async function handler(req, res) {
   const isStatusUpdate = type === 'status_update' || type === 'order_status_update';
   const isNewOrder = type === 'new_order';
   const shouldSendAdmin = typeof notifyAdmin === 'boolean'
-    ? (notifyAdmin && isNewOrder)
+    ? notifyAdmin
     : isNewOrder;
   const shouldSendCustomer = Boolean(notifyCustomer);
 
@@ -230,7 +234,7 @@ export default async function handler(req, res) {
     }
   }
 
-  // 4. ORDER CONFIRMATION (CUSTOMER + ADMIN) & ORDER STATUS UPDATE (CUSTOMER ONLY)
+  // 4. ORDER CONFIRMATION & ORDER STATUS UPDATE
   const safeTracking = String(trackingNumber || '').trim() || 'SC-2026-ORDER';
   const safeCustomerName = String(customerName || 'Valued Customer').trim();
   const safeCustomerPhone = String(customerPhone || 'Not provided').trim();
@@ -240,6 +244,23 @@ export default async function handler(req, res) {
   const safeDestination = String(destination || 'Sekiflex Collections Fulfillment').trim();
   const safeNote = String(note || customNote || '').trim();
   const formattedAmount = `₦${Number(totalAmount || 0).toLocaleString()}`;
+
+  // Admin-only vendor attribution for accounting & payout accuracy (never sent in customerHtml)
+  const itemVendorNames = Array.isArray(orderItems)
+    ? orderItems.map((it) => String(it?.vendor_store_name || it?.vendorName || '').trim()).filter(Boolean)
+    : [];
+  const explicitVendorNames = Array.isArray(vendorNames)
+    ? vendorNames.map((v) => String(v || '').trim()).filter(Boolean)
+    : [];
+  const singleVendorName = String(vendorStoreName || vendor_store_name || '').trim();
+  const uniqueVendorNames = Array.from(new Set([
+    ...explicitVendorNames,
+    ...(singleVendorName ? [singleVendorName] : []),
+    ...itemVendorNames
+  ]));
+  const adminVendorAttribution = uniqueVendorNames.length
+    ? uniqueVendorNames.join(', ')
+    : 'Sekiflex Collections (Direct)';
 
   const getBadgeTheme = (labelText) => {
     const low = String(labelText || '').toLowerCase();
@@ -365,19 +386,29 @@ export default async function handler(req, res) {
     </div>
   `;
 
-  const adminSubject = `[ADMIN ALERT] New Order from ${safeCustomerName} • ${safeTracking}`;
+  const adminSubject = isStatusUpdate
+    ? `[ADMIN STATUS: ${status}] ${safeCustomerName} • ${safeTracking} (${adminVendorAttribution})`
+    : `[ADMIN ALERT] New Order from ${safeCustomerName} • ${safeTracking} (${adminVendorAttribution})`;
+
+  const adminHeadline = isStatusUpdate
+    ? `Order Status Updated: ${status}`
+    : 'Customer Just Placed an Order';
+
+  const adminIntro = isStatusUpdate
+    ? `Order <strong>${escapeHtml(safeTracking)}</strong> for <strong>${escapeHtml(safeCustomerName)}</strong> is now <strong>${escapeHtml(status)}</strong>. Vendor settlement details are recorded below.`
+    : `<strong>${escapeHtml(safeCustomerName)}</strong> just placed a new order. Review the customer, vendor payout source, and order details below, then visit Dispatch Admin to update the order status.`;
 
   const adminHtml = `
     <div style="background:#0d0c0a;padding:20px;font-family:'Segoe UI',Arial,sans-serif;color:#f5f5f4;">
       <div style="max-width:560px;margin:0 auto;background:#16120c;border:1px solid rgba(251,191,36,0.45);border-radius:18px;overflow:hidden;">
         <div style="background:#261a08;padding:18px 22px;border-bottom:1px solid rgba(251,191,36,0.3);">
           <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#fbbf24;">Sekiflex Admin Alert</div>
-          <div style="font-size:18px;font-weight:800;color:#ffffff;margin-top:4px;">Customer Just Placed an Order</div>
+          <div style="font-size:18px;font-weight:800;color:#ffffff;margin-top:4px;">${escapeHtml(adminHeadline)}</div>
         </div>
 
         <div style="padding:20px 22px;">
           <p style="margin:0 0 14px;font-size:13.5px;line-height:1.55;color:#e7e5e4;">
-            <strong>${escapeHtml(safeCustomerName)}</strong> just placed a new order. Review the customer and order details below, then visit Dispatch Admin to update the order status.
+            ${adminIntro}
           </p>
 
           <div style="margin-bottom:14px;">
@@ -387,6 +418,7 @@ export default async function handler(req, res) {
           </div>
 
           <div style="background:#0f0c08;border:1px solid rgba(251,191,36,0.25);border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.7;">
+            <div><strong style="color:#fbbf24;">Vendor / Payout Source (Admin Only):</strong> <span style="font-weight:800;color:#fde68a;">${escapeHtml(adminVendorAttribution)}</span></div>
             <div><strong style="color:#fbbf24;">Customer Name:</strong> ${escapeHtml(safeCustomerName)}</div>
             <div><strong style="color:#fbbf24;">Phone Number:</strong> ${escapeHtml(safeCustomerPhone)}</div>
             ${safeCustomerEmail ? `<div><strong style="color:#fbbf24;">Customer Email:</strong> ${escapeHtml(safeCustomerEmail)}</div>` : ''}
@@ -395,7 +427,7 @@ export default async function handler(req, res) {
             <div><strong style="color:#fbbf24;">Total Amount:</strong> <strong style="color:#fbbf24;">${escapeHtml(formattedAmount)}</strong></div>
             <div><strong style="color:#fbbf24;">Payment Status:</strong> ${escapeHtml(paymentStatus || 'Pending')}</div>
             <div><strong style="color:#fbbf24;">Destination:</strong> ${escapeHtml(safeDestination)}</div>
-            ${safeNote ? `<div><strong style="color:#fbbf24;">Dispatch Note:</strong> ${escapeHtml(safeNote)}</div>` : ''}
+            ${safeNote ? `<div><strong style="color:#fbbf24;">Dispatch Note:</strong> <span style="color:#fde68a;">${escapeHtml(safeNote)}</span></div>` : ''}
           </div>
 
           <div style="margin-top:18px;text-align:center;">
