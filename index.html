@@ -376,6 +376,26 @@
 </head>
 <body class="sekiflex-luxury-bg text-stone-100 antialiased pb-24">
 
+  <!-- LIVE POPUP ALERT BANNER FOR NEW PRODUCTS, BANNERS & ORDER STATUS CHANGES -->
+  <div id="skfLiveAlertPopup" class="hidden fixed top-20 inset-x-3 z-[88] max-w-md mx-auto bg-[#14110c] border-2 border-amber-400 rounded-2xl p-3.5 shadow-[0_16px_40px_rgba(0,0,0,0.9)] space-y-2">
+    <div class="flex items-start justify-between gap-2">
+      <span id="skfLiveAlertBadge" class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
+        ✦ Store Alert
+      </span>
+      <button type="button" onclick="closeSkfLiveAlertPopup()" class="w-6 h-6 rounded-full bg-stone-900 text-stone-400 hover:text-amber-300 text-xs font-bold flex items-center justify-center">
+        &times;
+      </button>
+    </div>
+    <p id="skfLiveAlertTitle" class="font-editorial text-sm font-bold text-amber-100 leading-snug"></p>
+    <p id="skfLiveAlertBody" class="text-xs text-stone-300 leading-snug"></p>
+    <div id="skfLiveAlertLinkRow" class="hidden pt-1 flex items-center justify-between gap-2 border-t border-stone-800/80">
+      <a id="skfLiveAlertAnchor" href="index.html" class="text-[11px] font-bold text-amber-400 underline truncate"></a>
+      <button type="button" id="skfLiveAlertActionBtn" onclick="handleSkfLiveAlertAction()" class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-[10px] font-extrabold px-3 py-1 rounded-full shrink-0">
+        View →
+      </button>
+    </div>
+  </div>
+
   <!-- EXIT CONFIRMATION MODAL WHEN TRYING TO LEAVE SEKIFLEX COLLECTIONS -->
   <div id="skfExitConfirmModal" class="fixed inset-0 z-[95] hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-[#14110c] border-2 border-amber-400/50 rounded-3xl p-5 text-center space-y-3.5 shadow-2xl">
@@ -1481,7 +1501,10 @@
     const PROMO_CODES_STORAGE_KEY = 'sekiflex_promo_codes_v1';
     const CUSTOMER_ORDERS_KEY = 'sekiflex_customer_orders_v1';
     const PRODUCT_REVIEWS_KEY = 'sekiflex_product_reviews_v1';
-    const ROTATION_MINUTES = 1;
+    const SEEN_PRODUCT_IDS_KEY = 'sekiflex_seen_product_ids_v1';
+    const SEEN_BANNER_SIG_KEY = 'sekiflex_seen_banner_sig_v1';
+    const SEEN_ORDER_STATUS_KEY = 'sekiflex_seen_order_statuses_v1';
+    const ROTATION_MINUTES = 2;
     const AKWA_IBOM_SHIPPING_FEE = 2000;
 
     const DEFAULT_WALL_PROMO_CARDS = [
@@ -1538,6 +1561,188 @@
     let lockedCatalogOrderIds = null;
     let lockedFeaturedOrderIds = null;
     let screenIdleTimer = null;
+    let activeLiveAlertAction = null;
+
+    /* ============================================================
+       LIVE POPUP, PUSH & EMAIL ALERTS (NEW PRODUCTS, BANNERS & ORDERS)
+       ============================================================ */
+    function closeSkfLiveAlertPopup() {
+      activeLiveAlertAction = null;
+      document.getElementById('skfLiveAlertPopup')?.classList.add('hidden');
+    }
+
+    function handleSkfLiveAlertAction() {
+      const act = activeLiveAlertAction;
+      closeSkfLiveAlertPopup();
+      if (!act) return;
+      if (act.type === 'product' && act.productId) {
+        openProductDetail(act.productId);
+      } else if (act.type === 'tracking' && act.trackingCode) {
+        window.location.href = `track.html?tracking=${encodeURIComponent(act.trackingCode)}`;
+      } else if (act.type === 'shop') {
+        jumpToAllItems();
+      }
+    }
+
+    function showLivePopupAlert({ badge, title, body, linkText, linkUrl, action }) {
+      const box = document.getElementById('skfLiveAlertPopup');
+      const badgeEl = document.getElementById('skfLiveAlertBadge');
+      const titleEl = document.getElementById('skfLiveAlertTitle');
+      const bodyEl = document.getElementById('skfLiveAlertBody');
+      const linkRow = document.getElementById('skfLiveAlertLinkRow');
+      const anchorEl = document.getElementById('skfLiveAlertAnchor');
+
+      if (!box || !titleEl || !bodyEl) return;
+      if (badgeEl) badgeEl.textContent = badge || '✦ Store Alert';
+      titleEl.textContent = title || 'Sekiflex Collections Update';
+      bodyEl.textContent = body || '';
+      activeLiveAlertAction = action || null;
+
+      if (linkRow && anchorEl && linkUrl) {
+        anchorEl.href = linkUrl;
+        anchorEl.textContent = linkText || linkUrl;
+        linkRow.classList.remove('hidden');
+        linkRow.classList.add('flex');
+      } else if (linkRow) {
+        linkRow.classList.add('hidden');
+        linkRow.classList.remove('flex');
+      }
+
+      box.classList.remove('hidden');
+      enableCustomerPushNotifications(false, title, body);
+    }
+
+    async function sendCustomerEmailAlert({ subject, headline, bodyText, productLink }) {
+      const targetEmail = (currentCustomer?.email || document.getElementById('custEmail')?.value || '').trim();
+      if (!targetEmail || !targetEmail.includes('@')) return;
+      try {
+        await fetch('https://sekiflex-collections.vercel.app/api/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'store_alert',
+            customerEmail: targetEmail,
+            customerName: currentCustomer?.name || 'Valued Shopper',
+            subject: subject || 'Sekiflex Collections Update',
+            headline: headline || 'New Store Update',
+            message: bodyText || '',
+            productLink: productLink || ''
+          })
+        });
+      } catch {}
+    }
+
+    function checkAndNotifyNewProducts(nextProducts, isInitialLoad = false) {
+      if (!Array.isArray(nextProducts) || !nextProducts.length) return;
+      let seenIds = [];
+      try {
+        seenIds = JSON.parse(localStorage.getItem(SEEN_PRODUCT_IDS_KEY) || '[]');
+        if (!Array.isArray(seenIds)) seenIds = [];
+      } catch {
+        seenIds = [];
+      }
+
+      const currentIds = nextProducts.map(p => String(p.id));
+      if (!seenIds.length || isInitialLoad) {
+        localStorage.setItem(SEEN_PRODUCT_IDS_KEY, JSON.stringify(currentIds));
+        return;
+      }
+
+      const seenSet = new Set(seenIds.map(String));
+      const brandNew = nextProducts.filter(p => !seenSet.has(String(p.id)));
+      localStorage.setItem(SEEN_PRODUCT_IDS_KEY, JSON.stringify(currentIds));
+
+      if (brandNew.length) {
+        const newest = brandNew[0];
+        const linkUrl = getProductShareUrl(newest.id);
+        const priceNum = Number(getProductPricing(newest).effectivePrice || newest.base_price || 0);
+        showLivePopupAlert({
+          badge: '✦ New Product Alert',
+          title: newest.name || 'New Arrival at Sekiflex Collections',
+          body: `Just added — ₦${priceNum.toLocaleString()}. Tap to view details and shop.`,
+          linkText: linkUrl,
+          linkUrl,
+          action: { type: 'product', productId: newest.id }
+        });
+        sendCustomerEmailAlert({
+          subject: `New Arrival: ${newest.name || 'Sekiflex Collections'}`,
+          headline: `New Product: ${newest.name || 'New Arrival'}`,
+          bodyText: `Price: ₦${priceNum.toLocaleString()}. View item: ${linkUrl}`,
+          productLink: linkUrl
+        });
+      }
+    }
+
+    function checkAndNotifyBannerUpdate(banner, banner2, heroUrl, heroActive, isInitialLoad = false) {
+      const sig = JSON.stringify({
+        mActive: Boolean(banner?.banner_active),
+        mText: banner?.banner_text || '',
+        sActive: Boolean(banner2?.banner_active),
+        sText: banner2?.banner_text || '',
+        hActive: Boolean(heroActive),
+        hUrl: heroUrl || ''
+      });
+      const prevSig = localStorage.getItem(SEEN_BANNER_SIG_KEY);
+      localStorage.setItem(SEEN_BANNER_SIG_KEY, sig);
+
+      if (!prevSig || isInitialLoad || prevSig === sig) return;
+
+      const alertText = (banner2?.banner_active && banner2?.banner_text)
+        ? banner2.banner_text
+        : ((banner?.banner_active && banner?.banner_text)
+          ? banner.banner_text
+          : (heroActive && heroUrl ? 'New hero video banner is live on Sekiflex Collections.' : 'Store banner update is live.'));
+
+      const storeUrl = `${window.location.origin}${window.location.pathname}`;
+      showLivePopupAlert({
+        badge: '✦ Banner & Store Update',
+        title: 'New Store Banner / Announcement',
+        body: alertText,
+        linkText: storeUrl,
+        linkUrl: storeUrl,
+        action: { type: 'shop' }
+      });
+    }
+
+    function checkAndNotifyOrderStatusChanges(ordersList) {
+      if (!Array.isArray(ordersList) || !ordersList.length) return;
+      let seenMap = {};
+      try {
+        seenMap = JSON.parse(localStorage.getItem(SEEN_ORDER_STATUS_KEY) || '{}');
+        if (!seenMap || typeof seenMap !== 'object') seenMap = {};
+      } catch {
+        seenMap = {};
+      }
+
+      const myEmail = (currentCustomer?.email || '').trim().toLowerCase();
+      const relevant = myEmail
+        ? ordersList.filter(o => String(o.customer_email || '').trim().toLowerCase() === myEmail)
+        : ordersList;
+
+      for (const ord of relevant) {
+        const code = String(ord.tracking_number || '').trim();
+        if (!code) continue;
+        const noteTxt = getOrderDispatchNoteText(ord);
+        const signature = `${String(ord.status || '')}|${String(ord.payment_status || '')}|${noteTxt}`;
+        const prevSig = seenMap[code];
+        seenMap[code] = signature;
+
+        if (prevSig && prevSig !== signature) {
+          const trackUrl = `${window.location.origin}/track.html?tracking=${encodeURIComponent(code)}`;
+          const extraNote = noteTxt ? ` Note: ${noteTxt}` : '';
+          showLivePopupAlert({
+            badge: '📦 Order Status Update',
+            title: `Order ${code}: ${ord.status || 'Updated'}`,
+            body: `Payment: ${ord.payment_status || '—'}.${extraNote}`,
+            linkText: trackUrl,
+            linkUrl: trackUrl,
+            action: { type: 'tracking', trackingCode: code }
+          });
+        }
+      }
+
+      localStorage.setItem(SEEN_ORDER_STATUS_KEY, JSON.stringify(seenMap));
+    }
 
     /* ============================================================
        STEP-BY-STEP BACK & EXIT GUARD
@@ -3660,13 +3865,14 @@
       }, 60);
     }
 
-    async function syncLatestCustomerOrders() {
+    async function syncLatestCustomerOrders(isInitialLoad = false) {
       if (!window.SekiflexStore || typeof window.SekiflexStore.getOrders !== 'function') return;
       try {
         const latest = await window.SekiflexStore.getOrders();
         if (Array.isArray(latest) && latest.length) {
           customerOrdersHistory = latest;
           renderAccountOrderHistory();
+          if (!isInitialLoad) checkAndNotifyOrderStatusChanges(latest);
         }
       } catch {}
     }
@@ -3688,7 +3894,7 @@
       } else if (tab === 'account') {
         updatePushBadge();
         renderAccountOrderHistory();
-        syncLatestCustomerOrders();
+        syncLatestCustomerOrders(false);
         showOnlyMainView('accountFullPageView');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -4359,7 +4565,7 @@
       return null;
     }
 
-    async function loadStoreBanner() {
+    async function loadStoreBanner(isInitialLoad = false) {
       const cfg = await fetchLatestStoreConfigJson();
       if (!cfg) {
         applyFreeShippingState(false);
@@ -4409,6 +4615,8 @@
           heroSec.classList.add('hidden');
         }
       }
+
+      checkAndNotifyBannerUpdate(banner, banner2, heroUrl, heroActive, isInitialLoad);
 
       if (!document.getElementById('splitCategoryStoreView').classList.contains('hidden')) {
         renderSplitCategoryPanel();
@@ -4951,6 +5159,7 @@
         renderFeaturedStrip(allProducts);
         applyCatalogFilters();
         openSharedProductFromUrl();
+        checkAndNotifyNewProducts(allProducts, true);
       }
       if (allCategories.length) renderCategoryButtons(allCategories);
       updateShippingFee();
@@ -4959,6 +5168,7 @@
         try {
           const products = await window.SekiflexStore.getProducts(false);
           if (Array.isArray(products)) {
+            checkAndNotifyNewProducts(products, false);
             allProducts = products;
             localStorage.setItem('sekiflex_products_cache', JSON.stringify(products));
             warmUpTopImages(allProducts);
@@ -4973,8 +5183,8 @@
       }
 
       await syncPromoCodesWithStore();
-      await loadStoreBanner();
-      syncLatestCustomerOrders();
+      await loadStoreBanner(false);
+      await syncLatestCustomerOrders(true);
       startBannerAutoShift();
       startFeaturedAutoScroll();
     }
@@ -5320,7 +5530,7 @@
       if (!ensureVerifiedCustomerForCheckout()) return;
       prefillCustomerCheckout();
       await syncPromoCodesWithStore();
-      await loadStoreBanner();
+      await loadStoreBanner(false);
       updateShippingFee();
       document.getElementById('cartSummaryActions').classList.add('hidden');
       document.getElementById('checkoutForm').classList.remove('hidden');
@@ -5652,7 +5862,7 @@
                 promoDiscountAmount,
                 discountedSub,
                 total,
-                orderStatus: 'Paid & Confirmed',
+                orderStatus: 'Order processing',
                 payStatus: 'Paid',
                 paymentMethodLabel: channelName,
                 paymentRefValue: verifiedRef,
