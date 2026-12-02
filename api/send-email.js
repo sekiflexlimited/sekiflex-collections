@@ -32,7 +32,13 @@ export default async function handler(req, res) {
     destination = '',
     customNote = '',
     note = '',
-    verificationCode = ''
+    verificationCode = '',
+    storeName = '',
+    action = '',
+    subject: incomingSubject = '',
+    headline = '',
+    message: incomingMessage = '',
+    productLink = 'https://sekiflexcollections.com'
   } = req.body || {};
 
   const fromAddress = 'Sekiflex Collections <orders@send.sekiflexcollections.com>';
@@ -43,10 +49,11 @@ export default async function handler(req, res) {
     : isNewOrder;
   const shouldSendCustomer = Boolean(notifyCustomer);
 
+  // 1. 6-DIGIT VERIFICATION CODE (CUSTOMERS & VENDORS)
   if (type === 'verification_code') {
     const verifyEmail = String(customerEmail || '').trim();
     const verifyCode = String(verificationCode || '').trim();
-    const verifyName = String(customerName || 'Valued Shopper').trim();
+    const verifyName = String(customerName || 'Valued Member').trim();
 
     if (!verifyEmail || !verifyCode) {
       return res.status(400).json({ ok: false, message: 'Missing customerEmail or verificationCode' });
@@ -61,13 +68,13 @@ export default async function handler(req, res) {
           </div>
           <div style="padding:22px;text-align:center;">
             <p style="margin:0 0 12px;font-size:14px;color:#f5f5f4;">
-              Hello <strong>${escapeHtml(verifyName)}</strong>, enter this 6-digit verification code to complete your Sekiflex Collections account registration:
+              Hello <strong>${escapeHtml(verifyName)}</strong>, enter this 6-digit verification code to continue with Sekiflex Collections:
             </p>
             <div style="display:inline-block;margin:10px 0 14px;padding:12px 26px;background:#0f0c08;border:1px solid #f59e0b;border-radius:14px;font-family:monospace;font-size:28px;font-weight:800;letter-spacing:0.22em;color:#fbbf24;">
               ${escapeHtml(verifyCode)}
             </div>
             <p style="margin:0;font-size:12px;color:#a8a29e;">
-              This code expires in 10 minutes. If you did not request this code, you can ignore this email.
+              This code expires in 15 minutes. If you did not request this code, you can ignore this email.
             </p>
           </div>
         </div>
@@ -95,6 +102,135 @@ export default async function handler(req, res) {
     }
   }
 
+  // 2. VENDOR STATUS UPDATE (APPROVE, DECLINE, BLOCK, UNBLOCK, REMOVE, CATEGORY UPDATE)
+  if (type === 'vendor_status_update') {
+    const vEmail = String(customerEmail || '').trim();
+    const vOwner = String(customerName || 'Vendor').trim();
+    const vStore = String(storeName || 'Your Store').trim();
+    const vAction = String(action || status || 'Updated').trim().toLowerCase();
+    const vNote = String(note || customNote || '').trim();
+    const vSubject = String(incomingSubject || '').trim()
+      || `Vendor Account Update (${vAction.toUpperCase()}) — ${vStore}`;
+    const vBodyText = String(incomingMessage || '').trim()
+      || `Hello ${vOwner}, your vendor store "${vStore}" status has been updated to ${vAction.toUpperCase()}.`;
+
+    if (!vEmail) {
+      return res.status(400).json({ ok: false, message: 'Missing vendor email address' });
+    }
+
+    const isPositive = vAction === 'approved' || vAction === 'unblocked';
+    const isNegative = vAction === 'declined' || vAction === 'blocked' || vAction === 'deleted';
+    const badgeBg = isPositive ? '#064e3b' : (isNegative ? '#450a0a' : '#422006');
+    const badgeText = isPositive ? '#6ee7b7' : (isNegative ? '#fca5a5' : '#fde047');
+    const badgeBorder = isPositive ? '#10b981' : (isNegative ? '#ef4444' : '#facc15');
+    const vendorHubUrl = 'https://sekiflexcollections.com/vendor.html';
+
+    const vendorHtml = `
+      <div style="background:#0d0c0a;padding:22px;font-family:'Segoe UI',Arial,sans-serif;color:#f5f5f4;">
+        <div style="max-width:540px;margin:0 auto;background:#16120c;border:1px solid rgba(251,191,36,0.45);border-radius:18px;overflow:hidden;">
+          <div style="background:linear-gradient(135deg,#2b1d09 0%,#14100a 100%);padding:20px 22px;border-bottom:1px solid rgba(251,191,36,0.3);text-align:center;">
+            <div style="font-size:20px;font-weight:800;color:#fbbf24;">Sekiflex Collections</div>
+            <div style="font-size:12px;color:#d6d3d1;margin-top:4px;">Marketplace Vendor Notification</div>
+          </div>
+          <div style="padding:22px;">
+            <div style="margin-bottom:14px;">
+              <span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;background:${badgeBg};color:${badgeText};border:1px solid ${badgeBorder};">
+                Status: ${escapeHtml(vAction)}
+              </span>
+            </div>
+            <p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#f5f5f4;">
+              ${escapeHtml(vBodyText)}
+            </p>
+            <div style="background:#0f0c08;border:1px solid rgba(251,191,36,0.25);border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.7;">
+              <div><strong style="color:#fbbf24;">Store Name:</strong> ${escapeHtml(vStore)}</div>
+              <div><strong style="color:#fbbf24;">Applicant:</strong> ${escapeHtml(vOwner)}</div>
+              <div><strong style="color:#fbbf24;">Account Status:</strong> ${escapeHtml(vAction.toUpperCase())}</div>
+              ${vNote ? `<div><strong style="color:#fbbf24;">Admin Note:</strong> <span style="color:#fde68a;">${escapeHtml(vNote)}</span></div>` : ''}
+            </div>
+            ${isPositive ? `
+              <div style="margin-top:18px;text-align:center;">
+                <a href="${escapeHtml(vendorHubUrl)}" target="_blank" rel="noopener" style="display:inline-block;background:#f59e0b;color:#0d0c0a;font-weight:800;font-size:13px;text-decoration:none;padding:11px 22px;border-radius:12px;">
+                  Log In to Vendor Hub →
+                </a>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+
+    try {
+      const resp = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [vEmail],
+          subject: vSubject,
+          html: vendorHtml
+        })
+      });
+      const data = await resp.json().catch(() => ({}));
+      return res.status(resp.ok ? 200 : 500).json({ ok: resp.ok, data });
+    } catch (err) {
+      return res.status(500).json({ ok: false, message: err.message || 'Vendor notification email failed' });
+    }
+  }
+
+  // 3. STORE / PRODUCT / BANNER ANNOUNCEMENT ALERT
+  if (type === 'store_alert') {
+    const alertEmail = String(customerEmail || '').trim();
+    if (!alertEmail) {
+      return res.status(200).json({ ok: true, skipped: true, message: 'No recipient email supplied' });
+    }
+
+    const alertSubject = String(incomingSubject || 'New Arrival at Sekiflex Collections').trim();
+    const alertHeadline = String(headline || 'New Store Update').trim();
+    const alertBody = String(incomingMessage || 'Check out the latest arrivals on Sekiflex Collections.').trim();
+    const alertUrl = String(productLink || 'https://sekiflexcollections.com').trim();
+
+    const alertHtml = `
+      <div style="background:#0d0c0a;padding:22px;font-family:'Segoe UI',Arial,sans-serif;color:#f5f5f4;">
+        <div style="max-width:520px;margin:0 auto;background:#16120c;border:1px solid rgba(251,191,36,0.45);border-radius:18px;overflow:hidden;">
+          <div style="background:linear-gradient(135deg,#2b1d09 0%,#14100a 100%);padding:18px 22px;border-bottom:1px solid rgba(251,191,36,0.3);text-align:center;">
+            <div style="font-size:19px;font-weight:800;color:#fbbf24;">Sekiflex Collections</div>
+            <div style="font-size:12px;color:#d6d3d1;margin-top:4px;">${escapeHtml(alertHeadline)}</div>
+          </div>
+          <div style="padding:22px;text-align:center;">
+            <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#f5f5f4;">${escapeHtml(alertBody)}</p>
+            <a href="${escapeHtml(alertUrl)}" target="_blank" rel="noopener" style="display:inline-block;background:#f59e0b;color:#0d0c0a;font-weight:800;font-size:13px;text-decoration:none;padding:11px 22px;border-radius:12px;">
+              View on Sekiflex Collections →
+            </a>
+          </div>
+        </div>
+      </div>
+    `;
+
+    try {
+      const resp = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [alertEmail],
+          subject: alertSubject,
+          html: alertHtml
+        })
+      });
+      const data = await resp.json().catch(() => ({}));
+      return res.status(resp.ok ? 200 : 500).json({ ok: resp.ok, data });
+    } catch (err) {
+      return res.status(500).json({ ok: false, message: err.message || 'Store alert email failed' });
+    }
+  }
+
+  // 4. ORDER CONFIRMATION (CUSTOMER + ADMIN) & ORDER STATUS UPDATE (CUSTOMER ONLY)
   const safeTracking = String(trackingNumber || '').trim() || 'SC-2026-ORDER';
   const safeCustomerName = String(customerName || 'Valued Customer').trim();
   const safeCustomerPhone = String(customerPhone || 'Not provided').trim();
