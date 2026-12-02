@@ -17,6 +17,8 @@ export default async function handler(req, res) {
 
   const {
     type = 'new_order',
+    notifyCustomer = true,
+    notifyAdmin,
     adminEmail = 'Sekiflexcollections@gmail.com',
     customerEmail = '',
     customerName = 'Valued Customer',
@@ -29,10 +31,17 @@ export default async function handler(req, res) {
     paymentStatus = '',
     destination = '',
     customNote = '',
+    note = '',
     verificationCode = ''
   } = req.body || {};
 
   const fromAddress = 'Sekiflex Collections <orders@send.sekiflexcollections.com>';
+  const isStatusUpdate = type === 'status_update' || type === 'order_status_update';
+  const isNewOrder = type === 'new_order';
+  const shouldSendAdmin = typeof notifyAdmin === 'boolean'
+    ? (notifyAdmin && isNewOrder)
+    : isNewOrder;
+  const shouldSendCustomer = Boolean(notifyCustomer);
 
   if (type === 'verification_code') {
     const verifyEmail = String(customerEmail || '').trim();
@@ -93,7 +102,7 @@ export default async function handler(req, res) {
   const safeAdminEmail = String(adminEmail || 'Sekiflexcollections@gmail.com').trim();
   const safeItems = String(items || 'Sekiflex Collections Order').trim();
   const safeDestination = String(destination || 'Sekiflex Collections Fulfillment').trim();
-  const safeNote = String(customNote || '').trim();
+  const safeNote = String(note || customNote || '').trim();
   const formattedAmount = `₦${Number(totalAmount || 0).toLocaleString()}`;
 
   const getBadgeTheme = (labelText) => {
@@ -166,15 +175,15 @@ export default async function handler(req, res) {
   const trackUrl = `https://sekiflexcollections.com/track.html?tracking=${encodeURIComponent(safeTracking)}`;
   const adminUrl = `https://sekiflexcollections.com/store-admin.html`;
 
-  const customerSubject = type === 'status_update'
+  const customerSubject = isStatusUpdate
     ? `Sekiflex Order Update (${status}) — ${safeTracking}`
     : `Sekiflex Collections Order Confirmation — ${safeTracking}`;
 
-  const customerHeadline = type === 'status_update'
+  const customerHeadline = isStatusUpdate
     ? 'Order Status Update'
     : 'Order Confirmation & Receipt';
 
-  const customerIntro = type === 'status_update'
+  const customerIntro = isStatusUpdate
     ? `Hello <strong>${escapeHtml(safeCustomerName)}</strong>, your order status is now <strong>${escapeHtml(status)}</strong>.`
     : `Hello <strong>${escapeHtml(safeCustomerName)}</strong>, thank you for shopping with <strong>Sekiflex Collections</strong>! Your order has been received.`;
 
@@ -220,24 +229,20 @@ export default async function handler(req, res) {
     </div>
   `;
 
-  const adminSubject = type === 'status_update'
-    ? `[ADMIN UPDATE] ${safeTracking} → ${status} (${safeCustomerName})`
-    : `[ADMIN ALERT] New Order from ${safeCustomerName} • ${safeTracking}`;
-
-  const adminLeadText = type === 'status_update'
-    ? `Status update recorded for <strong>${escapeHtml(safeCustomerName)}</strong> on order <strong>${escapeHtml(safeTracking)}</strong>: now <strong>${escapeHtml(status)}</strong>.`
-    : `<strong>${escapeHtml(safeCustomerName)}</strong> just placed a new order. Review the customer and order details below, then visit Dispatch Admin to update the order status.`;
+  const adminSubject = `[ADMIN ALERT] New Order from ${safeCustomerName} • ${safeTracking}`;
 
   const adminHtml = `
     <div style="background:#0d0c0a;padding:20px;font-family:'Segoe UI',Arial,sans-serif;color:#f5f5f4;">
       <div style="max-width:560px;margin:0 auto;background:#16120c;border:1px solid rgba(251,191,36,0.45);border-radius:18px;overflow:hidden;">
         <div style="background:#261a08;padding:18px 22px;border-bottom:1px solid rgba(251,191,36,0.3);">
           <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#fbbf24;">Sekiflex Admin Alert</div>
-          <div style="font-size:18px;font-weight:800;color:#ffffff;margin-top:4px;">${type === 'status_update' ? 'Order Status Updated' : 'Customer Just Placed an Order'}</div>
+          <div style="font-size:18px;font-weight:800;color:#ffffff;margin-top:4px;">Customer Just Placed an Order</div>
         </div>
 
         <div style="padding:20px 22px;">
-          <p style="margin:0 0 14px;font-size:13.5px;line-height:1.55;color:#e7e5e4;">${adminLeadText}</p>
+          <p style="margin:0 0 14px;font-size:13.5px;line-height:1.55;color:#e7e5e4;">
+            <strong>${escapeHtml(safeCustomerName)}</strong> just placed a new order. Review the customer and order details below, then visit Dispatch Admin to update the order status.
+          </p>
 
           <div style="margin-bottom:14px;">
             <span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800;background:${orderBadge.bg};color:${orderBadge.text};border:1px solid ${orderBadge.border};">
@@ -288,7 +293,7 @@ export default async function handler(req, res) {
   try {
     const results = {};
 
-    if (safeAdminEmail) {
+    if (shouldSendAdmin && safeAdminEmail) {
       results.admin = await sendViaResend({
         to: safeAdminEmail,
         subject: adminSubject,
@@ -296,7 +301,7 @@ export default async function handler(req, res) {
       });
     }
 
-    if (safeCustomerEmail && safeCustomerEmail.toLowerCase() !== safeAdminEmail.toLowerCase()) {
+    if (shouldSendCustomer && safeCustomerEmail && safeCustomerEmail.toLowerCase() !== safeAdminEmail.toLowerCase()) {
       results.customer = await sendViaResend({
         to: safeCustomerEmail,
         subject: customerSubject,
