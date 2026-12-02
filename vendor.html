@@ -354,7 +354,7 @@
           <input required id="prodImage" type="file" accept="image/*" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
         </div>
         <button type="submit" id="prodSubmitBtn" class="w-full bg-amber-600 hover:bg-amber-500 text-white py-2.5 rounded-xl text-sm font-bold transition">
-          Publish Listing →
+          Submit Listing for Approval →
         </button>
       </form>
     </section>
@@ -757,14 +757,15 @@
           bank_name: document.getElementById('regBankSelect').value,
           account_number: document.getElementById('regAccountNumber').value.trim(),
           account_name: document.getElementById('regAccountName').value.trim(),
-          status: 'approved',
-          is_approved: true,
+          status: 'pending',
+          is_approved: false,
+          is_blocked: false,
           created_at: new Date().toISOString()
         };
 
         const code = openVendorOtpStep(email, 'register', vendorRecord);
         await sendVendorVerificationCodeEmail(email, ownerName, code, 'vendor_register');
-        showVendorFeedback(`A 6-digit verification code has been sent to ${email}. Enter it below to complete store registration.`, true);
+        showVendorFeedback(`A 6-digit verification code has been sent to ${email}. Enter it below to submit your application for approval.`, true);
       } catch (err) {
         showVendorFeedback(err.message || 'Could not start store registration.', false);
       } finally {
@@ -778,18 +779,34 @@
       hideVendorFeedback();
       const btn = document.getElementById('loginSubmitBtn');
       btn.disabled = true;
-      btn.textContent = 'Sending Verification Code...';
+      btn.textContent = 'Checking Approval & Sending Code...';
 
       try {
         const email = document.getElementById('loginEmail').value.trim().toLowerCase();
         const vRes = await readJson(VENDORS_PATH, []);
         const remoteList = Array.isArray(vRes.data) ? vRes.data : [];
         const localList = readLocalVendors();
-        const combined = [...localList, ...remoteList];
-        const found = combined.find(v => String(v.email || '').toLowerCase() === email);
+        const vMap = new Map();
+        [...remoteList, ...localList].forEach(v => {
+          if (v?.email) vMap.set(String(v.email).toLowerCase(), v);
+        });
+        const found = vMap.get(email);
 
         if (!found) {
           throw new Error('No store found with that email address. Please register your store first.');
+        }
+
+        const st = String(found.status || '').toLowerCase().trim();
+        const isBlocked = st === 'blocked' || found.is_blocked === true;
+        const isApproved = !isBlocked && (st === 'approved' || found.is_approved === true);
+        if (!isApproved) {
+          throw new Error(
+            isBlocked
+              ? 'Your vendor store is currently BLOCKED. Contact Sekiflex Collections support.'
+              : (st === 'declined'
+                ? 'Your vendor application was DECLINED.'
+                : 'Your store application is still PENDING approval. Once approved, you can log in here.')
+          );
         }
 
         const code = openVendorOtpStep(email, 'login', found);
@@ -836,7 +853,7 @@
 
       const btn = document.getElementById('verifyVendorOtpBtn');
       btn.disabled = true;
-      btn.textContent = 'Verifying & Opening Hub...';
+      btn.textContent = 'Verifying...';
 
       try {
         const draft = pendingVendorOtp.vendorDraft;
@@ -857,9 +874,22 @@
           } catch {}
         }
 
+        const st = String(draft.status || '').toLowerCase().trim();
+        const isApproved = !draft.is_blocked && st !== 'blocked' && (st === 'approved' || draft.is_approved === true);
+
+        pendingVendorOtp = null;
+
+        if (!isApproved) {
+          switchAuthTab('login');
+          showVendorFeedback(
+            `Email verified for "${draft.store_name}"! Your application is now ${st.toUpperCase()}—we have emailed you, and you can log in once approved.`,
+            true
+          );
+          return;
+        }
+
         localStorage.setItem('sekiflex_active_vendor_email', draft.email);
         currentVendor = draft;
-        pendingVendorOtp = null;
         await openVendorDashboard();
       } catch (err) {
         showVendorFeedback(err.message || 'Verification failed.', false);
@@ -909,7 +939,7 @@
 
       const btn = document.getElementById('prodSubmitBtn');
       btn.disabled = true;
-      btn.textContent = 'Publishing Listing...';
+      btn.textContent = 'Submitting Listing...';
 
       try {
         const file = document.getElementById('prodImage').files[0];
@@ -936,10 +966,13 @@
           category_name: category,
           vendor_id: currentVendor.id,
           vendor_store_name: currentVendor.store_name || currentVendor.shop_name,
+          is_vendor_product: true,
+          is_approved: false,
+          approval_status: 'pending_approval',
           is_featured: false,
           is_new_arrival: true,
           is_best_seller: false,
-          is_active: true,
+          is_active: false,
           video_url: null,
           created_at: new Date().toISOString()
         };
@@ -948,25 +981,15 @@
         localItems.unshift(newItem);
         writeLocalVendorProducts(localItems);
 
-        if (ghToken) {
-          try {
-            const pRes = await readJson(PRODUCTS_PATH, []);
-            productsCache = Array.isArray(pRes.data) ? pRes.data : [];
-            productsSha = pRes.sha;
-            productsCache.unshift(newItem);
-            productsSha = await writeJson(PRODUCTS_PATH, productsSha, productsCache, `Vendor product: ${name}`);
-          } catch {}
-        }
-
         productsCache = [newItem, ...productsCache.filter(p => p.id !== newItem.id)];
         document.getElementById('productForm').reset();
         renderMyProducts();
-        alert('Product published to your store listings!');
+        alert('Listing submitted for admin approval before going live on the store!');
       } catch (err) {
         alert('Upload failed: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Publish Listing →';
+        btn.textContent = 'Submit Listing for Approval →';
       }
     }
 
@@ -988,11 +1011,16 @@
       }
       listEl.innerHTML = mine.map(item => {
         const img = (Array.isArray(item.images) && item.images[0]) || item.image_url || 'https://sekiflexcollections.com/icon-512.png';
+        const isLive = Boolean(item.is_approved) && item.is_active !== false;
+        const badgeText = isLive ? 'Live' : ((item.approval_status === 'rejected') ? 'Rejected' : 'Pending Approval');
         return `
           <div class="flex gap-3 bg-[#0f0c07] border border-amber-500/20 rounded-xl p-3 items-center">
             <img src="${img}" alt="${item.name}" class="w-16 h-16 rounded-lg object-cover border border-amber-500/20 shrink-0" />
             <div class="min-w-0 flex-1">
-              <p class="font-bold text-sm truncate text-amber-100">${item.name}</p>
+              <div class="flex items-center justify-between gap-2">
+                <p class="font-bold text-sm truncate text-amber-100">${item.name}</p>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 shrink-0">${badgeText}</span>
+              </div>
               <p class="text-xs text-amber-400 font-semibold">₦${Number(item.base_price).toLocaleString()} • Stock: ${item.stock_quantity}</p>
             </div>
           </div>`;
@@ -1018,7 +1046,8 @@
       document.getElementById('dashCats').textContent = cats.length ? `Categories: ${cats.join(', ')}` : '';
       document.getElementById('prodCategory').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
 
-      const approved = currentVendor.is_approved !== false || currentVendor.status === 'approved';
+      const st = String(currentVendor.status || '').toLowerCase().trim();
+      const approved = !currentVendor.is_blocked && st !== 'blocked' && (st === 'approved' || currentVendor.is_approved === true);
       const badge = document.getElementById('dashStatusBadge');
       badge.textContent = approved ? 'Active Vendor' : 'Pending Approval';
       badge.className = approved
@@ -1033,17 +1062,10 @@
       if (!savedEmail) return;
       try {
         const localFound = readLocalVendors().find(v => String(v.email || '').toLowerCase() === savedEmail.toLowerCase());
-        if (localFound) {
+        const st = String(localFound?.status || '').toLowerCase().trim();
+        const isApproved = localFound && !localFound.is_blocked && st !== 'blocked' && (st === 'approved' || localFound.is_approved === true);
+        if (isApproved) {
           currentVendor = localFound;
-          await openVendorDashboard();
-          return;
-        }
-        const vRes = await readJson(VENDORS_PATH, []);
-        vendorsCache = Array.isArray(vRes.data) ? vRes.data : [];
-        vendorsSha = vRes.sha;
-        const found = vendorsCache.find(v => String(v.email || '').toLowerCase() === savedEmail.toLowerCase());
-        if (found) {
-          currentVendor = found;
           await openVendorDashboard();
         }
       } catch {}
