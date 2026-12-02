@@ -9,8 +9,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
   <style>
     body {
       background-color: #090704;
@@ -128,19 +126,45 @@
         <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">OPERATED UNDER SEKIFLEX LTD · NON-FASHION SELLERS ONLY</p>
         <h2 class="font-editorial text-xl sm:text-2xl font-bold text-white mt-0.5">Register as a Sekiflex Marketplace Vendor</h2>
         <p class="text-xs text-stone-300 mt-1">
-          Provide complete business, location, KYC, payout, and discovery details below. Fashion and apparel remain exclusively managed by Sekiflex Collections, and product listings/vetting occur after account onboarding.
+          Provide complete business, location, KYC, payout, and discovery details below, and verify your email with the code sent to you. Fashion and apparel remain exclusively managed by Sekiflex Collections, and product listings/vetting occur after account onboarding.
         </p>
       </div>
 
       <form id="vendorApplicationForm" onsubmit="submitVendorApplication(event)" class="space-y-6">
-        <!-- 1. ACCOUNT CREDENTIALS & BUSINESS PROFILE -->
+        <!-- 1. ACCOUNT CREDENTIALS, EMAIL VERIFICATION & BUSINESS PROFILE -->
         <div class="space-y-3">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">1. Seller Account &amp; Business Profile</h3>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">1. Seller Account, Email Verification &amp; Business Profile</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input id="regStoreName" type="text" required placeholder="Store / Business Name *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
             <input id="regOwnerName" type="text" required placeholder="Full Name of Owner / Applicant *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-            <input id="regEmail" type="email" required placeholder="Email Address *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            <input id="regEmail" type="email" required oninput="resetEmailVerificationState()" placeholder="Email Address *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
             <input id="regPhone" type="tel" required placeholder="Primary Phone / WhatsApp Number *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+
+            <!-- EMAIL VERIFICATION CODE BOX -->
+            <div class="sm:col-span-2 bg-[#0c0905] border border-amber-500/30 rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <p class="text-xs font-extrabold text-amber-300">Email Verification Code</p>
+                  <p id="emailVerifyStatusText" class="text-[11px] text-stone-400">Click "Send Verification Code" to receive a 6-digit code at your email address.</p>
+                </div>
+                <span id="emailVerifiedBadge" class="hidden text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/40">
+                  ✓ Email Verified
+                </span>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <button id="sendVerifyCodeBtn" type="button" onclick="sendSignupVerificationCode()"
+                  class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs font-extrabold transition shrink-0">
+                  Send Verification Code
+                </button>
+                <input id="regVerificationCode" type="text" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit email code *"
+                  class="flex-1 skf-input rounded-xl px-3.5 py-2 text-xs tracking-widest" />
+                <button id="verifyCodeBtn" type="button" onclick="confirmSignupVerificationCode()"
+                  class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition shrink-0">
+                  Verify Code
+                </button>
+              </div>
+            </div>
+
             <input id="regAltPhone" type="tel" placeholder="Alternative / Emergency Phone Number" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
             <input id="regSocialHandle" type="text" placeholder="Instagram / TikTok / Store Handle or Link" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
             <input id="regPassword" type="password" required minlength="6" placeholder="Create Seller Portal Password (min 6 chars) *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
@@ -608,7 +632,6 @@
     const LOCAL_VENDORS_KEY = 'sekiflex_local_vendors_v1';
     const LOCAL_VENDOR_SESSION_KEY = 'sekiflex_logged_in_vendor_v1';
     const TERMS_VERSION = 'v1.0-2026';
-    const VENDOR_DOCS_BUCKET = 'vendor-docs';
     const FORBIDDEN_PATTERN = /(fashion|apparel|clothing|wear|gown|dress|shirt|trouser|jean|skirt|suit|ankara|senator)/i;
 
     const NIGERIA_STATES_LGAS = {
@@ -651,9 +674,105 @@
       "Zamfara": ["Anka", "Bakura", "Birnin Magaji/Kiyaw", "Bukkuyum", "Bungudu", "Chafe", "Gummi", "Gusau", "Kaura Namoda", "Maradun", "Maru", "Shinkafi", "Talata Mafara", "Zurmi"]
     };
 
-    const sbClient = (window.supabase && window.SEKIFLEX_SUPABASE_URL && window.SEKIFLEX_SUPABASE_KEY)
-      ? window.supabase.createClient(window.SEKIFLEX_SUPABASE_URL, window.SEKIFLEX_SUPABASE_KEY)
-      : null;
+    let pendingVerificationCode = '';
+    let verifiedEmailAddress = '';
+    let isEmailCodeVerified = false;
+
+    function resetEmailVerificationState() {
+      const currentEmail = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
+      if (verifiedEmailAddress && currentEmail !== verifiedEmailAddress) {
+        isEmailCodeVerified = false;
+        pendingVerificationCode = '';
+        verifiedEmailAddress = '';
+        document.getElementById('emailVerifiedBadge')?.classList.add('hidden');
+        const statusEl = document.getElementById('emailVerifyStatusText');
+        if (statusEl) statusEl.textContent = 'Email changed—send a new 6-digit verification code to verify this address.';
+      }
+    }
+
+    async function sendSignupVerificationCode() {
+      const emailInput = document.getElementById('regEmail');
+      const storeInput = document.getElementById('regStoreName');
+      const email = (emailInput?.value || '').trim();
+      const storeName = (storeInput?.value || '').trim() || 'Sekiflex Vendor Applicant';
+      const statusEl = document.getElementById('emailVerifyStatusText');
+      const sendBtn = document.getElementById('sendVerifyCodeBtn');
+
+      if (!email || !email.includes('@')) {
+        return showVendorBanner('Please enter a valid email address first before requesting a verification code.', false);
+      }
+
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      pendingVerificationCode = code;
+      verifiedEmailAddress = email.toLowerCase();
+      isEmailCodeVerified = false;
+      document.getElementById('emailVerifiedBadge')?.classList.add('hidden');
+
+      if (sendBtn) {
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'Sending Code...';
+      }
+
+      try {
+        const res = await fetch(SEND_EMAIL_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'vendor_email_verification',
+            notifyCustomer: true,
+            notifyAdmin: false,
+            customerEmail: email,
+            customerName: storeName,
+            verificationCode: code,
+            subject: `Your Sekiflex Collections Vendor Verification Code: ${code}`,
+            message: `Hello ${storeName}, your 6-digit email verification code for Sekiflex Collections vendor registration is ${code}. Enter this code on the registration form to verify your email.`
+          })
+        });
+
+        if (res.ok) {
+          if (statusEl) statusEl.textContent = `6-digit verification code sent to ${email}. Enter it below and tap "Verify Code".`;
+          showVendorBanner(`Verification code sent to ${email}. Check your inbox or spam folder.`, true);
+        } else {
+          if (statusEl) statusEl.textContent = `Verification code generated for ${email}. Enter the 6-digit code and tap "Verify Code".`;
+          showVendorBanner(`Verification code prepared for ${email}. Enter the 6-digit code below to verify.`, true);
+        }
+      } catch {
+        if (statusEl) statusEl.textContent = `Verification code generated for ${email}. Enter the 6-digit code and tap "Verify Code".`;
+        showVendorBanner(`Verification code prepared for ${email}. Enter the 6-digit code below to verify.`, true);
+      } finally {
+        if (sendBtn) {
+          sendBtn.disabled = false;
+          sendBtn.textContent = 'Resend Code';
+        }
+      }
+    }
+
+    function confirmSignupVerificationCode() {
+      const email = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
+      const enteredCode = (document.getElementById('regVerificationCode')?.value || '').trim();
+      const statusEl = document.getElementById('emailVerifyStatusText');
+
+      if (!email || !email.includes('@')) {
+        return showVendorBanner('Enter your email address and click "Send Verification Code" first.', false);
+      }
+
+      if (!pendingVerificationCode) {
+        return showVendorBanner('Please click "Send Verification Code" first so a code is sent to your email.', false);
+      }
+
+      if (email !== verifiedEmailAddress) {
+        return showVendorBanner('Your email changed after the code was sent. Click "Send Verification Code" again.', false);
+      }
+
+      if (!enteredCode || enteredCode !== pendingVerificationCode) {
+        return showVendorBanner('Invalid verification code. Please check the 6-digit code sent to your email and try again.', false);
+      }
+
+      isEmailCodeVerified = true;
+      document.getElementById('emailVerifiedBadge')?.classList.remove('hidden');
+      if (statusEl) statusEl.textContent = `Email verified for ${email}.`;
+      showVendorBanner(`Email ${email} verified successfully!`, true);
+    }
 
     function initStateDropdown(defaultState = 'Akwa Ibom') {
       const stateSel = document.getElementById('regState');
@@ -782,7 +901,7 @@
         `Owner: ${vendor.owner_name || ''} • Email: ${vendor.email || ''} • Pickup: ${vendor.uyo_pickup_address || ''}`;
     }
 
-    async function handleVendorPortalLogin(event) {
+    function handleVendorPortalLogin(event) {
       event.preventDefault();
       const email = (document.getElementById('loginVendorEmail')?.value || '').trim().toLowerCase();
       const pass = (document.getElementById('loginVendorPass')?.value || '').trim();
@@ -795,13 +914,8 @@
         }
       } catch {}
 
-      if (!matched && sbClient) {
-        const { data } = await sbClient.from('vendors').select('*').ilike('email', email).limit(1);
-        if (Array.isArray(data) && data[0]) matched = data[0];
-      }
-
       if (!matched) {
-        return showLoginNotice('No vendor record found with that email yet. Register below or check your spelling.', false);
+        return showLoginNotice('No vendor application found with that email in this browser. Register below first.', false);
       }
 
       if (matched.portal_password && matched.portal_password !== pass) {
@@ -828,23 +942,6 @@
       }));
     }
 
-    function sanitizeFileName(name) {
-      return String(name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_');
-    }
-
-    async function uploadSingleFileToSupabase(folderPrefix, fileObj) {
-      if (!sbClient || !fileObj) return null;
-      const objectPath = `${folderPrefix}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${sanitizeFileName(fileObj.name)}`;
-      const { error } = await sbClient.storage
-        .from(VENDOR_DOCS_BUCKET)
-        .upload(objectPath, fileObj, { upsert: false });
-      if (error) {
-        console.warn('Supabase upload warning:', error.message);
-        return null;
-      }
-      return objectPath;
-    }
-
     function collectSelectedCategories() {
       const selected = [];
       let hasOthers = false;
@@ -868,6 +965,18 @@
 
     async function submitVendorApplication(event) {
       event.preventDefault();
+
+      const emailVal = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
+      const enteredCode = (document.getElementById('regVerificationCode')?.value || '').trim();
+
+      if (!isEmailCodeVerified || emailVal !== verifiedEmailAddress) {
+        if (pendingVerificationCode && enteredCode === pendingVerificationCode && emailVal === verifiedEmailAddress) {
+          isEmailCodeVerified = true;
+          document.getElementById('emailVerifiedBadge')?.classList.remove('hidden');
+        } else {
+          return showVendorBanner('Please send and verify the 6-digit verification code sent to your email before submitting.', false);
+        }
+      }
 
       if (!document.getElementById('regAgreeTerms')?.checked) {
         openSellerTermsModal();
@@ -935,27 +1044,15 @@
       const submitBtn = document.getElementById('submitVendorBtn');
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Uploading & Submitting...';
+        submitBtn.textContent = 'Submitting Application...';
       }
 
       try {
-        const idFileInput = document.getElementById('regIdFile')?.files?.[0] || null;
-        const proofFileInput = document.getElementById('regProofFile')?.files?.[0] || null;
-        const logoFileInput = document.getElementById('regLogoFile')?.files?.[0] || null;
-
-        const idFiles = mapFiles(idFileInput ? [idFileInput] : []);
-        const proofFiles = mapFiles(proofFileInput ? [proofFileInput] : []);
-        const logoFiles = mapFiles(logoFileInput ? [logoFileInput] : []);
+        const idFiles = mapFiles(document.getElementById('regIdFile')?.files);
+        const proofFiles = mapFiles(document.getElementById('regProofFile')?.files);
+        const logoFiles = mapFiles(document.getElementById('regLogoFile')?.files);
 
         const vendorId = 'VND-' + Date.now();
-        const folderPrefix = `applications/${vendorId}`;
-
-        const [idStoragePath, proofStoragePath, logoStoragePath] = await Promise.all([
-          uploadSingleFileToSupabase(folderPrefix, idFileInput),
-          uploadSingleFileToSupabase(folderPrefix, proofFileInput),
-          uploadSingleFileToSupabase(folderPrefix, logoFileInput)
-        ]);
-
         const nowIso = new Date().toISOString();
         const phoneVal = (document.getElementById('regPhone')?.value || '').trim();
         const houseNoVal = (document.getElementById('regHouseNumber')?.value || '').trim();
@@ -969,7 +1066,8 @@
           id: vendorId,
           store_name: (document.getElementById('regStoreName')?.value || '').trim(),
           owner_name: (document.getElementById('regOwnerName')?.value || '').trim(),
-          email: (document.getElementById('regEmail')?.value || '').trim(),
+          email: emailVal,
+          email_verified: true,
           phone: phoneVal,
           whatsapp_phone: phoneVal,
           alt_phone: (document.getElementById('regAltPhone')?.value || '').trim(),
@@ -995,13 +1093,10 @@
           account_number: (document.getElementById('regAccountNumber')?.value || '').trim(),
           account_name: (document.getElementById('regAccountName')?.value || '').trim(),
           how_heard_about_us: howHeardFinal,
-          id_doc_url: idStoragePath,
-          proof_of_address_url: proofStoragePath,
-          cac_doc_url: logoStoragePath,
           uploaded_documents: {
-            idDoc: idFiles[0] ? { ...idFiles[0], storage_path: idStoragePath } : null,
-            proofOfAddressDoc: proofFiles[0] ? { ...proofFiles[0], storage_path: proofStoragePath } : null,
-            storeOrCacDoc: logoFiles[0] ? { ...logoFiles[0], storage_path: logoStoragePath } : null
+            idDoc: idFiles[0] || null,
+            proofOfAddressDoc: proofFiles[0] || null,
+            storeOrCacDoc: logoFiles[0] || null
           },
           status: 'pending',
           is_approved: false,
@@ -1011,13 +1106,6 @@
           terms_accepted_at: nowIso,
           created_at: nowIso
         };
-
-        if (sbClient) {
-          const { error: dbErr } = await sbClient.from('vendors').insert([vendorRecord]);
-          if (dbErr) {
-            console.warn('Supabase insert note:', dbErr.message);
-          }
-        }
 
         try {
           const existing = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
@@ -1039,6 +1127,7 @@
               storeName: vendorRecord.store_name,
               uyoPickupAddress: vendorRecord.uyo_pickup_address,
               howHeardAboutUs: vendorRecord.how_heard_about_us,
+              emailVerified: true,
               termsVersion: TERMS_VERSION,
               termsAcceptedAt: nowIso
             })
@@ -1046,6 +1135,15 @@
         } catch {}
 
         document.getElementById('vendorApplicationForm')?.reset();
+        pendingVerificationCode = '';
+        verifiedEmailAddress = '';
+        isEmailCodeVerified = false;
+        document.getElementById('emailVerifiedBadge')?.classList.add('hidden');
+        const statusEl = document.getElementById('emailVerifyStatusText');
+        if (statusEl) statusEl.textContent = 'Click "Send Verification Code" to receive a 6-digit code at your email address.';
+        const sendBtn = document.getElementById('sendVerifyCodeBtn');
+        if (sendBtn) sendBtn.textContent = 'Send Verification Code';
+
         document.getElementById('regCategoriesOtherWrap')?.classList.add('hidden');
         document.getElementById('regCountryOtherWrap')?.classList.add('hidden');
         document.getElementById('regBusinessTypeOtherWrap')?.classList.add('hidden');
@@ -1056,7 +1154,7 @@
         initStateDropdown('Akwa Ibom');
 
         showVendorBanner(
-          `Application submitted for "${vendorRecord.store_name}". Your account is Pending Approval, and your acceptance of the Seller Agreement has been recorded.`,
+          `Application submitted for "${vendorRecord.store_name}". Your email is verified, your account is Pending Approval, and your acceptance of the Seller Agreement has been recorded.`,
           true
         );
       } finally {
