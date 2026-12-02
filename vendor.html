@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f59e0b" />
-  <title>Sekiflex Collections | Vendor Registration &amp; Seller Agreement</title>
+  <title>Sekiflex Collections | Vendor Registration &amp; Seller Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -55,33 +55,46 @@
   <main class="max-w-4xl mx-auto px-4 pt-5 space-y-5">
     <p id="vendorStatusBanner" class="hidden text-xs font-semibold p-3.5 rounded-xl"></p>
 
-    <section class="skf-card rounded-3xl p-4 sm:p-6 space-y-5">
+    <!-- MODE SWITCHER: REGISTER vs VENDOR LOGIN -->
+    <div class="flex items-center gap-2">
+      <button id="tabRegisterBtn" type="button" onclick="switchVendorTab('register')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-stone-950 transition">
+        Apply to Become a Vendor
+      </button>
+      <button id="tabLoginBtn" type="button" onclick="switchVendorTab('login')" class="px-4 py-2 rounded-xl text-xs font-bold bg-stone-900 text-stone-200 border border-amber-500/30 hover:bg-stone-800 transition">
+        Vendor Login
+      </button>
+    </div>
+
+    <!-- VENDOR REGISTRATION CARD -->
+    <section id="vendorRegisterSection" class="skf-card rounded-3xl p-4 sm:p-6 space-y-5">
       <div class="border-b border-stone-800 pb-3.5">
         <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">OPERATED UNDER SEKIFLEX LTD · NON-FASHION SELLERS ONLY</p>
         <h2 class="font-editorial text-xl sm:text-2xl font-bold text-white mt-0.5">Register as a Sekiflex Marketplace Vendor</h2>
         <p class="text-xs text-stone-300 mt-1">
-          Complete your store details, mandatory Uyo pickup address, KYC and bank details, and upload your required documents and sample product photos. Fashion and apparel remain exclusive to Sekiflex Collections.
+          Submit your application, Uyo pickup address, KYC, proof of address, and sample photos for review. Product listing access unlocks only after Sekiflex Super-Admin approves your vendor account. Fashion and apparel remain exclusive to Sekiflex Collections.
         </p>
       </div>
 
       <form id="vendorApplicationForm" onsubmit="submitVendorApplication(event)" class="space-y-5">
-        <!-- STORE & CONTACT DETAILS -->
+        <!-- 1. STORE, ACCOUNT PASSWORD & UYO PICKUP DETAILS -->
         <div class="space-y-3">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">1. Business &amp; Uyo Pickup Details</h3>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">1. Business, Account Login &amp; Uyo Pickup Details</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input id="regStoreName" type="text" required placeholder="Store / Business Name *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
             <input id="regOwnerName" type="text" required placeholder="Full Name of Owner / Applicant *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-            <input id="regEmail" type="email" required placeholder="Email Address *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            <input id="regEmail" type="email" required placeholder="Email Address (Used for Vendor Login) *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
             <input id="regPhone" type="tel" required placeholder="Phone / WhatsApp Number *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            <input id="regPassword" type="password" required minlength="6" placeholder="Create Vendor Login Password (min. 6 chars) *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            <input id="regConfirmPassword" type="password" required minlength="6" placeholder="Confirm Vendor Login Password *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
             <input id="regBusinessAddress" type="text" required placeholder="Business / Office Address *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
             <input id="regUyoPickup" type="text" required placeholder="Mandatory Physical Pickup Address in Uyo, Akwa Ibom State *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
             <input id="regCategories" type="text" required placeholder="Non-Fashion Categories You Sell (comma-separated, e.g. Electronics, Home Care, Beauty Tools) *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
           </div>
         </div>
 
-        <!-- KYC & BANK ACCOUNT DETAILS -->
+        <!-- 2. KYC, CAC STATUS & PAYOUT BANK ACCOUNT -->
         <div class="space-y-3 pt-2 border-t border-stone-800/80">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">2. Verification (KYC) &amp; Payout Bank Account</h3>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">2. Verification (KYC), CAC Status &amp; Payout Bank Account</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <select id="regIdType" required class="skf-input rounded-xl px-3.5 py-2.5 text-xs">
               <option value="">Select Government ID Type *</option>
@@ -91,16 +104,24 @@
               <option value="Voter's Card">Voter's Card</option>
             </select>
             <input id="regIdNumber" type="text" required placeholder="Government ID Number *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-            <input id="regCacNumber" type="text" placeholder="CAC Registration Number (Optional)" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
+
+            <select id="regCacStatus" required onchange="toggleCacRequirement()" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2">
+              <option value="">Select Business Registration / CAC Status *</option>
+              <option value="registered">Registered Business (I have a CAC Registration Number &amp; Certificate)</option>
+              <option value="unregistered">Not a Registered Business (Sole Trader / Unregistered Business — No CAC yet)</option>
+            </select>
+
+            <input id="regCacNumber" type="text" placeholder="CAC Registration Number (RC / BN)" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
+
             <input id="regBankName" type="text" required placeholder="Bank Name *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-            <input id="regAccountNumber" type="text" required placeholder="Bank Account Number (10 digits) *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            <input id="regAccountNumber" type="text" required maxlength="10" placeholder="Bank Account Number (10 digits) *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
             <input id="regAccountName" type="text" required placeholder="Account Name *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
           </div>
         </div>
 
-        <!-- FILE UPLOADS -->
+        <!-- 3. DOCUMENT & SAMPLE UPLOADS -->
         <div class="space-y-3 pt-2 border-t border-stone-800/80">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">3. Document &amp; Product Sample Uploads</h3>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">3. KYC, Proof of Address, CAC &amp; Product Sample Uploads</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <label class="bg-[#0e0b07] border border-amber-500/25 rounded-xl p-3 space-y-1.5 cursor-pointer">
               <span class="block font-bold text-amber-200">Government ID Upload *</span>
@@ -108,7 +129,12 @@
             </label>
 
             <label class="bg-[#0e0b07] border border-amber-500/25 rounded-xl p-3 space-y-1.5 cursor-pointer">
-              <span class="block font-bold text-amber-200">CAC Document (Optional)</span>
+              <span class="block font-bold text-amber-200">Proof of Address Upload (Utility Bill / Tenancy / Uyo Address Proof) *</span>
+              <input id="regProofAddressFile" type="file" required accept="image/*,.pdf" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 file:font-bold" />
+            </label>
+
+            <label class="bg-[#0e0b07] border border-amber-500/25 rounded-xl p-3 space-y-1.5 cursor-pointer">
+              <span id="cacFileLabel" class="block font-bold text-amber-200">CAC Document Upload</span>
               <input id="regCacFile" type="file" accept="image/*,.pdf" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-stone-800 file:text-stone-200 file:font-bold" />
             </label>
 
@@ -117,8 +143,8 @@
               <input id="regLogoFile" type="file" required accept="image/*" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 file:font-bold" />
             </label>
 
-            <label class="bg-[#0e0b07] border border-amber-500/25 rounded-xl p-3 space-y-1.5 cursor-pointer">
-              <span class="block font-bold text-amber-200">Sample Product Photos (Up to 5) *</span>
+            <label class="bg-[#0e0b07] border border-amber-500/25 rounded-xl p-3 space-y-1.5 cursor-pointer sm:col-span-2">
+              <span class="block font-bold text-amber-200">Sample Product Photos for Vetting (Up to 5) *</span>
               <input id="regSampleFiles" type="file" required multiple accept="image/*" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 file:font-bold" />
             </label>
           </div>
@@ -147,6 +173,27 @@
           </div>
         </div>
       </form>
+    </section>
+
+    <!-- VENDOR LOGIN CARD -->
+    <section id="vendorLoginSection" class="hidden skf-card rounded-3xl p-4 sm:p-6 space-y-4">
+      <div class="border-b border-stone-800 pb-3">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">APPROVED SELLERS ACCESS</p>
+        <h2 class="font-editorial text-xl font-bold text-white mt-0.5">Vendor Sign In</h2>
+        <p class="text-xs text-stone-300 mt-1">
+          Sign in with the email and password you created during registration to check your approval status or access your approved vendor portal.
+        </p>
+      </div>
+
+      <form id="vendorLoginForm" onsubmit="handleVendorLogin(event)" class="space-y-3">
+        <input id="loginEmail" type="email" required placeholder="Registered Vendor Email *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+        <input id="loginPassword" type="password" required placeholder="Your Vendor Password *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+        <button id="vendorLoginBtn" type="submit" class="w-full px-5 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-stone-950 transition disabled:opacity-60">
+          Sign In to Vendor Account →
+        </button>
+      </form>
+
+      <div id="vendorAccountStatusCard" class="hidden bg-[#0e0b07] border border-amber-500/30 rounded-2xl p-4 space-y-1.5 text-xs"></div>
     </section>
   </main>
 
@@ -337,7 +384,6 @@
       </div>
     </div>
   </div>
-
   <script>
     const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
     const LOCAL_VENDORS_KEY = 'sekiflex_local_vendors_v1';
@@ -348,6 +394,49 @@
     const sbClient = (window.supabase && window.SEKIFLEX_SUPABASE_URL && window.SEKIFLEX_SUPABASE_KEY)
       ? window.supabase.createClient(window.SEKIFLEX_SUPABASE_URL, window.SEKIFLEX_SUPABASE_KEY)
       : null;
+
+    function switchVendorTab(tab) {
+      const isRegister = tab === 'register';
+      document.getElementById('vendorRegisterSection')?.classList.toggle('hidden', !isRegister);
+      document.getElementById('vendorLoginSection')?.classList.toggle('hidden', isRegister);
+
+      const regBtn = document.getElementById('tabRegisterBtn');
+      const logBtn = document.getElementById('tabLoginBtn');
+      if (regBtn) {
+        regBtn.className = isRegister
+          ? 'px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-stone-950 transition'
+          : 'px-4 py-2 rounded-xl text-xs font-bold bg-stone-900 text-stone-200 border border-amber-500/30 hover:bg-stone-800 transition';
+      }
+      if (logBtn) {
+        logBtn.className = !isRegister
+          ? 'px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-stone-950 transition'
+          : 'px-4 py-2 rounded-xl text-xs font-bold bg-stone-900 text-stone-200 border border-amber-500/30 hover:bg-stone-800 transition';
+      }
+    }
+
+    function toggleCacRequirement() {
+      const statusVal = document.getElementById('regCacStatus')?.value || '';
+      const cacNumInput = document.getElementById('regCacNumber');
+      const cacFileInput = document.getElementById('regCacFile');
+      const cacFileLabel = document.getElementById('cacFileLabel');
+
+      if (statusVal === 'registered') {
+        if (cacNumInput) {
+          cacNumInput.required = true;
+          cacNumInput.placeholder = 'CAC Registration Number (RC / BN) *';
+        }
+        if (cacFileInput) cacFileInput.required = true;
+        if (cacFileLabel) cacFileLabel.textContent = 'CAC Certificate Upload *';
+      } else {
+        if (cacNumInput) {
+          cacNumInput.required = false;
+          cacNumInput.value = '';
+          cacNumInput.placeholder = 'CAC Registration Number (Not applicable for unregistered business)';
+        }
+        if (cacFileInput) cacFileInput.required = false;
+        if (cacFileLabel) cacFileLabel.textContent = 'CAC Document Upload (Optional if Unregistered)';
+      }
+    }
 
     function openSellerTermsModal() {
       document.getElementById('sellerTermsModal')?.classList.remove('hidden');
@@ -409,6 +498,26 @@
         return showVendorBanner('Please read and accept the Vendor Terms & Conditions and Seller Agreement before submitting.', false);
       }
 
+      const passVal = document.getElementById('regPassword')?.value || '';
+      const confirmPassVal = document.getElementById('regConfirmPassword')?.value || '';
+      if (passVal.length < 6) {
+        return showVendorBanner('Vendor login password must be at least 6 characters.', false);
+      }
+      if (passVal !== confirmPassVal) {
+        return showVendorBanner('Password and confirmation password do not match.', false);
+      }
+
+      const cacStatus = document.getElementById('regCacStatus')?.value || '';
+      if (!cacStatus) {
+        return showVendorBanner('Please select whether your business is registered (CAC) or not a registered business.', false);
+      }
+
+      const cacNumberVal = (document.getElementById('regCacNumber')?.value || '').trim();
+      const cacFileInput = document.getElementById('regCacFile')?.files?.[0] || null;
+      if (cacStatus === 'registered' && (!cacNumberVal || !cacFileInput)) {
+        return showVendorBanner('For a registered business, please provide both your CAC registration number and CAC document.', false);
+      }
+
       const rawCategories = (document.getElementById('regCategories')?.value || '').trim();
       const splitCategories = rawCategories.split(',').map(s => s.trim()).filter(Boolean);
       const blockedCategories = splitCategories.filter(c => FORBIDDEN_PATTERN.test(c));
@@ -427,20 +536,16 @@
 
       try {
         const idFileInput = document.getElementById('regIdFile')?.files?.[0] || null;
-        const cacFileInput = document.getElementById('regCacFile')?.files?.[0] || null;
+        const proofAddrInput = document.getElementById('regProofAddressFile')?.files?.[0] || null;
         const logoFileInput = document.getElementById('regLogoFile')?.files?.[0] || null;
         const sampleFileInputs = Array.from(document.getElementById('regSampleFiles')?.files || []).slice(0, 5);
-
-        const idFiles = mapFiles(idFileInput ? [idFileInput] : []);
-        const cacFiles = mapFiles(cacFileInput ? [cacFileInput] : []);
-        const logoFiles = mapFiles(logoFileInput ? [logoFileInput] : []);
-        const sampleFiles = mapFiles(sampleFileInputs);
 
         const vendorId = 'VND-' + Date.now();
         const folderPrefix = `applications/${vendorId}`;
 
-        const [idStoragePath, cacStoragePath, logoStoragePath, sampleStoragePaths] = await Promise.all([
+        const [idStoragePath, proofStoragePath, cacStoragePath, logoStoragePath, sampleStoragePaths] = await Promise.all([
           uploadSingleFileToSupabase(folderPrefix, idFileInput),
+          uploadSingleFileToSupabase(folderPrefix, proofAddrInput),
           uploadSingleFileToSupabase(folderPrefix, cacFileInput),
           uploadSingleFileToSupabase(folderPrefix, logoFileInput),
           Promise.all(sampleFileInputs.map(f => uploadSingleFileToSupabase(`${folderPrefix}/samples`, f)))
@@ -450,12 +555,16 @@
         const phoneVal = (document.getElementById('regPhone')?.value || '').trim();
         const businessAddrVal = (document.getElementById('regBusinessAddress')?.value || '').trim();
         const uyoPickupVal = (document.getElementById('regUyoPickup')?.value || '').trim();
+        const finalCacLabel = cacStatus === 'registered'
+          ? (cacNumberVal || 'Registered (Doc Uploaded)')
+          : 'Unregistered Business';
 
         const vendorRecord = {
           id: vendorId,
           store_name: (document.getElementById('regStoreName')?.value || '').trim(),
           owner_name: (document.getElementById('regOwnerName')?.value || '').trim(),
-          email: (document.getElementById('regEmail')?.value || '').trim(),
+          email: (document.getElementById('regEmail')?.value || '').trim().toLowerCase(),
+          vendor_password: passVal,
           phone: phoneVal,
           whatsapp_phone: phoneVal,
           business_address: businessAddrVal,
@@ -467,18 +576,25 @@
           allowed_categories: splitCategories,
           id_type: (document.getElementById('regIdType')?.value || '').trim(),
           id_number: (document.getElementById('regIdNumber')?.value || '').trim(),
-          cac_number: (document.getElementById('regCacNumber')?.value || '').trim(),
+          cac_status: cacStatus,
+          cac_number: finalCacLabel,
           bank_name: (document.getElementById('regBankName')?.value || '').trim(),
           account_number: (document.getElementById('regAccountNumber')?.value || '').trim(),
           account_name: (document.getElementById('regAccountName')?.value || '').trim(),
           id_doc_url: idStoragePath,
+          proof_of_address_url: proofStoragePath,
           cac_doc_url: cacStoragePath,
-          proof_of_address_url: logoStoragePath,
           uploaded_documents: {
-            idDoc: idFiles[0] ? { ...idFiles[0], storage_path: idStoragePath } : null,
-            cacDoc: cacFiles[0] ? { ...cacFiles[0], storage_path: cacStoragePath } : null,
-            storeLogo: logoFiles[0] ? { ...logoFiles[0], storage_path: logoStoragePath } : null,
-            samplePhotos: sampleFiles.map((s, idx) => ({ ...s, storage_path: sampleStoragePaths[idx] || null }))
+            idDoc: idFileInput ? { name: idFileInput.name, size: idFileInput.size, type: idFileInput.type, storage_path: idStoragePath } : null,
+            proofOfAddress: proofAddrInput ? { name: proofAddrInput.name, size: proofAddrInput.size, type: proofAddrInput.type, storage_path: proofStoragePath } : null,
+            cacDoc: cacFileInput ? { name: cacFileInput.name, size: cacFileInput.size, type: cacFileInput.type, storage_path: cacStoragePath } : null,
+            storeLogo: logoFileInput ? { name: logoFileInput.name, size: logoFileInput.size, type: logoFileInput.type, storage_path: logoStoragePath } : null,
+            samplePhotos: sampleFileInputs.map((s, idx) => ({
+              name: s.name,
+              size: s.size,
+              type: s.type,
+              storage_path: sampleStoragePaths[idx] || null
+            }))
           },
           status: 'pending',
           is_approved: false,
@@ -515,6 +631,7 @@
               customerName: vendorRecord.owner_name,
               storeName: vendorRecord.store_name,
               uyoPickupAddress: vendorRecord.uyo_pickup_address,
+              cacStatus: vendorRecord.cac_status,
               termsVersion: TERMS_VERSION,
               termsAcceptedAt: nowIso
             })
@@ -522,8 +639,9 @@
         } catch {}
 
         document.getElementById('vendorApplicationForm')?.reset();
+        toggleCacRequirement();
         showVendorBanner(
-          `Application submitted for "${vendorRecord.store_name}". Your account is Pending Approval, your uploaded files were processed, and your acceptance of the Seller Agreement has been recorded.`,
+          `Application submitted for "${vendorRecord.store_name}". Your account is Pending Approval, your KYC/Proof of Address/sample files were processed, and you can use your email & password on the Vendor Login tab once approved.`,
           true
         );
       } finally {
@@ -533,6 +651,102 @@
         }
       }
     }
+
+    async function handleVendorLogin(event) {
+      event.preventDefault();
+      const email = (document.getElementById('loginEmail')?.value || '').trim().toLowerCase();
+      const password = document.getElementById('loginPassword')?.value || '';
+      const btn = document.getElementById('vendorLoginBtn');
+      const card = document.getElementById('vendorAccountStatusCard');
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Checking Account...';
+      }
+
+      try {
+        let foundVendor = null;
+
+        if (sbClient) {
+          const { data } = await sbClient
+            .from('vendors')
+            .select('*')
+            .ilike('email', email)
+            .limit(1);
+          if (Array.isArray(data) && data.length > 0) {
+            foundVendor = data[0];
+          }
+        }
+
+        if (!foundVendor) {
+          try {
+            const localList = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
+            if (Array.isArray(localList)) {
+              foundVendor = localList.find(v => String(v.email || '').toLowerCase() === email) || null;
+            }
+          } catch {}
+        }
+
+        if (!foundVendor) {
+          if (card) {
+            card.classList.remove('hidden');
+            card.innerHTML = '<p class="text-rose-300 font-semibold">No vendor account found for that email address.</p>';
+          }
+          return showVendorBanner('No vendor application found for that email.', false);
+        }
+
+        if (foundVendor.vendor_password && foundVendor.vendor_password !== password) {
+          if (card) {
+            card.classList.remove('hidden');
+            card.innerHTML = '<p class="text-rose-300 font-semibold">Incorrect vendor password.</p>';
+          }
+          return showVendorBanner('Incorrect password for this vendor account.', false);
+        }
+
+        const isBlocked = foundVendor.is_blocked === true || String(foundVendor.status || '').toLowerCase() === 'blocked';
+        const isApproved = foundVendor.is_approved === true || String(foundVendor.status || '').toLowerCase() === 'approved';
+
+        if (isBlocked) {
+          if (card) {
+            card.classList.remove('hidden');
+            card.innerHTML = `
+              <p class="font-extrabold text-rose-300">Store Blocked: ${foundVendor.store_name || 'Vendor'}</p>
+              <p class="text-stone-300">Your vendor access is currently blocked. Contact Sekiflex Collections support for review.</p>
+            `;
+          }
+          return showVendorBanner('This vendor account is currently blocked.', false);
+        }
+
+        if (!isApproved) {
+          if (card) {
+            card.classList.remove('hidden');
+            card.innerHTML = `
+              <p class="font-extrabold text-amber-300">Pending Approval: ${foundVendor.store_name || 'Vendor'}</p>
+              <p class="text-stone-300">Your documents, proof of address, and sample photos are under review by Sekiflex Super-Admin. Product uploads unlock once your store is approved.</p>
+            `;
+          }
+          return showVendorBanner('Your vendor application is still Pending Approval.', true);
+        }
+
+        localStorage.setItem('sekiflex_active_vendor_v1', JSON.stringify(foundVendor));
+        if (card) {
+          card.classList.remove('hidden');
+          card.innerHTML = `
+            <p class="font-extrabold text-emerald-300">Approved Vendor Active: ${foundVendor.store_name || 'Vendor'}</p>
+            <p class="text-stone-300">Owner: ${foundVendor.owner_name || 'Vendor'} • Uyo Pickup: ${foundVendor.uyo_pickup_address || foundVendor.home_address || 'Verified'}</p>
+            <p class="text-amber-200 font-semibold">Your store is approved. Contact Sekiflex Super-Admin if you need category updates or product listing activation.</p>
+          `;
+        }
+        showVendorBanner(`Welcome back, ${foundVendor.store_name || foundVendor.owner_name}! Your vendor account is approved.`, true);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Sign In to Vendor Account →';
+        }
+      }
+    }
+
+    toggleCacRequirement();
   </script>
 </body>
 </html>
