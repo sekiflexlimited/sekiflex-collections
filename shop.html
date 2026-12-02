@@ -327,6 +327,26 @@
 </head>
 <body class="sekiflex-luxury-bg text-stone-100 antialiased pb-24">
 
+  <!-- LIVE POPUP NOTIFICATION BANNER FOR ORDERS & STATUS CHANGES -->
+  <div id="skfShopLiveAlertPopup" class="hidden fixed top-20 inset-x-3 z-[88] max-w-md mx-auto bg-[#14110c] border-2 border-amber-400 rounded-2xl p-3.5 shadow-[0_16px_40px_rgba(0,0,0,0.9)] space-y-2">
+    <div class="flex items-start justify-between gap-2">
+      <span id="skfShopLiveAlertBadge" class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
+        ✦ Order Alert
+      </span>
+      <button type="button" onclick="closeSkfShopLiveAlertPopup()" class="w-6 h-6 rounded-full bg-stone-900 text-stone-400 hover:text-amber-300 text-xs font-bold flex items-center justify-center">
+        &times;
+      </button>
+    </div>
+    <p id="skfShopLiveAlertTitle" class="font-editorial text-sm font-bold text-amber-100 leading-snug"></p>
+    <p id="skfShopLiveAlertBody" class="text-xs text-stone-300 leading-snug"></p>
+    <div id="skfShopLiveAlertLinkRow" class="hidden pt-1 flex items-center justify-between gap-2 border-t border-stone-800/80">
+      <a id="skfShopLiveAlertAnchor" href="track.html" class="text-[11px] font-bold text-amber-400 underline truncate"></a>
+      <button type="button" onclick="handleSkfShopLiveAlertAction()" class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-[10px] font-extrabold px-3 py-1 rounded-full shrink-0">
+        View →
+      </button>
+    </div>
+  </div>
+
   <!-- MAIN STOREFRONT -->
   <div id="storeMainWrapper">
 
@@ -453,7 +473,6 @@
       </footer>
     </div>
   </div>
-
   <!-- CART & CHECKOUT VIEW -->
   <div id="cartFullPageView" class="hidden min-h-screen pb-24">
     <header class="sticky top-0 z-40 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/25 px-3 py-2.5 shadow-lg">
@@ -476,6 +495,7 @@
       <form id="checkoutForm" onsubmit="placeOrder(event)" class="space-y-2.5 luxury-glass-card border border-amber-400/35 rounded-2xl p-3.5">
         <h3 class="font-bold text-xs uppercase tracking-wider text-amber-300">Delivery &amp; Payment</h3>
         <input required id="custName" type="text" placeholder="Recipient Full Name" class="w-full border border-stone-800 bg-[#12141a] text-white rounded-xl px-3 py-2.5 text-xs" />
+        <input id="custEmail" type="email" placeholder="Email Address (for order &amp; status updates)" class="w-full border border-stone-800 bg-[#12141a] text-white rounded-xl px-3 py-2.5 text-xs" />
         <input required id="custPhone" type="tel" placeholder="Phone / WhatsApp Number" class="w-full border border-stone-800 bg-[#12141a] text-white rounded-xl px-3 py-2.5 text-xs" />
 
         <div class="grid grid-cols-2 gap-2">
@@ -569,6 +589,9 @@
 
   <script>
     const STORE_WHATSAPP_URL = 'https://wa.me/2349069037617';
+    const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
+    const STORE_ADMIN_EMAIL = 'Sekiflexcollections@gmail.com';
+    const SHOP_SEEN_ORDER_STATUS_KEY = 'sekiflex_shop_seen_order_statuses_v1';
     const NIGERIA_STATES = [
       'Abia', 'Abuja (FCT)', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa',
       'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu',
@@ -586,6 +609,118 @@
     let searchQuery = '';
     let currentShippingFee = 0;
     let currentEstDays = 'select state';
+    let activeShopAlertAction = null;
+
+    function closeSkfShopLiveAlertPopup() {
+      activeShopAlertAction = null;
+      document.getElementById('skfShopLiveAlertPopup')?.classList.add('hidden');
+    }
+
+    function handleSkfShopLiveAlertAction() {
+      const act = activeShopAlertAction;
+      closeSkfShopLiveAlertPopup();
+      if (act?.type === 'tracking' && act.trackingCode) {
+        window.location.href = `track.html?tracking=${encodeURIComponent(act.trackingCode)}`;
+      }
+    }
+
+    function showShopLiveAlert({ badge, title, body, linkText, linkUrl, action }) {
+      const box = document.getElementById('skfShopLiveAlertPopup');
+      const badgeEl = document.getElementById('skfShopLiveAlertBadge');
+      const titleEl = document.getElementById('skfShopLiveAlertTitle');
+      const bodyEl = document.getElementById('skfShopLiveAlertBody');
+      const linkRow = document.getElementById('skfShopLiveAlertLinkRow');
+      const anchorEl = document.getElementById('skfShopLiveAlertAnchor');
+
+      if (!box || !titleEl || !bodyEl) return;
+      if (badgeEl) badgeEl.textContent = badge || '✦ Order Alert';
+      titleEl.textContent = title || 'Sekiflex Collections';
+      bodyEl.textContent = body || '';
+      activeShopAlertAction = action || null;
+
+      if (linkRow && anchorEl && linkUrl) {
+        anchorEl.href = linkUrl;
+        anchorEl.textContent = linkText || linkUrl;
+        linkRow.classList.remove('hidden');
+        linkRow.classList.add('flex');
+      } else if (linkRow) {
+        linkRow.classList.add('hidden');
+        linkRow.classList.remove('flex');
+      }
+
+      box.classList.remove('hidden');
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(title || 'Sekiflex Collections', { body: body || '' }); } catch {}
+      }
+    }
+
+    async function dispatchShopNotificationEmail(payload) {
+      try {
+        await fetch(SEND_EMAIL_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.warn('Email notification note:', err);
+      }
+    }
+
+    function checkShopOrderStatusChanges(ordersList) {
+      if (!Array.isArray(ordersList) || !ordersList.length) return;
+      let seenMap = {};
+      try {
+        seenMap = JSON.parse(localStorage.getItem(SHOP_SEEN_ORDER_STATUS_KEY) || '{}');
+        if (!seenMap || typeof seenMap !== 'object') seenMap = {};
+      } catch {
+        seenMap = {};
+      }
+
+      for (const ord of ordersList) {
+        const code = String(ord?.tracking_number || '').trim();
+        const statusTxt = String(ord?.status || '').trim();
+        const payTxt = String(ord?.payment_status || '').trim();
+        const noteTxt = String(ord?.custom_note || ord?.dispatch_note || ord?.note || '').trim();
+        if (!code || !statusTxt) continue;
+
+        const sig = `${statusTxt}|${payTxt}|${noteTxt}`;
+        const prevSig = seenMap[code];
+        seenMap[code] = sig;
+
+        if (prevSig && prevSig !== sig) {
+          const trackUrl = `${window.location.origin}/track.html?tracking=${encodeURIComponent(code)}`;
+          showShopLiveAlert({
+            badge: '📦 Order Status Update',
+            title: `Order ${code}: ${statusTxt}`,
+            body: `${payTxt ? `Payment: ${payTxt}. ` : ''}${noteTxt ? `Note: ${noteTxt}` : 'Tap to track your order.'}`,
+            linkText: trackUrl,
+            linkUrl: trackUrl,
+            action: { type: 'tracking', trackingCode: code }
+          });
+
+          const custEmail = String(ord?.customer_email || '').trim();
+          if (custEmail && custEmail.includes('@')) {
+            dispatchShopNotificationEmail({
+              type: 'order_status_update',
+              notifyCustomer: true,
+              notifyAdmin: false,
+              customerEmail: custEmail,
+              customerName: ord?.customer_name || 'Valued Shopper',
+              trackingNumber: code,
+              status: statusTxt,
+              paymentStatus: payTxt,
+              note: noteTxt,
+              items: ord?.package_description || '',
+              totalAmount: Number(ord?.total_amount || 0),
+              destination: ord?.destination || '',
+              trackUrl
+            });
+          }
+        }
+      }
+
+      localStorage.setItem(SHOP_SEEN_ORDER_STATUS_KEY, JSON.stringify(seenMap));
+    }
 
     function getOwnProductImage(prod) {
       if (!prod) return '';
@@ -860,10 +995,11 @@
       `).join('');
     }
 
-    function placeOrder(e) {
+    async function placeOrder(e) {
       e.preventDefault();
       if (!cart.length) return;
       const name = document.getElementById('custName').value.trim();
+      const email = (document.getElementById('custEmail')?.value || '').trim();
       const phone = document.getElementById('custPhone').value.trim();
       const country = document.getElementById('custCountry').value.trim();
       const state = getSelectedState();
@@ -871,7 +1007,37 @@
       const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
       const total = sub + currentShippingFee;
       const itemsText = cart.map(i => `${i.qty}x ${i.name}`).join(', ');
-      const msg = `Hello Sekiflex Collections, I want to order:\nItems: ${itemsText}\nName: ${name}\nPhone: ${phone}\nDestination: ${address}, ${state}, ${country}\nTotal: ₦${total.toLocaleString()}`;
+      const destination = `${address}, ${state}, ${country}`;
+      const tracking = 'SC-2026-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+      const trackUrl = `${window.location.origin}/track.html?tracking=${encodeURIComponent(tracking)}`;
+
+      showShopLiveAlert({
+        badge: '🔔 Order Placed',
+        title: `Order ${tracking} — ₦${total.toLocaleString()}`,
+        body: `${name} • ${itemsText} (${destination})`,
+        linkText: trackUrl,
+        linkUrl: trackUrl,
+        action: { type: 'tracking', trackingCode: tracking }
+      });
+
+      await dispatchShopNotificationEmail({
+        type: 'new_order',
+        notifyCustomer: Boolean(email && email.includes('@')),
+        notifyAdmin: true,
+        adminEmail: STORE_ADMIN_EMAIL,
+        customerEmail: email,
+        customerName: name,
+        customerPhone: phone,
+        trackingNumber: tracking,
+        items: itemsText,
+        totalAmount: total,
+        status: 'Order processing',
+        paymentStatus: 'Pending transfer / confirmation',
+        destination,
+        trackUrl
+      });
+
+      const msg = `Hello Sekiflex Collections, I want to order:\nTracking: ${tracking}\nItems: ${itemsText}\nName: ${name}\nPhone: ${phone}\nDestination: ${destination}\nTotal: ₦${total.toLocaleString()}`;
       window.open(`${STORE_WHATSAPP_URL}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     }
 
@@ -920,6 +1086,13 @@
       await applyConfig(cfg);
       renderFeaturedStrip(allProducts);
       applyCatalogFilters();
+
+      if (typeof window.SekiflexStore.getOrders === 'function') {
+        try {
+          const orders = await window.SekiflexStore.getOrders();
+          checkShopOrderStatusChanges(orders);
+        } catch {}
+      }
     }
 
     init();
