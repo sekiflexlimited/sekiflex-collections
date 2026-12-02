@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f59e0b" />
-  <title>Sekiflex Collections | Vendor Registration &amp; Seller Portal</title>
+  <title>Sekiflex Collections | Vendor Portal, Login &amp; Seller Agreement</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,7 +14,7 @@
   <style>
     body {
       background-color: #090704;
-      background-image: radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.2) 0%, rgba(16, 13, 9, 0.96) 52%, #070605 100%);
+      background-image: radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.22) 0%, rgba(16, 13, 9, 0.96) 52%, #070605 100%);
       color: #f5f0e6;
       font-family: 'Plus Jakarta Sans', sans-serif;
     }
@@ -23,6 +23,11 @@
       background: linear-gradient(165deg, rgba(28, 21, 12, 0.96) 0%, rgba(15, 11, 7, 0.98) 100%);
       border: 1px solid rgba(245, 158, 11, 0.32);
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(253, 224, 71, 0.14);
+    }
+    .skf-login-card {
+      background: linear-gradient(155deg, rgba(38, 26, 10, 0.98) 0%, rgba(14, 11, 7, 0.99) 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 18px 44px rgba(245, 158, 11, 0.12), inset 0 1px 0 rgba(254, 240, 138, 0.2);
     }
     .skf-input {
       background-color: #0e0b07;
@@ -39,119 +44,354 @@
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
       <div class="min-w-0">
         <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-amber-400">SEKIFLEX COLLECTIONS · UYO, AKWA IBOM</p>
-        <h1 class="font-editorial text-base sm:text-lg font-bold text-white leading-tight truncate">Vendor Registration &amp; Seller Portal</h1>
+        <h1 class="font-editorial text-base sm:text-lg font-bold text-white leading-tight truncate">Vendor Portal &amp; Seller Registration</h1>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <button type="button" onclick="openSellerTermsModal()" class="bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-300 text-xs font-bold px-3 py-1.5 rounded-full transition">
           Seller Terms
         </button>
-        <a href="shop.html" class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3 py-1.5 rounded-full transition">
+        <a href="index.html" class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3 py-1.5 rounded-full transition">
           Store ↗
         </a>
       </div>
     </div>
   </header>
 
-  <main class="max-w-4xl mx-auto px-4 pt-5 space-y-5">
+  <main class="max-w-4xl mx-auto px-4 pt-5 space-y-6">
     <p id="vendorStatusBanner" class="hidden text-xs font-semibold p-3.5 rounded-xl"></p>
 
-    <!-- MODE SWITCHER: REGISTER vs VENDOR LOGIN -->
-    <div class="flex items-center gap-2">
-      <button id="tabRegisterBtn" type="button" onclick="switchVendorTab('register')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-stone-950 transition">
-        Apply to Become a Vendor
-      </button>
-      <button id="tabLoginBtn" type="button" onclick="switchVendorTab('login')" class="px-4 py-2 rounded-xl text-xs font-bold bg-stone-900 text-stone-200 border border-amber-500/30 hover:bg-stone-800 transition">
-        Vendor Login
-      </button>
-    </div>
+    <!-- STANDOUT SELLER LOGIN PANEL -->
+    <section class="skf-login-card rounded-3xl p-4 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between gap-2 flex-wrap border-b border-amber-400/25 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400 text-stone-950">
+            Account Login
+          </span>
+          <div>
+            <h2 class="font-editorial text-lg sm:text-xl font-bold text-amber-200 leading-tight">Existing Vendor Login</h2>
+            <p class="text-[11px] text-stone-300">Already registered? Sign in with your vendor email and password.</p>
+          </div>
+        </div>
+        <a href="#vendorApplicationSection" class="text-xs font-bold text-amber-300 hover:underline">
+          New here? Register below ↓
+        </a>
+      </div>
 
-    <!-- VENDOR REGISTRATION CARD -->
-    <section id="vendorRegisterSection" class="skf-card rounded-3xl p-4 sm:p-6 space-y-5">
+      <p id="vendorLoginNotice" class="hidden text-xs font-semibold p-3 rounded-xl"></p>
+
+      <form id="vendorLoginForm" onsubmit="handleVendorPortalLogin(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+        <div class="space-y-1">
+          <label for="loginVendorEmail" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
+            Login Email
+          </label>
+          <input id="loginVendorEmail" type="email" required placeholder="vendor@example.com"
+            class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+        </div>
+
+        <div class="space-y-1">
+          <label for="loginVendorPass" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
+            Login Password
+          </label>
+          <div class="relative">
+            <input id="loginVendorPass" type="password" required placeholder="Your password"
+              class="w-full skf-input rounded-xl px-3.5 py-2.5 pr-14 text-xs" />
+            <button type="button" onclick="toggleLoginPasswordVisibility()"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold uppercase text-amber-300 hover:text-amber-200">
+              Show
+            </button>
+          </div>
+        </div>
+
+        <button id="vendorLoginSubmitBtn" type="submit"
+          class="w-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-stone-950 font-extrabold py-2.5 px-4 rounded-xl text-xs transition shadow-md">
+          Login to Seller Account →
+        </button>
+      </form>
+
+      <div id="loggedInVendorCard" class="hidden bg-[#0c0905] border border-emerald-500/35 rounded-2xl p-4 space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <p id="loggedInVendorTitle" class="font-extrabold text-sm text-emerald-300"></p>
+            <p id="loggedInVendorMeta" class="text-[11px] text-stone-300 mt-0.5"></p>
+          </div>
+          <button type="button" onclick="handleVendorPortalLogout()"
+            class="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-rose-950 border border-stone-700 text-stone-200 text-[11px] font-bold">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEW VENDOR REGISTRATION FORM -->
+    <section id="vendorApplicationSection" class="skf-card rounded-3xl p-4 sm:p-6 space-y-6">
       <div class="border-b border-stone-800 pb-3.5">
         <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">OPERATED UNDER SEKIFLEX LTD · NON-FASHION SELLERS ONLY</p>
         <h2 class="font-editorial text-xl sm:text-2xl font-bold text-white mt-0.5">Register as a Sekiflex Marketplace Vendor</h2>
         <p class="text-xs text-stone-300 mt-1">
-          Submit your application, Uyo pickup address, KYC, proof of address, and sample photos for review. Product listing access unlocks only after Sekiflex Super-Admin approves your vendor account. Fashion and apparel remain exclusive to Sekiflex Collections.
+          Provide complete business, location, KYC, payout, and discovery details below. Fashion and apparel remain exclusively managed by Sekiflex Collections, and product listings/vetting occur after account onboarding.
         </p>
       </div>
 
-      <form id="vendorApplicationForm" onsubmit="submitVendorApplication(event)" class="space-y-5">
-        <!-- 1. STORE, ACCOUNT PASSWORD & UYO PICKUP DETAILS -->
+      <form id="vendorApplicationForm" onsubmit="submitVendorApplication(event)" class="space-y-6">
+        <!-- 1. ACCOUNT CREDENTIALS & BUSINESS PROFILE -->
         <div class="space-y-3">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">1. Business, Account Login &amp; Uyo Pickup Details</h3>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">1. Seller Account &amp; Business Profile</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input id="regStoreName" type="text" required placeholder="Store / Business Name *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
             <input id="regOwnerName" type="text" required placeholder="Full Name of Owner / Applicant *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-            <input id="regEmail" type="email" required placeholder="Email Address (Used for Vendor Login) *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-            <input id="regPhone" type="tel" required placeholder="Phone / WhatsApp Number *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-            <input id="regPassword" type="password" required minlength="6" placeholder="Create Vendor Login Password (min. 6 chars) *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-            <input id="regConfirmPassword" type="password" required minlength="6" placeholder="Confirm Vendor Login Password *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-            <input id="regBusinessAddress" type="text" required placeholder="Business / Office Address *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
-            <input id="regUyoPickup" type="text" required placeholder="Mandatory Physical Pickup Address in Uyo, Akwa Ibom State *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
-            <input id="regCategories" type="text" required placeholder="Non-Fashion Categories You Sell (comma-separated, e.g. Electronics, Home Care, Beauty Tools) *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
+            <input id="regEmail" type="email" required placeholder="Email Address *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            <input id="regPhone" type="tel" required placeholder="Primary Phone / WhatsApp Number *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            <input id="regAltPhone" type="tel" placeholder="Alternative / Emergency Phone Number" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            <input id="regSocialHandle" type="text" placeholder="Instagram / TikTok / Store Handle or Link" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            <input id="regPassword" type="password" required minlength="6" placeholder="Create Seller Portal Password (min 6 chars) *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            <select id="regBusinessType" required onchange="toggleCustomField('regBusinessType', 'Others', 'regBusinessTypeOtherWrap')" class="skf-input rounded-xl px-3.5 py-2.5 text-xs">
+              <option value="">Select Business Structure *</option>
+              <option value="Individual / Sole Seller">Individual / Sole Seller</option>
+              <option value="Business Name (BN)">Business Name (BN)</option>
+              <option value="Limited Liability Company (LTD / RC)">Limited Liability Company (LTD / RC)</option>
+              <option value="Cooperative / Partnership">Cooperative / Partnership</option>
+              <option value="Others">Others</option>
+            </select>
+            <div id="regBusinessTypeOtherWrap" class="hidden sm:col-span-2">
+              <input id="regBusinessTypeOther" type="text" placeholder="Specify Other Business Structure *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            </div>
           </div>
         </div>
 
-        <!-- 2. KYC, CAC STATUS & PAYOUT BANK ACCOUNT -->
-        <div class="space-y-3 pt-2 border-t border-stone-800/80">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">2. Verification (KYC), CAC Status &amp; Payout Bank Account</h3>
+        <!-- 2. LOCATION, NIGERIA STATE & LGA SELECTOR + UYO PICKUP -->
+        <div class="space-y-3 pt-3 border-t border-stone-800/80">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">2. Location (Country, State, LGA &amp; Address) + Mandatory Uyo Pickup</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <select id="regIdType" required class="skf-input rounded-xl px-3.5 py-2.5 text-xs">
+            <select id="regCountry" onchange="handleCountryChange()" class="skf-input rounded-xl px-3.5 py-2.5 text-xs">
+              <option value="Nigeria" selected>Country: Nigeria</option>
+              <option value="Ghana">Country: Ghana</option>
+              <option value="United Kingdom">Country: United Kingdom</option>
+              <option value="United States">Country: United States</option>
+              <option value="Others">Country: Others (Type Custom)</option>
+            </select>
+            <div id="regCountryOtherWrap" class="hidden">
+              <input id="regCountryOther" type="text" placeholder="Type Country Name *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            </div>
+
+            <select id="regState" onchange="populateLgasForState()" class="skf-input rounded-xl px-3.5 py-2.5 text-xs">
+              <option value="">Select State / Territory *</option>
+            </select>
+
+            <div class="space-y-1.5">
+              <select id="regLga" onchange="toggleCustomField('regLga', 'Others', 'regLgaOtherWrap')" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs">
+                <option value="">Select Local Government Area (LGA) *</option>
+              </select>
+              <div id="regLgaOtherWrap" class="hidden">
+                <input id="regLgaOther" type="text" placeholder="Type LGA / District / Area *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+              </div>
+            </div>
+
+            <input id="regHouseNumber" type="text" required placeholder="House / Plot / Shop / Suite Number *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            <input id="regStreetAddress" type="text" required placeholder="Street Name, Ward &amp; Nearest Landmark *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
+
+            <input id="regUyoPickup" type="text" required placeholder="Mandatory Physical Pickup Address in Uyo, Akwa Ibom State *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
+            <input id="regUyoPickupExtra" type="text" placeholder="Optional Uyo Pickup Directions / Gate / Desk / Landmark Note (Others)" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
+          </div>
+        </div>
+
+        <!-- 3. WHAT YOU WANT TO SELL (RICH NON-FASHION OPTIONS + OTHERS) -->
+        <div class="space-y-3 pt-3 border-t border-stone-800/80">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">3. What Do You Want to Sell on the Marketplace? (Non-Fashion Only)</h3>
+            <span class="text-[10px] font-bold text-rose-300 bg-rose-950/60 border border-rose-500/30 px-2.5 py-0.5 rounded-full">
+              No Fashion / Apparel
+            </span>
+          </div>
+
+          <div id="categoryCheckboxesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs">
+            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+              <input type="checkbox" value="Electronics & Gadgets" class="skf-cat-check accent-amber-500" />
+              <span>Electronics &amp; Gadgets</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+              <input type="checkbox" value="Phones & Accessories" class="skf-cat-check accent-amber-500" />
+              <span>Phones &amp; Accessories</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+              <input type="checkbox" value="Home Appliances & Kitchen" class="skf-cat-check accent-amber-500" />
+              <span>Home Appliances &amp; Kitchen</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+              <input type="checkbox" value="Home Decor & Furniture" class="skf-cat-check accent-amber-500" />
+              <span>Home Decor &amp; Furniture</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+              <input type="checkbox" value="Beauty, Skincare & Grooming" class="skf-cat-check accent-amber-500" />
+              <span>Beauty, Skincare &amp; Grooming</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+              <input type="checkbox" value="Health & Wellness" class="skf-cat-check accent-amber-500" />
+              <span>Health &amp; Wellness</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+              <input type="checkbox" value="Baby & Kids Care" class="skf-cat-check accent-amber-500" />
+              <span>Baby &amp; Kids Care</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+              <input type="checkbox" value="Groceries & Packaged Foods" class="skf-cat-check accent-amber-500" />
+              <span>Groceries &amp; Packaged Foods</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+              <input type="checkbox" value="Stationery & Office Supplies" class="skf-cat-check accent-amber-500" />
+              <span>Stationery &amp; Office Supplies</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+              <input type="checkbox" value="Automotive & Accessories" class="skf-cat-check accent-amber-500" />
+              <span>Automotive &amp; Accessories</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+              <input type="checkbox" value="Sports & Fitness Gear" class="skf-cat-check accent-amber-500" />
+              <span>Sports &amp; Fitness Gear</span>
+            </label>
+            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+              <input id="catOthersCheckbox" type="checkbox" value="Others" onchange="toggleOthersCategoryBox()" class="skf-cat-check accent-amber-500" />
+              <span class="font-bold text-amber-300">Others (Type Custom)</span>
+            </label>
+          </div>
+
+          <div id="regCategoriesOtherWrap" class="hidden space-y-2">
+            <input id="regCategoriesOther" type="text" placeholder="Type other items/categories you want to sell (comma-separated, e.g. Solar Lights, Craft Tools) *"
+              class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <select id="regStockCapacity" class="skf-input rounded-xl px-3.5 py-2.5 text-xs">
+              <option value="">Estimated Monthly Order / Stock Readiness</option>
+              <option value="1 - 25 items / month">1 - 25 items / month</option>
+              <option value="26 - 100 items / month">26 - 100 items / month</option>
+              <option value="101 - 500 items / month">101 - 500 items / month</option>
+              <option value="500+ items / month">500+ items / month</option>
+            </select>
+            <select id="regSellingExperience" class="skf-input rounded-xl px-3.5 py-2.5 text-xs">
+              <option value="">Selling Experience Level</option>
+              <option value="Brand new to online selling">Brand new to online selling</option>
+              <option value="Under 1 year">Under 1 year</option>
+              <option value="1 - 3 years">1 - 3 years</option>
+              <option value="3+ years experienced seller">3+ years experienced seller</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 4. KYC, PROOF OF ADDRESS (+ OTHERS) & MANUAL BANK ACCOUNT -->
+        <div class="space-y-3 pt-3 border-t border-stone-800/80">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">4. KYC Identity, Proof of Address &amp; Bank Payout Account</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <select id="regIdType" required onchange="toggleCustomField('regIdType', 'Others', 'regIdTypeOtherWrap')" class="skf-input rounded-xl px-3.5 py-2.5 text-xs">
               <option value="">Select Government ID Type *</option>
               <option value="NIN Slip / Card">NIN Slip / Card</option>
               <option value="International Passport">International Passport</option>
               <option value="Driver's License">Driver's License</option>
               <option value="Voter's Card">Voter's Card</option>
+              <option value="Others">Others</option>
             </select>
             <input id="regIdNumber" type="text" required placeholder="Government ID Number *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
 
-            <select id="regCacStatus" required onchange="toggleCacRequirement()" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2">
-              <option value="">Select Business Registration / CAC Status *</option>
-              <option value="registered">Registered Business (I have a CAC Registration Number &amp; Certificate)</option>
-              <option value="unregistered">Not a Registered Business (Sole Trader / Unregistered Business — No CAC yet)</option>
+            <div id="regIdTypeOtherWrap" class="hidden sm:col-span-2">
+              <input id="regIdTypeOther" type="text" placeholder="Specify Other ID Type *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            </div>
+
+            <select id="regProofType" required onchange="toggleCustomField('regProofType', 'Others', 'regProofTypeOtherWrap')" class="skf-input rounded-xl px-3.5 py-2.5 text-xs">
+              <option value="">Select Proof of Address Document Type *</option>
+              <option value="Electricity / Utility Bill">Electricity / Utility Bill</option>
+              <option value="Tenancy Agreement / Rent Receipt">Tenancy Agreement / Rent Receipt</option>
+              <option value="Bank Statement Showing Address">Bank Statement Showing Address</option>
+              <option value="Uyo Shop / Business Premises Proof">Uyo Shop / Business Premises Proof</option>
+              <option value="Others">Others</option>
             </select>
+            <input id="regCacNumber" type="text" placeholder="CAC Registration Number (Optional)" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
 
-            <input id="regCacNumber" type="text" placeholder="CAC Registration Number (RC / BN)" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
+            <div id="regProofTypeOtherWrap" class="hidden sm:col-span-2">
+              <input id="regProofTypeOther" type="text" placeholder="Type Other Proof of Address Details (e.g. Estate Letter, Land Receipt) *"
+                class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            </div>
 
-            <input id="regBankName" type="text" required placeholder="Bank Name *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-            <input id="regAccountNumber" type="text" required maxlength="10" placeholder="Bank Account Number (10 digits) *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-            <input id="regAccountName" type="text" required placeholder="Account Name *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
+            <!-- MANUAL BANK ACCOUNT ENTRY (NO AUTO-NAME DETECTION) -->
+            <div class="space-y-1.5">
+              <select id="regBankName" required onchange="toggleCustomField('regBankName', 'Others', 'regBankOtherWrap')" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs">
+                <option value="">Select Bank Name (Manual Entry) *</option>
+                <option value="Access Bank">Access Bank</option>
+                <option value="First Bank of Nigeria">First Bank of Nigeria</option>
+                <option value="GTBank (Guaranty Trust Bank)">GTBank (Guaranty Trust Bank)</option>
+                <option value="UBA (United Bank for Africa)">UBA (United Bank for Africa)</option>
+                <option value="Zenith Bank">Zenith Bank</option>
+                <option value="Fidelity Bank">Fidelity Bank</option>
+                <option value="Stanbic IBTC Bank">Stanbic IBTC Bank</option>
+                <option value="Sterling Bank">Sterling Bank</option>
+                <option value="Wema Bank">Wema Bank</option>
+                <option value="Moniepoint MFB">Moniepoint MFB</option>
+                <option value="OPay">OPay</option>
+                <option value="PalmPay">PalmPay</option>
+                <option value="Kuda Microfinance Bank">Kuda Microfinance Bank</option>
+                <option value="Others">Others (Type Bank Name)</option>
+              </select>
+              <div id="regBankOtherWrap" class="hidden">
+                <input id="regBankOther" type="text" placeholder="Type Bank Name *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+              </div>
+            </div>
+
+            <input id="regAccountNumber" type="text" required inputmode="numeric" maxlength="12"
+              placeholder="Enter Bank Account Number Manually *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+
+            <input id="regAccountName" type="text" required
+              placeholder="Type Account Name Manually (No Auto-Detection) *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
           </div>
         </div>
 
-        <!-- 3. DOCUMENT & SAMPLE UPLOADS -->
-        <div class="space-y-3 pt-2 border-t border-stone-800/80">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">3. KYC, Proof of Address, CAC &amp; Product Sample Uploads</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <!-- 5. HOW DID YOU HEAR ABOUT US (+ OTHERS) -->
+        <div class="space-y-3 pt-3 border-t border-stone-800/80">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">5. How Did You Hear About Us?</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <select id="regHowHeard" required onchange="toggleCustomField('regHowHeard', 'Others', 'regHowHeardOtherWrap')" class="skf-input rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2">
+              <option value="">Select How You Heard About Sekiflex Collections *</option>
+              <option value="Instagram">Instagram</option>
+              <option value="TikTok">TikTok</option>
+              <option value="Facebook">Facebook</option>
+              <option value="WhatsApp Status / Broadcast / Group">WhatsApp Status / Broadcast / Group</option>
+              <option value="YouTube">YouTube</option>
+              <option value="Google Search">Google Search</option>
+              <option value="Friend / Colleague / Business Referral">Friend / Colleague / Business Referral</option>
+              <option value="Existing Sekiflex Customer">Existing Sekiflex Customer</option>
+              <option value="Uyo Local Outreach / Flyer / Event">Uyo Local Outreach / Flyer / Event</option>
+              <option value="Others">Others</option>
+            </select>
+            <div id="regHowHeardOtherWrap" class="hidden sm:col-span-2">
+              <input id="regHowHeardOther" type="text" placeholder="Tell us how you heard about us (Others) *"
+                class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. DOCUMENT & LOGO UPLOADS (PRODUCT VETTING HAPPENS AFTER REGISTRATION) -->
+        <div class="space-y-3 pt-3 border-t border-stone-800/80">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">6. Registration Document &amp; Store Logo Uploads</h3>
+          <p class="text-[11px] text-stone-400">
+            Product listings and product sample vetting are completed after your vendor account is registered and approved.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <label class="bg-[#0e0b07] border border-amber-500/25 rounded-xl p-3 space-y-1.5 cursor-pointer">
-              <span class="block font-bold text-amber-200">Government ID Upload *</span>
+              <span class="block font-bold text-amber-200">Government ID File *</span>
               <input id="regIdFile" type="file" required accept="image/*,.pdf" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 file:font-bold" />
             </label>
 
             <label class="bg-[#0e0b07] border border-amber-500/25 rounded-xl p-3 space-y-1.5 cursor-pointer">
-              <span class="block font-bold text-amber-200">Proof of Address Upload (Utility Bill / Tenancy / Uyo Address Proof) *</span>
-              <input id="regProofAddressFile" type="file" required accept="image/*,.pdf" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 file:font-bold" />
+              <span class="block font-bold text-amber-200">Proof of Address File *</span>
+              <input id="regProofFile" type="file" required accept="image/*,.pdf" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 file:font-bold" />
             </label>
 
             <label class="bg-[#0e0b07] border border-amber-500/25 rounded-xl p-3 space-y-1.5 cursor-pointer">
-              <span id="cacFileLabel" class="block font-bold text-amber-200">CAC Document Upload</span>
-              <input id="regCacFile" type="file" accept="image/*,.pdf" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-stone-800 file:text-stone-200 file:font-bold" />
-            </label>
-
-            <label class="bg-[#0e0b07] border border-amber-500/25 rounded-xl p-3 space-y-1.5 cursor-pointer">
-              <span class="block font-bold text-amber-200">Store Logo Upload *</span>
-              <input id="regLogoFile" type="file" required accept="image/*" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 file:font-bold" />
-            </label>
-
-            <label class="bg-[#0e0b07] border border-amber-500/25 rounded-xl p-3 space-y-1.5 cursor-pointer sm:col-span-2">
-              <span class="block font-bold text-amber-200">Sample Product Photos for Vetting (Up to 5) *</span>
-              <input id="regSampleFiles" type="file" required multiple accept="image/*" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 file:font-bold" />
+              <span class="block font-bold text-amber-200">CAC / Store Logo File *</span>
+              <input id="regLogoFile" type="file" required accept="image/*,.pdf" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 file:font-bold" />
             </label>
           </div>
         </div>
 
         <!-- AGREEMENT CHECKBOX & MODAL TRIGGER -->
-        <div class="pt-2 border-t border-stone-800/80 space-y-3">
+        <div class="pt-3 border-t border-stone-800/80 space-y-3">
           <label class="flex items-start gap-2.5 text-xs text-stone-200 cursor-pointer">
             <input id="regAgreeTerms" type="checkbox" required class="mt-0.5 accent-amber-500 shrink-0" />
             <span>
@@ -173,27 +413,6 @@
           </div>
         </div>
       </form>
-    </section>
-
-    <!-- VENDOR LOGIN CARD -->
-    <section id="vendorLoginSection" class="hidden skf-card rounded-3xl p-4 sm:p-6 space-y-4">
-      <div class="border-b border-stone-800 pb-3">
-        <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">APPROVED SELLERS ACCESS</p>
-        <h2 class="font-editorial text-xl font-bold text-white mt-0.5">Vendor Sign In</h2>
-        <p class="text-xs text-stone-300 mt-1">
-          Sign in with the email and password you created during registration to check your approval status or access your approved vendor portal.
-        </p>
-      </div>
-
-      <form id="vendorLoginForm" onsubmit="handleVendorLogin(event)" class="space-y-3">
-        <input id="loginEmail" type="email" required placeholder="Registered Vendor Email *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-        <input id="loginPassword" type="password" required placeholder="Your Vendor Password *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-        <button id="vendorLoginBtn" type="submit" class="w-full px-5 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-stone-950 transition disabled:opacity-60">
-          Sign In to Vendor Account →
-        </button>
-      </form>
-
-      <div id="vendorAccountStatusCard" class="hidden bg-[#0e0b07] border border-amber-500/30 rounded-2xl p-4 space-y-1.5 text-xs"></div>
     </section>
   </main>
 
@@ -387,55 +606,127 @@
   <script>
     const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
     const LOCAL_VENDORS_KEY = 'sekiflex_local_vendors_v1';
+    const LOCAL_VENDOR_SESSION_KEY = 'sekiflex_logged_in_vendor_v1';
     const TERMS_VERSION = 'v1.0-2026';
     const VENDOR_DOCS_BUCKET = 'vendor-docs';
     const FORBIDDEN_PATTERN = /(fashion|apparel|clothing|wear|gown|dress|shirt|trouser|jean|skirt|suit|ankara|senator)/i;
+
+    const NIGERIA_STATES_LGAS = {
+      "Abia": ["Aba North", "Aba South", "Arochukwu", "Bende", "Ikwuano", "Isiala Ngwa North", "Isiala Ngwa South", "Isuikwuato", "Obi Ngwa", "Ohafia", "Osisioma", "Ugwunagbo", "Ukwa East", "Ukwa West", "Umuahia North", "Umuahia South", "Umu Nneochi"],
+      "Adamawa": ["Demsa", "Fufure", "Ganye", "Gayuk", "Gombi", "Grie", "Hong", "Jada", "Lamurde", "Madagali", "Maiha", "Mayo-Belwa", "Michika", "Mubi North", "Mubi South", "Numan", "Shelleng", "Song", "Toungo", "Yola North", "Yola South"],
+      "Akwa Ibom": ["Abak", "Eastern Obolo", "Eket", "Esit Eket", "Essien Udim", "Etim Ekpo", "Etinan", "Ibeno", "Ibesikpo Asutan", "Ibiono-Ibom", "Ika", "Ikono", "Ikot Abasi", "Ikot Ekpene", "Ini", "Itu", "Mbo", "Mkpat-Enin", "Nsit-Atai", "Nsit-Ibom", "Nsit-Ubium", "Obot Akara", "Okobo", "Onna", "Oron", "Oruk Anam", "Udung-Uko", "Ukanafun", "Uquo Ibeno", "Uruan", "Urue-Offong/Oruko", "Uyo"],
+      "Anambra": ["Aguata", "Anambra East", "Anambra West", "Anaocha", "Awka North", "Awka South", "Ayamelum", "Dunukofia", "Ekwusigo", "Idemili North", "Idemili South", "Ihiala", "Njikoka", "Nnewi North", "Nnewi South", "Ogbaru", "Onitsha North", "Onitsha South", "Orumba North", "Orumba South", "Oyi"],
+      "Bauchi": ["Alkaleri", "Bauchi", "Bogoro", "Damban", "Darazo", "Dass", "Gamawa", "Ganjuwa", "Giade", "Itas/Gadau", "Jama'are", "Katagum", "Kirfi", "Misau", "Ningi", "Shira", "Tafawa Balewa", "Toro", "Warji", "Zaki"],
+      "Bayelsa": ["Brass", "Ekeremor", "Kolokuma/Opokuma", "Nembe", "Ogbia", "Sagbama", "Southern Ijaw", "Yenagoa"],
+      "Benue": ["Ado", "Agatu", "Apa", "Buruku", "Gboko", "Guma", "Gwer East", "Gwer West", "Katsina-Ala", "Konshisha", "Kwande", "Logo", "Makurdi", "Obi", "Ogbadibo", "Ohimini", "Oju", "Okpokwu", "Otukpo", "Tarka", "Ukum", "Ushongo", "Vandeikya"],
+      "Borno": ["Abadam", "Askira/Uba", "Bama", "Bayo", "Biu", "Chibok", "Damboa", "Dikwa", "Gubio", "Guzamala", "Gwoza", "Hawul", "Jere", "Kaga", "Kala/Balge", "Konduga", "Kukawa", "Kwaya Kusar", "Mafa", "Magumeri", "Maiduguri", "Marte", "Mobbar", "Monguno", "Ngala", "Nganzai", "Shani"],
+      "Cross River": ["Abi", "Akamkpa", "Akpabuyo", "Bakassi", "Bekwarra", "Biase", "Boki", "Calabar Municipal", "Calabar South", "Etung", "Ikom", "Obanliku", "Obubra", "Obudu", "Odukpani", "Ogoja", "Yakuur", "Yala"],
+      "Delta": ["Aniocha North", "Aniocha South", "Bomadi", "Burutu", "Ethiope East", "Ethiope West", "Ika North East", "Ika South", "Isoko North", "Isoko South", "Ndokwa East", "Ndokwa West", "Okpe", "Oshimili North", "Oshimili South", "Patani", "Sapele", "Udu", "Ughelli North", "Ughelli South", "Ukwuani", "Uvwie", "Warri North", "Warri South", "Warri South West"],
+      "Ebonyi": ["Abakaliki", "Afikpo North", "Afikpo South", "Ebonyi", "Ezza North", "Ezza South", "Ikwo", "Ishielu", "Ivo", "Izzi", "Ohaozara", "Ohaukwu", "Onicha"],
+      "Edo": ["Akoko-Edo", "Egor", "Esan Central", "Esan North-East", "Esan South-East", "Esan West", "Etsako Central", "Etsako East", "Etsako West", "Igueben", "Ikpoba-Okha", "Orhionmwon", "Oredo", "Ovia North-East", "Ovia South-West", "Owan East", "Owan West", "Uhunmwonde"],
+      "Ekiti": ["Ado Ekiti", "Efon", "Ekiti East", "Ekiti South-West", "Ekiti West", "Emure", "Gbonyin", "Ido Osi", "Ijero", "Ikere", "Ikole", "Ilejemeje", "Irepodun/Ifelodun", "Ise/Orun", "Moba", "Oye"],
+      "Enugu": ["Aninri", "Awgu", "Enugu East", "Enugu North", "Enugu South", "Ezeagu", "Igbo Etiti", "Igbo Eze North", "Igbo Eze South", "Isi Uzo", "Nkanu East", "Nkanu West", "Nsukka", "Oji River", "Udenu", "Udi", "Uzo-Uwani"],
+      "FCT (Abuja)": ["Abaji", "Bwari", "Gwagalada", "Kuje", "Kwali", "Municipal Area Council"],
+      "Gombe": ["Akko", "Balanga", "Billiri", "Dukku", "Funakaye", "Gombe", "Kaltungo", "Kwami", "Nafada", "Shongom", "Yamaltu/Deba"],
+      "Imo": ["Aboh Mbaise", "Ahiazu Mbaise", "Ehime Mbano", "Ezinihitte", "Ideato North", "Ideato South", "Ihitte/Uboma", "Ikeduru", "Isiala Mbano", "Isu", "Mbaitoli", "Ngor Okpala", "Njaba", "Nkwerre", "Nwangele", "Obowo", "Oguta", "Ohaji/Egbema", "Okigwe", "Orlu", "Orsu", "Oru East", "Oru West", "Owerri Municipal", "Owerri North", "Owerri West", "Unuimo"],
+      "Jigawa": ["Auyo", "Babura", "Biriniwa", "Birnin Kudu", "Buji", "Dutse", "Gagarawa", "Garki", "Gumel", "Guri", "Gwaram", "Gwiwa", "Hadejia", "Jahun", "Kafin Hausa", "Kazaure", "Kiri Kasama", "Kiyawa", "Maigatari", "Malam Madori", "Miga", "Ringim", "Roni", "Sule Tankarkar", "Taura", "Yankwashi"],
+      "Kaduna": ["Birnin Gwari", "Chikun", "Giwa", "Igabi", "Ikara", "Jaba", "Jema'a", "Kachia", "Kaduna North", "Kaduna South", "Kagarko", "Kajuru", "Kaura", "Kauru", "Kubau", "Kudan", "Lere", "Makarfi", "Sabon Gari", "Sanga", "Soba", "Zangon Kataf", "Zaria"],
+      "Kano": ["Ajingi", "Albasu", "Bagwai", "Bebeji", "Bichi", "Bunkure", "Dala", "Dambatta", "Dawakin Kudu", "Dawakin Tofa", "Doguwa", "Fagge", "Gabasawa", "Garko", "Garun Mallam", "Gaya", "Gezawa", "Gwale", "Gwarzo", "Kabo", "Kano Municipal", "Karaye", "Kibiya", "Kiru", "Kumbotso", "Kunchi", "Kura", "Madobi", "Makoda", "Minjibir", "Nasarawa", "Rano", "Rimin Gado", "Rogo", "Shanono", "Sumaila", "Takai", "Tarauni", "Tofa", "Tsanyawa", "Tudun Wada", "Ungogo", "Warawa", "Wudil"],
+      "Katsina": ["Bakori", "Batagarawa", "Batsari", "Baure", "Bindawa", "Charanchi", "Dandume", "Danja", "Dan Musa", "Daura", "Dutsi", "Dutsin-Ma", "Faskari", "Funtua", "Ingawa", "Jibia", "Kafur", "Kaita", "Kankara", "Kankia", "Katsina", "Kurfi", "Kusada", "Mai'Adua", "Malumfashi", "Mani", "Mashi", "Matazu", "Musawa", "Rimi", "Sabuwa", "Safana", "Sandamu", "Zango"],
+      "Kebbi": ["Aleiro", "Arewa Dandi", "Argungu", "Augie", "Bagudo", "Birnin Kebbi", "Bunza", "Dandi", "Fakai", "Gwandu", "Jega", "Kalgo", "Koko/Besse", "Maiyama", "Ngaski", "Sakaba", "Shanga", "Suru", "Wasagu/Danko", "Yauri", "Zuru"],
+      "Kogi": ["Adavi", "Ajaokuta", "Dekina", "Ibaji", "Idah", "Igalamela-Odolu", "Ijumu", "Kabba/Bunu", "Kogi", "Lokoja", "Mopa-Muro", "Ofu", "Ogori/Magongo", "Okehi", "Okene", "Olamaboro", "Omala", "Yagba East", "Yagba West"],
+      "Kwara": ["Asa", "Baruten", "Edu", "Ekiti", "Ifelodun", "Ilorin East", "Ilorin South", "Ilorin West", "Irepodun", "Isin", "Kaiama", "Moro", "Offa", "Oke Ero", "Oyun", "Pategi"],
+      "Lagos": ["Agege", "Ajeromi-Ifelodun", "Alimosho", "Amuwo-Odofin", "Apapa", "Badagry", "Epe", "Eti-Osa", "Ibeju-Lekki", "Ifako-Ijaiye", "Ikeja", "Ikorodu", "Kosofe", "Lagos Island", "Lagos Mainland", "Mushin", "Ojo", "Oshodi-Isolo", "Shomolu", "Surulere"],
+      "Nasarawa": ["Akwanga", "Awe", "Doma", "Karu", "Keana", "Keffi", "Kokona", "Lafia", "Nasarawa", "Nasarawa Egon", "Obi", "Toto", "Wamba"],
+      "Niger": ["Agaie", "Agwara", "Bida", "Borgu", "Bosso", "Chanchaga", "Edati", "Gbako", "Gurara", "Katcha", "Kontagora", "Lapai", "Lavun", "Magama", "Mariga", "Mashegu", "Mokwa", "Muya", "Paikoro", "Rafi", "Rijau", "Shiroro", "Suleja", "Tafa", "Wushishi"],
+      "Ogun": ["Abeokuta North", "Abeokuta South", "Ado-Odo/Ota", "Egbado North", "Egbado South", "Ewekoro", "Ifo", "Ijebu East", "Ijebu North", "Ijebu North East", "Ijebu Ode", "Ikenne", "Imeko Afon", "Ipokia", "Obafemi Owode", "Odeda", "Odogbolu", "Remo North", "Shagamu"],
+      "Ondo": ["Akoko North-East", "Akoko North-West", "Akoko South-Akure East", "Akoko South-West", "Akure North", "Akure South", "Ese Odo", "Idanre", "Ifedore", "Ilaje", "Ile Oluji/Okeigbo", "Irele", "Odigbo", "Okitipupa", "Ondo East", "Ondo West", "Ose", "Owo"],
+      "Osun": ["Atakunmosa East", "Atakunmosa West", "Aiyedaade", "Aiyedire", "Boluwaduro", "Boripe", "Ede North", "Ede South", "Egbedore", "Ejigbo", "Ife Central", "Ife East", "Ife North", "Ife South", "Ifedayo", "Ifelodun", "Ila", "Ilesa East", "Ilesa West", "Irepodun", "Irewole", "Isokan", "Iwo", "Obokun", "Odo Otin", "Ola Oluwa", "Olorunda", "Oriade", "Orolu", "Osogbo"],
+      "Oyo": ["Afijio", "Akinyele", "Atiba", "Atisbo", "Egbeda", "Ibadan North", "Ibadan North-East", "Ibadan North-West", "Ibadan South-East", "Ibadan South-West", "Ibarapa Central", "Ibarapa East", "Ibarapa North", "Ido", "Irepo", "Iseyin", "Itesiwaju", "Iwajowa", "Kajola", "Lagelu", "Ogbomosho North", "Ogbomosho South", "Ogo Oluwa", "Olorunsogo", "Oluyole", "Ona Ara", "Orelope", "Ori Ire", "Oyo East", "Oyo West", "Saki East", "Saki West", "Surulere"],
+      "Plateau": ["Barkin Ladi", "Bassa", "Bokkos", "Jos East", "Jos North", "Jos South", "Kanam", "Kanke", "Langtang North", "Langtang South", "Mangu", "Mikang", "Pankshin", "Qua'an Pan", "Riyom", "Shendam", "Wase"],
+      "Rivers": ["Abua/Odual", "Ahoada East", "Ahoada West", "Akuku-Toru", "Andoni", "Asari-Toru", "Bonny", "Degema", "Eleme", "Emohua", "Etche", "Gokana", "Ikwerre", "Khana", "Obio/Akpor", "Ogba/Egbema/Ndoni", "Ogu/Bolo", "Okrika", "Omuma", "Opobo/Nkoro", "Oyigbo", "Port Harcourt", "Tai"],
+      "Sokoto": ["Binji", "Bodinga", "Dange Shuni", "Gada", "Goronyo", "Gudu", "Gwadabawa", "Illela", "Isa", "Kebbe", "Kware", "Rabah", "Sabon Birni", "Shagari", "Silame", "Sokoto North", "Sokoto South", "Tambuwal", "Tangaza", "Tureta", "Wamako", "Wurno", "Yabo"],
+      "Taraba": ["Ardo Kola", "Bali", "Donga", "Gashaka", "Gassol", "Ibi", "Jalingo", "Karim Lamido", "Kumi", "Lau", "Sardauna", "Takum", "Ussa", "Wukari", "Yorro", "Zing"],
+      "Yobe": ["Bade", "Bursari", "Damaturu", "Fika", "Fune", "Geidam", "Gujba", "Gulani", "Jakusko", "Karasuwa", "Machina", "Nangere", "Nguru", "Potiskum", "Tarmuwa", "Yunusari", "Yusufari"],
+      "Zamfara": ["Anka", "Bakura", "Birnin Magaji/Kiyaw", "Bukkuyum", "Bungudu", "Chafe", "Gummi", "Gusau", "Kaura Namoda", "Maradun", "Maru", "Shinkafi", "Talata Mafara", "Zurmi"]
+    };
 
     const sbClient = (window.supabase && window.SEKIFLEX_SUPABASE_URL && window.SEKIFLEX_SUPABASE_KEY)
       ? window.supabase.createClient(window.SEKIFLEX_SUPABASE_URL, window.SEKIFLEX_SUPABASE_KEY)
       : null;
 
-    function switchVendorTab(tab) {
-      const isRegister = tab === 'register';
-      document.getElementById('vendorRegisterSection')?.classList.toggle('hidden', !isRegister);
-      document.getElementById('vendorLoginSection')?.classList.toggle('hidden', isRegister);
+    function initStateDropdown(defaultState = 'Akwa Ibom') {
+      const stateSel = document.getElementById('regState');
+      if (!stateSel) return;
+      const states = Object.keys(NIGERIA_STATES_LGAS);
+      stateSel.innerHTML = `<option value="">Select State / Territory *</option>` +
+        states.map(st => `<option value="${st}">${st}</option>`).join('') +
+        `<option value="Others">Others (Type Custom State)</option>`;
+      stateSel.value = defaultState;
+      populateLgasForState();
+    }
 
-      const regBtn = document.getElementById('tabRegisterBtn');
-      const logBtn = document.getElementById('tabLoginBtn');
-      if (regBtn) {
-        regBtn.className = isRegister
-          ? 'px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-stone-950 transition'
-          : 'px-4 py-2 rounded-xl text-xs font-bold bg-stone-900 text-stone-200 border border-amber-500/30 hover:bg-stone-800 transition';
+    function populateLgasForState() {
+      const stateSel = document.getElementById('regState');
+      const lgaSel = document.getElementById('regLga');
+      const lgaOtherWrap = document.getElementById('regLgaOtherWrap');
+      if (!stateSel || !lgaSel) return;
+
+      const selectedState = stateSel.value;
+      if (selectedState === 'Others') {
+        lgaSel.innerHTML = `<option value="">Select LGA option</option><option value="Others" selected>Others (Type Custom LGA / Area)</option>`;
+        lgaOtherWrap?.classList.remove('hidden');
+        return;
       }
-      if (logBtn) {
-        logBtn.className = !isRegister
-          ? 'px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-stone-950 transition'
-          : 'px-4 py-2 rounded-xl text-xs font-bold bg-stone-900 text-stone-200 border border-amber-500/30 hover:bg-stone-800 transition';
+
+      const lgas = NIGERIA_STATES_LGAS[selectedState] || [];
+      lgaSel.innerHTML = `<option value="">Select Local Government Area (LGA) *</option>` +
+        lgas.map(lga => `<option value="${lga}">${lga}</option>`).join('') +
+        `<option value="Others">Others (Type Custom LGA / Area)</option>`;
+
+      if (selectedState === 'Akwa Ibom') {
+        lgaSel.value = 'Uyo';
+      }
+      lgaOtherWrap?.classList.add('hidden');
+    }
+
+    function handleCountryChange() {
+      const country = document.getElementById('regCountry')?.value || 'Nigeria';
+      const countryOtherWrap = document.getElementById('regCountryOtherWrap');
+      const stateSel = document.getElementById('regState');
+      const lgaSel = document.getElementById('regLga');
+
+      if (country === 'Others') {
+        countryOtherWrap?.classList.remove('hidden');
+      } else {
+        countryOtherWrap?.classList.add('hidden');
+      }
+
+      if (country !== 'Nigeria' && stateSel && lgaSel) {
+        stateSel.value = 'Others';
+        lgaSel.innerHTML = `<option value="Others" selected>Others (Type Custom LGA / Area)</option>`;
+        document.getElementById('regLgaOtherWrap')?.classList.remove('hidden');
+      } else if (country === 'Nigeria' && stateSel && stateSel.value === 'Others') {
+        initStateDropdown('Akwa Ibom');
       }
     }
 
-    function toggleCacRequirement() {
-      const statusVal = document.getElementById('regCacStatus')?.value || '';
-      const cacNumInput = document.getElementById('regCacNumber');
-      const cacFileInput = document.getElementById('regCacFile');
-      const cacFileLabel = document.getElementById('cacFileLabel');
+    function toggleCustomField(selectId, triggerValue, wrapId) {
+      const val = document.getElementById(selectId)?.value;
+      const wrap = document.getElementById(wrapId);
+      if (!wrap) return;
+      wrap.classList.toggle('hidden', val !== triggerValue);
+    }
 
-      if (statusVal === 'registered') {
-        if (cacNumInput) {
-          cacNumInput.required = true;
-          cacNumInput.placeholder = 'CAC Registration Number (RC / BN) *';
-        }
-        if (cacFileInput) cacFileInput.required = true;
-        if (cacFileLabel) cacFileLabel.textContent = 'CAC Certificate Upload *';
-      } else {
-        if (cacNumInput) {
-          cacNumInput.required = false;
-          cacNumInput.value = '';
-          cacNumInput.placeholder = 'CAC Registration Number (Not applicable for unregistered business)';
-        }
-        if (cacFileInput) cacFileInput.required = false;
-        if (cacFileLabel) cacFileLabel.textContent = 'CAC Document Upload (Optional if Unregistered)';
-      }
+    function toggleOthersCategoryBox() {
+      const checked = Boolean(document.getElementById('catOthersCheckbox')?.checked);
+      document.getElementById('regCategoriesOtherWrap')?.classList.toggle('hidden', !checked);
+    }
+
+    function toggleLoginPasswordVisibility() {
+      const inp = document.getElementById('loginVendorPass');
+      if (!inp) return;
+      inp.type = inp.type === 'password' ? 'text' : 'password';
     }
 
     function openSellerTermsModal() {
@@ -465,6 +756,70 @@
       el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
+    function showLoginNotice(msg, isOk = true) {
+      const el = document.getElementById('vendorLoginNotice');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `text-xs font-semibold p-3 rounded-xl ${
+        isOk
+          ? 'bg-emerald-950/85 text-emerald-300 border border-emerald-500/35'
+          : 'bg-rose-950/85 text-rose-300 border border-rose-500/35'
+      }`;
+      el.classList.remove('hidden');
+    }
+
+    function renderLoggedInVendor(vendor) {
+      const card = document.getElementById('loggedInVendorCard');
+      if (!card) return;
+      if (!vendor) {
+        card.classList.add('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+      document.getElementById('loggedInVendorTitle').textContent =
+        `${vendor.store_name || 'Vendor Store'} — Status: ${String(vendor.status || 'pending').toUpperCase()}`;
+      document.getElementById('loggedInVendorMeta').textContent =
+        `Owner: ${vendor.owner_name || ''} • Email: ${vendor.email || ''} • Pickup: ${vendor.uyo_pickup_address || ''}`;
+    }
+
+    async function handleVendorPortalLogin(event) {
+      event.preventDefault();
+      const email = (document.getElementById('loginVendorEmail')?.value || '').trim().toLowerCase();
+      const pass = (document.getElementById('loginVendorPass')?.value || '').trim();
+
+      let matched = null;
+      try {
+        const localList = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
+        if (Array.isArray(localList)) {
+          matched = localList.find(v => String(v.email || '').toLowerCase() === email) || null;
+        }
+      } catch {}
+
+      if (!matched && sbClient) {
+        const { data } = await sbClient.from('vendors').select('*').ilike('email', email).limit(1);
+        if (Array.isArray(data) && data[0]) matched = data[0];
+      }
+
+      if (!matched) {
+        return showLoginNotice('No vendor record found with that email yet. Register below or check your spelling.', false);
+      }
+
+      if (matched.portal_password && matched.portal_password !== pass) {
+        return showLoginNotice('Incorrect password for this vendor account.', false);
+      }
+
+      localStorage.setItem(LOCAL_VENDOR_SESSION_KEY, JSON.stringify(matched));
+      renderLoggedInVendor(matched);
+      showLoginNotice(`Signed in as ${matched.store_name} (${String(matched.status || 'pending').toUpperCase()}).`, true);
+    }
+
+    function handleVendorPortalLogout() {
+      localStorage.removeItem(LOCAL_VENDOR_SESSION_KEY);
+      renderLoggedInVendor(null);
+      document.getElementById('vendorLoginForm')?.reset();
+      document.getElementById('vendorLoginNotice')?.classList.add('hidden');
+    }
+
     function mapFiles(fileList) {
       return Array.from(fileList || []).map(f => ({
         name: f.name,
@@ -490,6 +845,27 @@
       return objectPath;
     }
 
+    function collectSelectedCategories() {
+      const selected = [];
+      let hasOthers = false;
+
+      document.querySelectorAll('.skf-cat-check').forEach(cb => {
+        if (!cb.checked) return;
+        if (cb.value === 'Others') {
+          hasOthers = true;
+        } else {
+          selected.push(cb.value.trim());
+        }
+      });
+
+      if (hasOthers) {
+        const extraRaw = (document.getElementById('regCategoriesOther')?.value || '').trim();
+        extraRaw.split(',').map(s => s.trim()).filter(Boolean).forEach(item => selected.push(item));
+      }
+
+      return { selected, hasOthers };
+    }
+
     async function submitVendorApplication(event) {
       event.preventDefault();
 
@@ -498,35 +874,63 @@
         return showVendorBanner('Please read and accept the Vendor Terms & Conditions and Seller Agreement before submitting.', false);
       }
 
-      const passVal = document.getElementById('regPassword')?.value || '';
-      const confirmPassVal = document.getElementById('regConfirmPassword')?.value || '';
-      if (passVal.length < 6) {
-        return showVendorBanner('Vendor login password must be at least 6 characters.', false);
-      }
-      if (passVal !== confirmPassVal) {
-        return showVendorBanner('Password and confirmation password do not match.', false);
-      }
-
-      const cacStatus = document.getElementById('regCacStatus')?.value || '';
-      if (!cacStatus) {
-        return showVendorBanner('Please select whether your business is registered (CAC) or not a registered business.', false);
-      }
-
-      const cacNumberVal = (document.getElementById('regCacNumber')?.value || '').trim();
-      const cacFileInput = document.getElementById('regCacFile')?.files?.[0] || null;
-      if (cacStatus === 'registered' && (!cacNumberVal || !cacFileInput)) {
-        return showVendorBanner('For a registered business, please provide both your CAC registration number and CAC document.', false);
-      }
-
-      const rawCategories = (document.getElementById('regCategories')?.value || '').trim();
-      const splitCategories = rawCategories.split(',').map(s => s.trim()).filter(Boolean);
-      const blockedCategories = splitCategories.filter(c => FORBIDDEN_PATTERN.test(c));
-      if (blockedCategories.length) {
+      const { selected: splitCategories, hasOthers } = collectSelectedCategories();
+      if (!splitCategories.length) {
         return showVendorBanner(
-          `Fashion and apparel categories (${blockedCategories.join(', ')}) are exclusive to Sekiflex Collections. Please enter non-fashion categories only.`,
+          hasOthers
+            ? 'Please type what other non-fashion items/categories you want to sell.'
+            : 'Please choose at least one non-fashion category you want to sell (or select Others and type it).',
           false
         );
       }
+
+      const blockedCategories = splitCategories.filter(c => FORBIDDEN_PATTERN.test(c));
+      if (blockedCategories.length) {
+        return showVendorBanner(
+          `Fashion and apparel categories (${blockedCategories.join(', ')}) are exclusive to Sekiflex Collections. Please enter non-fashion items only.`,
+          false
+        );
+      }
+
+      const countrySelect = document.getElementById('regCountry')?.value || 'Nigeria';
+      const countryFinal = countrySelect === 'Others'
+        ? (document.getElementById('regCountryOther')?.value || '').trim() || 'Others'
+        : countrySelect;
+
+      const stateSelect = document.getElementById('regState')?.value || '';
+      const stateFinal = stateSelect === 'Others'
+        ? (document.getElementById('regLgaOther')?.value || '').trim() || 'Other State'
+        : stateSelect;
+
+      const lgaSelect = document.getElementById('regLga')?.value || '';
+      const lgaFinal = lgaSelect === 'Others'
+        ? (document.getElementById('regLgaOther')?.value || '').trim() || 'Other LGA'
+        : lgaSelect;
+
+      const businessTypeSelect = document.getElementById('regBusinessType')?.value || '';
+      const businessTypeFinal = businessTypeSelect === 'Others'
+        ? (document.getElementById('regBusinessTypeOther')?.value || '').trim() || 'Others'
+        : businessTypeSelect;
+
+      const idTypeSelect = document.getElementById('regIdType')?.value || '';
+      const idTypeFinal = idTypeSelect === 'Others'
+        ? (document.getElementById('regIdTypeOther')?.value || '').trim() || 'Others'
+        : idTypeSelect;
+
+      const proofTypeSelect = document.getElementById('regProofType')?.value || '';
+      const proofTypeFinal = proofTypeSelect === 'Others'
+        ? (document.getElementById('regProofTypeOther')?.value || '').trim() || 'Others'
+        : proofTypeSelect;
+
+      const bankSelect = document.getElementById('regBankName')?.value || '';
+      const bankFinal = bankSelect === 'Others'
+        ? (document.getElementById('regBankOther')?.value || '').trim() || 'Others'
+        : bankSelect;
+
+      const howHeardSelect = document.getElementById('regHowHeard')?.value || '';
+      const howHeardFinal = howHeardSelect === 'Others'
+        ? (document.getElementById('regHowHeardOther')?.value || '').trim() || 'Others'
+        : howHeardSelect;
 
       const submitBtn = document.getElementById('submitVendorBtn');
       if (submitBtn) {
@@ -536,65 +940,68 @@
 
       try {
         const idFileInput = document.getElementById('regIdFile')?.files?.[0] || null;
-        const proofAddrInput = document.getElementById('regProofAddressFile')?.files?.[0] || null;
+        const proofFileInput = document.getElementById('regProofFile')?.files?.[0] || null;
         const logoFileInput = document.getElementById('regLogoFile')?.files?.[0] || null;
-        const sampleFileInputs = Array.from(document.getElementById('regSampleFiles')?.files || []).slice(0, 5);
+
+        const idFiles = mapFiles(idFileInput ? [idFileInput] : []);
+        const proofFiles = mapFiles(proofFileInput ? [proofFileInput] : []);
+        const logoFiles = mapFiles(logoFileInput ? [logoFileInput] : []);
 
         const vendorId = 'VND-' + Date.now();
         const folderPrefix = `applications/${vendorId}`;
 
-        const [idStoragePath, proofStoragePath, cacStoragePath, logoStoragePath, sampleStoragePaths] = await Promise.all([
+        const [idStoragePath, proofStoragePath, logoStoragePath] = await Promise.all([
           uploadSingleFileToSupabase(folderPrefix, idFileInput),
-          uploadSingleFileToSupabase(folderPrefix, proofAddrInput),
-          uploadSingleFileToSupabase(folderPrefix, cacFileInput),
-          uploadSingleFileToSupabase(folderPrefix, logoFileInput),
-          Promise.all(sampleFileInputs.map(f => uploadSingleFileToSupabase(`${folderPrefix}/samples`, f)))
+          uploadSingleFileToSupabase(folderPrefix, proofFileInput),
+          uploadSingleFileToSupabase(folderPrefix, logoFileInput)
         ]);
 
         const nowIso = new Date().toISOString();
         const phoneVal = (document.getElementById('regPhone')?.value || '').trim();
-        const businessAddrVal = (document.getElementById('regBusinessAddress')?.value || '').trim();
+        const houseNoVal = (document.getElementById('regHouseNumber')?.value || '').trim();
+        const streetVal = (document.getElementById('regStreetAddress')?.value || '').trim();
+        const fullStreetAddress = `${houseNoVal ? `No. ${houseNoVal}, ` : ''}${streetVal}`;
         const uyoPickupVal = (document.getElementById('regUyoPickup')?.value || '').trim();
-        const finalCacLabel = cacStatus === 'registered'
-          ? (cacNumberVal || 'Registered (Doc Uploaded)')
-          : 'Unregistered Business';
+        const uyoPickupExtraVal = (document.getElementById('regUyoPickupExtra')?.value || '').trim();
+        const combinedUyoPickup = uyoPickupExtraVal ? `${uyoPickupVal} (${uyoPickupExtraVal})` : uyoPickupVal;
 
         const vendorRecord = {
           id: vendorId,
           store_name: (document.getElementById('regStoreName')?.value || '').trim(),
           owner_name: (document.getElementById('regOwnerName')?.value || '').trim(),
-          email: (document.getElementById('regEmail')?.value || '').trim().toLowerCase(),
-          vendor_password: passVal,
+          email: (document.getElementById('regEmail')?.value || '').trim(),
           phone: phoneVal,
           whatsapp_phone: phoneVal,
-          business_address: businessAddrVal,
-          home_address: uyoPickupVal,
-          city_state: 'Uyo, Akwa Ibom State',
-          city: 'Uyo',
-          state: 'Akwa Ibom',
-          uyo_pickup_address: uyoPickupVal,
+          alt_phone: (document.getElementById('regAltPhone')?.value || '').trim(),
+          social_handle: (document.getElementById('regSocialHandle')?.value || '').trim(),
+          portal_password: (document.getElementById('regPassword')?.value || '').trim(),
+          business_type: businessTypeFinal,
+          country: countryFinal,
+          state: stateFinal,
+          lga: lgaFinal,
+          house_number: houseNoVal,
+          business_address: fullStreetAddress,
+          home_address: `${fullStreetAddress} — ${lgaFinal}, ${stateFinal}`,
+          city_state: `${lgaFinal}, ${stateFinal}, ${countryFinal}`,
+          uyo_pickup_address: combinedUyoPickup,
           allowed_categories: splitCategories,
-          id_type: (document.getElementById('regIdType')?.value || '').trim(),
+          stock_capacity: (document.getElementById('regStockCapacity')?.value || '').trim(),
+          selling_experience: (document.getElementById('regSellingExperience')?.value || '').trim(),
+          id_type: idTypeFinal,
           id_number: (document.getElementById('regIdNumber')?.value || '').trim(),
-          cac_status: cacStatus,
-          cac_number: finalCacLabel,
-          bank_name: (document.getElementById('regBankName')?.value || '').trim(),
+          proof_of_address_type: proofTypeFinal,
+          cac_number: (document.getElementById('regCacNumber')?.value || '').trim(),
+          bank_name: bankFinal,
           account_number: (document.getElementById('regAccountNumber')?.value || '').trim(),
           account_name: (document.getElementById('regAccountName')?.value || '').trim(),
+          how_heard_about_us: howHeardFinal,
           id_doc_url: idStoragePath,
           proof_of_address_url: proofStoragePath,
-          cac_doc_url: cacStoragePath,
+          cac_doc_url: logoStoragePath,
           uploaded_documents: {
-            idDoc: idFileInput ? { name: idFileInput.name, size: idFileInput.size, type: idFileInput.type, storage_path: idStoragePath } : null,
-            proofOfAddress: proofAddrInput ? { name: proofAddrInput.name, size: proofAddrInput.size, type: proofAddrInput.type, storage_path: proofStoragePath } : null,
-            cacDoc: cacFileInput ? { name: cacFileInput.name, size: cacFileInput.size, type: cacFileInput.type, storage_path: cacStoragePath } : null,
-            storeLogo: logoFileInput ? { name: logoFileInput.name, size: logoFileInput.size, type: logoFileInput.type, storage_path: logoStoragePath } : null,
-            samplePhotos: sampleFileInputs.map((s, idx) => ({
-              name: s.name,
-              size: s.size,
-              type: s.type,
-              storage_path: sampleStoragePaths[idx] || null
-            }))
+            idDoc: idFiles[0] ? { ...idFiles[0], storage_path: idStoragePath } : null,
+            proofOfAddressDoc: proofFiles[0] ? { ...proofFiles[0], storage_path: proofStoragePath } : null,
+            storeOrCacDoc: logoFiles[0] ? { ...logoFiles[0], storage_path: logoStoragePath } : null
           },
           status: 'pending',
           is_approved: false,
@@ -631,7 +1038,7 @@
               customerName: vendorRecord.owner_name,
               storeName: vendorRecord.store_name,
               uyoPickupAddress: vendorRecord.uyo_pickup_address,
-              cacStatus: vendorRecord.cac_status,
+              howHeardAboutUs: vendorRecord.how_heard_about_us,
               termsVersion: TERMS_VERSION,
               termsAcceptedAt: nowIso
             })
@@ -639,9 +1046,17 @@
         } catch {}
 
         document.getElementById('vendorApplicationForm')?.reset();
-        toggleCacRequirement();
+        document.getElementById('regCategoriesOtherWrap')?.classList.add('hidden');
+        document.getElementById('regCountryOtherWrap')?.classList.add('hidden');
+        document.getElementById('regBusinessTypeOtherWrap')?.classList.add('hidden');
+        document.getElementById('regIdTypeOtherWrap')?.classList.add('hidden');
+        document.getElementById('regProofTypeOtherWrap')?.classList.add('hidden');
+        document.getElementById('regBankOtherWrap')?.classList.add('hidden');
+        document.getElementById('regHowHeardOtherWrap')?.classList.add('hidden');
+        initStateDropdown('Akwa Ibom');
+
         showVendorBanner(
-          `Application submitted for "${vendorRecord.store_name}". Your account is Pending Approval, your KYC/Proof of Address/sample files were processed, and you can use your email & password on the Vendor Login tab once approved.`,
+          `Application submitted for "${vendorRecord.store_name}". Your account is Pending Approval, and your acceptance of the Seller Agreement has been recorded.`,
           true
         );
       } finally {
@@ -652,101 +1067,11 @@
       }
     }
 
-    async function handleVendorLogin(event) {
-      event.preventDefault();
-      const email = (document.getElementById('loginEmail')?.value || '').trim().toLowerCase();
-      const password = document.getElementById('loginPassword')?.value || '';
-      const btn = document.getElementById('vendorLoginBtn');
-      const card = document.getElementById('vendorAccountStatusCard');
-
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Checking Account...';
-      }
-
-      try {
-        let foundVendor = null;
-
-        if (sbClient) {
-          const { data } = await sbClient
-            .from('vendors')
-            .select('*')
-            .ilike('email', email)
-            .limit(1);
-          if (Array.isArray(data) && data.length > 0) {
-            foundVendor = data[0];
-          }
-        }
-
-        if (!foundVendor) {
-          try {
-            const localList = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
-            if (Array.isArray(localList)) {
-              foundVendor = localList.find(v => String(v.email || '').toLowerCase() === email) || null;
-            }
-          } catch {}
-        }
-
-        if (!foundVendor) {
-          if (card) {
-            card.classList.remove('hidden');
-            card.innerHTML = '<p class="text-rose-300 font-semibold">No vendor account found for that email address.</p>';
-          }
-          return showVendorBanner('No vendor application found for that email.', false);
-        }
-
-        if (foundVendor.vendor_password && foundVendor.vendor_password !== password) {
-          if (card) {
-            card.classList.remove('hidden');
-            card.innerHTML = '<p class="text-rose-300 font-semibold">Incorrect vendor password.</p>';
-          }
-          return showVendorBanner('Incorrect password for this vendor account.', false);
-        }
-
-        const isBlocked = foundVendor.is_blocked === true || String(foundVendor.status || '').toLowerCase() === 'blocked';
-        const isApproved = foundVendor.is_approved === true || String(foundVendor.status || '').toLowerCase() === 'approved';
-
-        if (isBlocked) {
-          if (card) {
-            card.classList.remove('hidden');
-            card.innerHTML = `
-              <p class="font-extrabold text-rose-300">Store Blocked: ${foundVendor.store_name || 'Vendor'}</p>
-              <p class="text-stone-300">Your vendor access is currently blocked. Contact Sekiflex Collections support for review.</p>
-            `;
-          }
-          return showVendorBanner('This vendor account is currently blocked.', false);
-        }
-
-        if (!isApproved) {
-          if (card) {
-            card.classList.remove('hidden');
-            card.innerHTML = `
-              <p class="font-extrabold text-amber-300">Pending Approval: ${foundVendor.store_name || 'Vendor'}</p>
-              <p class="text-stone-300">Your documents, proof of address, and sample photos are under review by Sekiflex Super-Admin. Product uploads unlock once your store is approved.</p>
-            `;
-          }
-          return showVendorBanner('Your vendor application is still Pending Approval.', true);
-        }
-
-        localStorage.setItem('sekiflex_active_vendor_v1', JSON.stringify(foundVendor));
-        if (card) {
-          card.classList.remove('hidden');
-          card.innerHTML = `
-            <p class="font-extrabold text-emerald-300">Approved Vendor Active: ${foundVendor.store_name || 'Vendor'}</p>
-            <p class="text-stone-300">Owner: ${foundVendor.owner_name || 'Vendor'} • Uyo Pickup: ${foundVendor.uyo_pickup_address || foundVendor.home_address || 'Verified'}</p>
-            <p class="text-amber-200 font-semibold">Your store is approved. Contact Sekiflex Super-Admin if you need category updates or product listing activation.</p>
-          `;
-        }
-        showVendorBanner(`Welcome back, ${foundVendor.store_name || foundVendor.owner_name}! Your vendor account is approved.`, true);
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = 'Sign In to Vendor Account →';
-        }
-      }
-    }
-
-    toggleCacRequirement();
+    initStateDropdown('Akwa Ibom');
+    try {
+      const savedSession = JSON.parse(localStorage.getItem(LOCAL_VENDOR_SESSION_KEY) || 'null');
+      if (savedSession) renderLoggedInVendor(savedSession);
+    } catch {}
   </script>
 </body>
 </html>
