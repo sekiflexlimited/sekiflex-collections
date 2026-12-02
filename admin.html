@@ -111,6 +111,17 @@
             </select>
           </label>
 
+          <label>Admin-only vendor attribution <span class="optional">(internal)</span>
+            <select id="admin-vendor-select" onchange="toggleAdminCustomVendor()">
+              <option value="__IN_HOUSE__">Sekiflex Collections (In-House)</option>
+              <option value="__CUSTOM__">Other Vendor (Type Name)</option>
+            </select>
+          </label>
+
+          <label id="admin-custom-vendor-wrap" style="display:none;">Custom vendor name <span class="optional">(admin only)</span>
+            <input id="admin-custom-vendor-name" type="text" placeholder="Enter vendor store name">
+          </label>
+
           <label>Destination country
             <select id="country" required>
               <option value="Nigeria">Nigeria</option>
@@ -261,8 +272,16 @@
     if (chip) chip.textContent = isHidden ? "Hide ↑" : "Open ↓";
   };
 
+  window.toggleAdminCustomVendor = function () {
+    const sel = document.getElementById("admin-vendor-select");
+    const wrap = document.getElementById("admin-custom-vendor-wrap");
+    if (!sel || !wrap) return;
+    wrap.style.display = sel.value === "__CUSTOM__" ? "block" : "none";
+  };
+
   (function () {
     const HUB_SESSION_EXP_KEY = "sekiflex_hub_session_exp_v1";
+    const LOCAL_VENDORS_KEY = "sekiflex_local_vendors_v1";
 
     const STATUS_CHOICES = [
       "Order processing",
@@ -297,7 +316,60 @@
     const refreshCancelBtn = document.getElementById("refresh-cancel-requests");
 
     let cachedOrders = [];
+    let cachedVendors = [];
     let expandedDashboardOrderCode = null;
+
+    function loadVendorDirectory() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || "[]");
+        cachedVendors = Array.isArray(raw) ? raw : [];
+      } catch {
+        cachedVendors = [];
+      }
+
+      const sel = document.getElementById("admin-vendor-select");
+      if (!sel) return;
+      const vendorOptions = cachedVendors
+        .filter(v => v && (v.store_name || v.shop_name))
+        .map(v => {
+          const name = String(v.store_name || v.shop_name).trim();
+          const val = String(v.id || name);
+          return `<option value="${escapeHtml(val)}">${escapeHtml(name)}</option>`;
+        })
+        .join("");
+
+      sel.innerHTML =
+        `<option value="__IN_HOUSE__">Sekiflex Collections (In-House)</option>` +
+        vendorOptions +
+        `<option value="__CUSTOM__">Other Vendor (Type Name)</option>`;
+    }
+
+    function resolveAdminVendorSelection(ord = {}) {
+      if (ord.admin_vendor_name) {
+        return {
+          vendorId: ord.admin_vendor_id || null,
+          vendorName: String(ord.admin_vendor_name).trim(),
+          vendorPickup: String(ord.admin_vendor_pickup || "").trim()
+        };
+      }
+
+      const selVal = document.getElementById("admin-vendor-select")?.value || "__IN_HOUSE__";
+      if (selVal === "__CUSTOM__") {
+        const customName = (document.getElementById("admin-custom-vendor-name")?.value || "").trim() || "External Vendor";
+        return { vendorId: null, vendorName: customName, vendorPickup: "" };
+      }
+
+      if (selVal === "__IN_HOUSE__") {
+        return { vendorId: null, vendorName: "Sekiflex Collections (In-House)", vendorPickup: "" };
+      }
+
+      const matched = cachedVendors.find(v => String(v.id || v.store_name || v.shop_name) === selVal);
+      return {
+        vendorId: matched?.id || selVal,
+        vendorName: String(matched?.store_name || matched?.shop_name || selVal).trim(),
+        vendorPickup: String(matched?.uyo_pickup_address || "").trim()
+      };
+    }
 
     function enforceHubFifteenMinuteSession() {
       const exp = Number(localStorage.getItem(HUB_SESSION_EXP_KEY) || "0");
@@ -396,7 +468,7 @@
       const q = String(searchInput?.value || "").trim().toLowerCase();
       const filtered = cachedOrders.filter(o => {
         if (!q) return true;
-        const hay = `${o.tracking_number || ""} ${o.customer_name || ""} ${o.customer_phone || ""} ${o.customer_email || ""} ${o.destination || ""} ${o.package_description || ""}`.toLowerCase();
+        const hay = `${o.tracking_number || ""} ${o.customer_name || ""} ${o.customer_phone || ""} ${o.customer_email || ""} ${o.destination || ""} ${o.package_description || ""} ${o.admin_vendor_name || ""}`.toLowerCase();
         return hay.includes(q);
       });
 
@@ -412,6 +484,7 @@
         const curPay = ord.payment_status || "Awaiting payment";
         const total = Number(ord.total_amount || 0) || (Number(ord.order_amount || 0) + Number(ord.delivery_amount || 0));
         const isOpen = expandedDashboardOrderCode === code;
+        const vendorInfo = resolveAdminVendorSelection(ord);
 
         const stOptions = STATUS_CHOICES.map(s =>
           `<option value="${escapeHtml(s)}" ${curStatus === s ? "selected" : ""}>${escapeHtml(s)}</option>`
@@ -445,6 +518,7 @@
                 <div><strong>Payment:</strong> ${escapeHtml(curPay)}</div>
                 <div><strong>Items:</strong> ${escapeHtml(ord.package_description || "—")}</div>
                 <div><strong>Destination:</strong> ${escapeHtml(ord.destination || "—")}</div>
+                <div style="color:#fde68a;margin-top:4px;"><strong>Admin Seller:</strong> ${escapeHtml(vendorInfo.vendorName)}${vendorInfo.vendorPickup ? ` • Pickup: ${escapeHtml(vendorInfo.vendorPickup)}` : ""}</div>
               </div>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px;">
                 <select id="dash_st_${idx}" style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
@@ -471,6 +545,7 @@
 
     async function loadAllDashboardOrders() {
       if (!enforceHubFifteenMinuteSession()) return;
+      loadVendorDirectory();
       try {
         if (window.SekiflexStore && typeof window.SekiflexStore.getOrders === "function") {
           cachedOrders = await window.SekiflexStore.getOrders();
@@ -550,6 +625,7 @@
         const orderAmt = Number(document.getElementById("order-amount")?.value || 0);
         const delivAmt = Number(document.getElementById("delivery-amount")?.value || 0);
         const randCode = `SC-2026-${Math.floor(100000 + Math.random() * 900000)}`;
+        const vendorInfo = resolveAdminVendorSelection({});
 
         const newOrder = {
           tracking_number: randCode,
@@ -557,6 +633,9 @@
           customer_phone: document.getElementById("customer-phone")?.value.trim() || "",
           customer_email: document.getElementById("customer-email")?.value.trim() || "",
           order_source: document.getElementById("order-source")?.value || "Website",
+          admin_vendor_id: vendorInfo.vendorId,
+          admin_vendor_name: vendorInfo.vendorName,
+          admin_vendor_pickup: vendorInfo.vendorPickup,
           country: document.getElementById("country")?.value || "Nigeria",
           currency: document.getElementById("currency")?.value || "NGN",
           destination: document.getElementById("destination")?.value.trim() || "",
@@ -583,6 +662,8 @@
             await window.SekiflexStore.createOrder(newOrder);
           }
           orderForm.reset();
+          document.getElementById("admin-custom-vendor-wrap").style.display = "none";
+          loadVendorDirectory();
           if (orderMsgEl) {
             orderMsgEl.textContent = `Order registered! Tracking code: ${randCode}`;
             orderMsgEl.style.color = "#16a34a";
