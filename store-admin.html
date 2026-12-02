@@ -30,7 +30,7 @@
 </head>
 <body class="text-stone-100 min-h-screen pb-20">
 
-  <!-- ON-SCREEN POPUP NOTIFICATION FOR NEW ORDERS & STATUS UPDATES -->
+  <!-- ON-SCREEN POPUP NOTIFICATION FOR NEW ORDERS, PRODUCTS, BANNERS & STATUS UPDATES -->
   <div id="skfAdminLivePopup" class="hidden fixed top-20 inset-x-3 z-50 max-w-md mx-auto bg-[#14110c] border-2 border-amber-400 rounded-2xl p-3.5 shadow-2xl space-y-1.5">
     <div class="flex items-start justify-between gap-2">
       <span id="skfAdminPopupBadge" class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
@@ -500,6 +500,33 @@
       tEl.textContent = title || 'Sekiflex Collections';
       pEl.textContent = body || '';
       box.classList.remove('hidden');
+    }
+
+    async function dispatchStoreUpdateToCustomers({ subject, headline, message, productLink }) {
+      let knownEmail = '';
+      try {
+        const cust = JSON.parse(localStorage.getItem('sekiflex_local_customer_v1') || 'null');
+        if (cust?.email && String(cust.email).includes('@')) {
+          knownEmail = String(cust.email).trim();
+        }
+      } catch {}
+
+      try {
+        await fetch(SEND_EMAIL_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'store_alert',
+            notifyCustomer: true,
+            notifyAdmin: false,
+            customerEmail: knownEmail,
+            subject: subject || 'Sekiflex Collections Update',
+            headline: headline || 'New Store Update',
+            message: message || '',
+            productLink: productLink || 'https://sekiflexcollections.com'
+          })
+        });
+      } catch {}
     }
 
     function showStatusUpdateFeedback(msg, isOk = true) {
@@ -1115,6 +1142,19 @@
       try {
         await saveConfigSnapshot(`Toggle free shipping ${freeShippingEnabled ? 'ON' : 'OFF'}`);
         if (statusEl) statusEl.textContent = `Free Shipping is now ${freeShippingEnabled ? 'ON' : 'OFF'}.`;
+        showAdminLivePopup(
+          '✦ Store Promo Updated',
+          `Free Shipping is now ${freeShippingEnabled ? 'ON' : 'OFF'}`,
+          'Customers visiting the store will see the updated shipping status.'
+        );
+        await dispatchStoreUpdateToCustomers({
+          subject: `Sekiflex Collections: Free Shipping ${freeShippingEnabled ? 'Is Now LIVE' : 'Update'}`,
+          headline: `Free Shipping ${freeShippingEnabled ? 'Active' : 'Updated'}`,
+          message: freeShippingEnabled
+            ? 'Free shipping is active now on Sekiflex Collections!'
+            : 'Store shipping settings have been updated.',
+          productLink: 'https://sekiflexcollections.com'
+        });
       } catch (err) {
         if (statusEl) statusEl.textContent = 'Saved locally; sync note: ' + (err.message || err);
       }
@@ -1129,10 +1169,14 @@
       }
       if (statusEl) statusEl.textContent = 'Saving promo banners and hero video...';
 
+      const mainText = (document.getElementById('mainBannerText')?.value || '').trim();
+      const secondText = (document.getElementById('secondBannerText')?.value || '').trim();
+      const heroActive = Boolean(document.getElementById('heroVideoActive')?.checked);
+
       upsertSettingRow({
         id: 'main',
         banner_active: Boolean(document.getElementById('mainBannerActive')?.checked),
-        banner_text: (document.getElementById('mainBannerText')?.value || '').trim(),
+        banner_text: mainText,
         banner_image_url: (document.getElementById('mainBannerImg')?.value || '').trim(),
         banner_color: 'gold'
       });
@@ -1140,14 +1184,14 @@
       upsertSettingRow({
         id: 'second',
         banner_active: Boolean(document.getElementById('secondBannerActive')?.checked),
-        banner_text: (document.getElementById('secondBannerText')?.value || '').trim(),
+        banner_text: secondText,
         banner_image_url: (document.getElementById('secondBannerImg')?.value || '').trim(),
         banner_color: 'gold'
       });
 
       upsertSettingRow({
         id: 'hero_video',
-        hero_video_active: Boolean(document.getElementById('heroVideoActive')?.checked),
+        hero_video_active: heroActive,
         hero_video_url: (document.getElementById('heroVideoUrl')?.value || '').trim()
       });
 
@@ -1160,6 +1204,18 @@
       try {
         await saveConfigSnapshot('Update store banners, hero video & free shipping');
         if (statusEl) statusEl.textContent = 'Banners & hero video settings saved!';
+        const summaryMsg = secondText || mainText || (heroActive ? 'New hero video banner is live.' : 'Store banner settings updated.');
+        showAdminLivePopup(
+          '✦ Banner Saved',
+          'Storefront Banners & Media Updated',
+          summaryMsg
+        );
+        await dispatchStoreUpdateToCustomers({
+          subject: 'New Announcement from Sekiflex Collections',
+          headline: 'Store Banner & Promo Update',
+          message: summaryMsg,
+          productLink: 'https://sekiflexcollections.com'
+        });
       } catch (err) {
         if (statusEl) statusEl.textContent = 'Saved locally; sync note: ' + (err.message || err);
       } finally {
@@ -1531,6 +1587,23 @@
         );
         if (statusEl) {
           statusEl.textContent = `Saved "${name}" under "${categoryObj.name}" with ${currentProductImages.length} photo(s).`;
+        }
+        if (!exists) {
+          const activePrice = (discountPrice !== null && discountPrice > 0 && discountPrice < basePrice)
+            ? discountPrice
+            : basePrice;
+          const prodUrl = `https://sekiflexcollections.com/?product=${encodeURIComponent(productRecord.id)}`;
+          showAdminLivePopup(
+            '✦ New Product Published',
+            `${name} — ₦${Number(activePrice || 0).toLocaleString()}`,
+            `Added to ${categoryObj.name} with ${currentProductImages.length} photo(s).`
+          );
+          await dispatchStoreUpdateToCustomers({
+            subject: `New Arrival at Sekiflex Collections: ${name}`,
+            headline: `New Product: ${name}`,
+            message: `Now available in ${categoryObj.name} for ₦${Number(activePrice || 0).toLocaleString()}.`,
+            productLink: prodUrl
+          });
         }
         resetProductForm();
       } catch (err) {
