@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -97,7 +96,7 @@
             <label for="loginVendorEmail" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
               Registered Vendor Email *
             </label>
-            <input id="loginVendorEmail" type="email" required placeholder="vendor@example.com"
+            <input id="loginVendorEmail" type="email" required autocomplete="off" placeholder="vendor@example.com"
               class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
           </div>
 
@@ -106,7 +105,7 @@
               Account Password *
             </label>
             <div class="relative">
-              <input id="loginVendorPass" type="password" required placeholder="Your password"
+              <input id="loginVendorPass" type="password" required autocomplete="new-password" placeholder="Your password"
                 class="w-full skf-input rounded-xl px-3.5 py-2.5 pr-14 text-xs" />
               <button type="button" onclick="toggleLoginPasswordVisibility()"
                 class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold uppercase text-amber-300 hover:text-amber-200">
@@ -121,7 +120,7 @@
             class="px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-400/45 text-amber-200 text-xs font-extrabold transition shrink-0">
             Send Login Code
           </button>
-          <input id="loginVerifyCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit login code *"
+          <input id="loginVerifyCodeInput" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Enter 6-digit login code *"
             class="flex-1 skf-input rounded-xl px-3.5 py-2.5 text-xs tracking-widest" />
           <button id="vendorLoginSubmitBtn" type="submit"
             class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-stone-950 font-extrabold text-xs transition shadow-md shrink-0">
@@ -732,8 +731,23 @@
     let loginCode = '';
     let loginCodeEmail = '';
 
+    function clearActiveVendorSessionState() {
+      try {
+        localStorage.removeItem(LOCAL_VENDOR_SESSION_KEY);
+      } catch {}
+      loginCode = '';
+      loginCodeEmail = '';
+      renderLoggedInVendor(null);
+      document.getElementById('vendorLoginForm')?.reset();
+      const hintEl = document.getElementById('loginCodeHintText');
+      if (hintEl) hintEl.textContent = '';
+    }
+
     function showPortalView(viewName) {
       const isLogin = viewName === 'login';
+      if (isLogin) {
+        clearActiveVendorSessionState();
+      }
       document.getElementById('vendorLoginView')?.classList.toggle('hidden', !isLogin);
       document.getElementById('vendorSignupView')?.classList.toggle('hidden', isLogin);
       document.getElementById('headerModeTitle').textContent = isLogin
@@ -913,6 +927,21 @@
       return prodRecord;
     };
 
+    window.getApprovedVendorProducts = function () {
+      try {
+        const list = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
+        if (!Array.isArray(list)) return [];
+        return list.filter(item => {
+          const status = String(item?.approval_status || '').toLowerCase();
+          const approved = item?.is_approved === true || status === 'approved' || status === 'active';
+          const active = item?.is_active !== false && item?.is_blocked !== true && status !== 'rejected' && status !== 'pending_approval';
+          return approved && active;
+        });
+      } catch {
+        return [];
+      }
+    };
+
     async function sendSignupEmailCode() {
       if (signupEmailLocked) return;
       const emailInput = document.getElementById('regEmail');
@@ -1078,13 +1107,11 @@
     }
 
     function handleVendorPortalLogout() {
-      localStorage.removeItem(LOCAL_VENDOR_SESSION_KEY);
-      renderLoggedInVendor(null);
-      document.getElementById('vendorLoginForm')?.reset();
+      clearActiveVendorSessionState();
       document.getElementById('vendorLoginNotice')?.classList.add('hidden');
-      const hintEl = document.getElementById('loginCodeHintText');
-      if (hintEl) hintEl.textContent = '';
     }
+
+    window.addEventListener('pagehide', clearActiveVendorSessionState);
 
     function initStateDropdown(defaultState = 'Akwa Ibom') {
       const stateSel = document.getElementById('regState');
@@ -1422,10 +1449,7 @@
 
     initStateDropdown('Akwa Ibom');
     updateCategoriesSummary();
-    try {
-      const savedSession = JSON.parse(localStorage.getItem(LOCAL_VENDOR_SESSION_KEY) || 'null');
-      if (savedSession) renderLoggedInVendor(savedSession);
-    } catch {}
+    clearActiveVendorSessionState();
   </script>
 </body>
 </html>
