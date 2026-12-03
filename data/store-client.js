@@ -13,6 +13,8 @@
   const LOCAL_VISITORS_KEY = 'sekiflex_shared_visitors_v1';
   const LOCAL_VENDORS_KEY = 'sekiflex_vendors_v1';
   const LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_vendor_products_v1';
+  const LEGACY_LOCAL_VENDORS_KEY = 'sekiflex_local_vendors_v1';
+  const LEGACY_LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_local_vendor_products_v1';
   const LOCAL_OTP_KEY = 'sekiflex_pending_otps_v1';
   const MAX_STORED_VISITORS = 500;
 
@@ -56,79 +58,84 @@
     return 'h_' + (h >>> 0).toString(16);
   }
 
-  function getLocalOrders() {
+  function readArrayStorage(key) {
     try {
-      const arr = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) || '[]');
+      const arr = JSON.parse(localStorage.getItem(key) || '[]');
       return Array.isArray(arr) ? arr : [];
     } catch {
       return [];
     }
+  }
+
+  function writeArrayStorage(key, list) {
+    try {
+      localStorage.setItem(key, JSON.stringify(Array.isArray(list) ? list : []));
+    } catch {}
+  }
+
+  function getLocalOrders() {
+    return readArrayStorage(LOCAL_ORDERS_KEY);
   }
 
   function saveLocalOrders(list) {
-    try {
-      localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(list));
-    } catch {}
+    writeArrayStorage(LOCAL_ORDERS_KEY, list);
   }
 
   function getLocalCustomers() {
-    try {
-      const arr = JSON.parse(localStorage.getItem(LOCAL_CUSTOMERS_KEY) || '[]');
-      return Array.isArray(arr) ? arr : [];
-    } catch {
-      return [];
-    }
+    return readArrayStorage(LOCAL_CUSTOMERS_KEY);
   }
 
   function saveLocalCustomers(list) {
-    try {
-      localStorage.setItem(LOCAL_CUSTOMERS_KEY, JSON.stringify(list));
-    } catch {}
+    writeArrayStorage(LOCAL_CUSTOMERS_KEY, list);
   }
 
   function getLocalVisitors() {
-    try {
-      const arr = JSON.parse(localStorage.getItem(LOCAL_VISITORS_KEY) || '[]');
-      return Array.isArray(arr) ? arr : [];
-    } catch {
-      return [];
-    }
+    return readArrayStorage(LOCAL_VISITORS_KEY);
   }
 
   function saveLocalVisitors(list) {
-    try {
-      localStorage.setItem(LOCAL_VISITORS_KEY, JSON.stringify(list.slice(0, MAX_STORED_VISITORS)));
-    } catch {}
+    writeArrayStorage(LOCAL_VISITORS_KEY, (Array.isArray(list) ? list : []).slice(0, MAX_STORED_VISITORS));
   }
 
   function getLocalVendors() {
-    try {
-      const arr = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
-      return Array.isArray(arr) ? arr : [];
-    } catch {
-      return [];
-    }
+    return [
+      ...readArrayStorage(LOCAL_VENDORS_KEY),
+      ...readArrayStorage(LEGACY_LOCAL_VENDORS_KEY)
+    ];
   }
 
   function saveLocalVendors(list) {
-    try {
-      localStorage.setItem(LOCAL_VENDORS_KEY, JSON.stringify(Array.isArray(list) ? list : []));
-    } catch {}
+    const arr = Array.isArray(list) ? list : [];
+    writeArrayStorage(LOCAL_VENDORS_KEY, arr);
+    writeArrayStorage(LEGACY_LOCAL_VENDORS_KEY, arr);
+  }
+
+  function normalizeVendorProductRecord(p) {
+    if (!p || typeof p !== 'object') return p;
+    const rawStatus = String(p.status || p.approval_status || 'pending').trim().toLowerCase();
+    const status = rawStatus === 'pending_approval' ? 'pending' : rawStatus;
+    const isApproved = p.is_approved === true || status === 'approved';
+    const finalStatus = isApproved ? 'approved' : status;
+    return {
+      ...p,
+      status: finalStatus,
+      approval_status: finalStatus === 'pending' ? 'pending_approval' : finalStatus,
+      is_approved: isApproved,
+      is_active: isApproved
+    };
   }
 
   function getLocalVendorProducts() {
-    try {
-      const arr = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
-      return Array.isArray(arr) ? arr : [];
-    } catch {
-      return [];
-    }
+    return [
+      ...readArrayStorage(LOCAL_VENDOR_PRODUCTS_KEY),
+      ...readArrayStorage(LEGACY_LOCAL_VENDOR_PRODUCTS_KEY)
+    ].map(normalizeVendorProductRecord);
   }
 
   function saveLocalVendorProducts(list) {
-    try {
-      localStorage.setItem(LOCAL_VENDOR_PRODUCTS_KEY, JSON.stringify(Array.isArray(list) ? list : []));
-    } catch {}
+    const arr = (Array.isArray(list) ? list : []).map(normalizeVendorProductRecord);
+    writeArrayStorage(LOCAL_VENDOR_PRODUCTS_KEY, arr);
+    writeArrayStorage(LEGACY_LOCAL_VENDOR_PRODUCTS_KEY, arr);
   }
 
   function getPendingOtps() {
@@ -246,13 +253,14 @@
 
   window.SekiflexStore.saveVendor = async function (vendorObj) {
     const nowIso = new Date().toISOString();
+    const isApproved = vendorObj.is_approved === true || String(vendorObj.status || '').toLowerCase() === 'approved';
     const record = {
       ...vendorObj,
       id: vendorObj.id || ('vnd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
       email: normalizeEmail(vendorObj.email),
       phone: normalizePhone(vendorObj.phone),
-      is_approved: Boolean(vendorObj.is_approved === true),
-      status: vendorObj.status || (vendorObj.is_approved === true ? 'approved' : 'pending'),
+      is_approved: isApproved,
+      status: vendorObj.status || (isApproved ? 'approved' : 'pending'),
       created_at: vendorObj.created_at || nowIso,
       updated_at: nowIso
     };
@@ -295,13 +303,13 @@
     let remote = [];
     try {
       const { items } = await readGithubJsonFile(VENDOR_PRODUCTS_FILE);
-      if (Array.isArray(items)) remote = items;
+      if (Array.isArray(items)) remote = items.map(normalizeVendorProductRecord);
     } catch {
       try {
         const res = await fetch(`./${VENDOR_PRODUCTS_FILE}?t=${Date.now()}`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
-          if (Array.isArray(data)) remote = data;
+          if (Array.isArray(data)) remote = data.map(normalizeVendorProductRecord);
         }
       } catch {}
     }
@@ -310,7 +318,7 @@
     const map = new Map();
     [...remote, ...local].forEach(p => {
       if (!p || !p.id) return;
-      map.set(String(p.id), { ...(map.get(String(p.id)) || {}), ...p });
+      map.set(String(p.id), normalizeVendorProductRecord({ ...(map.get(String(p.id)) || {}), ...p }));
     });
     let merged = Array.from(map.values()).sort(
       (a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0)
@@ -321,7 +329,10 @@
       merged = merged.filter(p => String(p.vendor_id) === String(options.vendorId));
     }
     if (options.status) {
-      merged = merged.filter(p => String(p.status || 'pending').toLowerCase() === String(options.status).toLowerCase());
+      const targetStatus = String(options.status).toLowerCase() === 'pending_approval'
+        ? 'pending'
+        : String(options.status).toLowerCase();
+      merged = merged.filter(p => String(p.status || 'pending').toLowerCase() === targetStatus);
     }
     if (options.approvedOnly) {
       merged = merged.filter(p => p.is_approved === true && String(p.status || '').toLowerCase() === 'approved');
@@ -331,14 +342,14 @@
 
   window.SekiflexStore.createVendorProduct = async function (prodObj) {
     const nowIso = new Date().toISOString();
-    const record = {
+    const record = normalizeVendorProductRecord({
       ...prodObj,
       id: prodObj.id || ('vprod_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
       is_approved: false,
       status: 'pending',
-      created_at: nowIso,
+      created_at: prodObj.created_at || nowIso,
       updated_at: nowIso
-    };
+    });
 
     const local = getLocalVendorProducts().filter(p => String(p.id) !== String(record.id));
     local.unshift(record);
@@ -360,11 +371,11 @@
     const all = await window.SekiflexStore.getVendorProducts();
     const target = all.find(p => String(p.id) === String(productId));
     if (!target) return null;
-    const nextProd = {
+    const nextProd = normalizeVendorProductRecord({
       ...target,
       ...(updates || {}),
       updated_at: new Date().toISOString()
-    };
+    });
 
     const local = getLocalVendorProducts().filter(p => String(p.id) !== String(nextProd.id));
     local.unshift(nextProd);
