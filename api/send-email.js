@@ -15,14 +15,26 @@ export default async function handler(req, res) {
     return res.status(500).json({ ok: false, message: 'Missing RESEND_API_KEY in Vercel environment' });
   }
 
+  const body = req.body || {};
   const {
     type = 'new_order',
     notifyCustomer = true,
     notifyAdmin,
     adminEmail = 'Sekiflexcollections@gmail.com',
     customerEmail = '',
+    email = '',
+    to = '',
+    vendorEmail = '',
+    vendor_email = '',
     customerName = 'Valued Customer',
+    owner_name = '',
+    applicantName = '',
+    applicant_name = '',
     customerPhone = '',
+    phone = '',
+    phone_number = '',
+    whatsapp = '',
+    whatsapp_phone = '',
     trackingNumber = '',
     items = '',
     orderItems = [],
@@ -35,7 +47,10 @@ export default async function handler(req, res) {
     paymentStatus = '',
     destination = '',
     uyoPickupAddress = '',
+    uyo_pickup_address = '',
+    uyoPickup = '',
     categories = '',
+    allowed_categories = '',
     howHeardAboutUs = '',
     productName = '',
     price = 0,
@@ -45,15 +60,42 @@ export default async function handler(req, res) {
     otp = '',
     otpCode = '',
     storeName = '',
+    store_name = '',
     action = '',
     subject: incomingSubject = '',
     headline = '',
     message: incomingMessage = '',
     productLink = 'https://sekiflexcollections.com'
-  } = req.body || {};
+  } = body;
+
+  const resolvedRecipientEmail = String(
+    customerEmail || email || to || vendorEmail || vendor_email || ''
+  ).trim();
+  const resolvedPersonName = String(
+    (customerName && customerName !== 'Valued Customer' ? customerName : '') ||
+    owner_name ||
+    applicantName ||
+    applicant_name ||
+    customerName ||
+    'Valued Customer'
+  ).trim();
+  const resolvedPhone = String(
+    customerPhone || phone || phone_number || whatsapp || whatsapp_phone || ''
+  ).trim();
+  const resolvedStoreName = String(
+    storeName || store_name || vendorStoreName || vendor_store_name || ''
+  ).trim();
+  const resolvedPickup = String(
+    uyoPickupAddress || uyo_pickup_address || uyoPickup || ''
+  ).trim();
+  const resolvedCategories = Array.isArray(allowed_categories)
+    ? allowed_categories.join(', ')
+    : String(categories || allowed_categories || '').trim();
 
   const fromAddress = 'Sekiflex Collections <orders@send.sekiflexcollections.com>';
-  const safeAdminEmail = String(adminEmail || 'Sekiflexcollections@gmail.com').trim();
+  const safeAdminEmail = String(
+    adminEmail || body.admin_email || 'Sekiflexcollections@gmail.com'
+  ).trim();
   const isStatusUpdate = type === 'status_update' || type === 'order_status_update';
   const isNewOrder = type === 'new_order';
   const shouldSendAdmin = typeof notifyAdmin === 'boolean'
@@ -61,7 +103,7 @@ export default async function handler(req, res) {
     : isNewOrder;
   const shouldSendCustomer = Boolean(notifyCustomer);
 
-  const sendViaResend = async ({ to, subject, html }) => {
+  const sendViaResend = async ({ to: recipient, subject, html }) => {
     const resp = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -70,7 +112,7 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         from: fromAddress,
-        to: [to],
+        to: [recipient],
         subject,
         html
       })
@@ -91,9 +133,9 @@ export default async function handler(req, res) {
   ].includes(String(type || '').trim());
 
   if (isOtpRequest) {
-    const verifyEmail = String(customerEmail || '').trim();
+    const verifyEmail = resolvedRecipientEmail;
     const verifyCode = String(verificationCode || otp || otpCode || '').trim();
-    const verifyName = String(customerName || 'Valued Member').trim();
+    const verifyName = String(resolvedPersonName || 'Valued Member').trim();
     const purposeLabel = String(type).includes('login') || String(type).includes('signin')
       ? 'Vendor Portal Sign-In Verification'
       : type === 'password_reset_code'
@@ -145,13 +187,13 @@ export default async function handler(req, res) {
 
   // 1B. NEW VENDOR REGISTERED ALERT TO ADMIN (+ OPTIONAL CONFIRMATION TO VENDOR)
   if (type === 'vendor_registered' || type === 'vendor_registration_confirmation') {
-    const vEmail = String(customerEmail || '').trim();
-    const vOwner = String(customerName || 'Vendor Applicant').trim();
-    const vStore = String(storeName || 'New Vendor Store').trim();
-    const vPhone = String(customerPhone || 'Not provided').trim();
-    const vPickup = String(uyoPickupAddress || destination || 'Not provided').trim();
-    const vCats = String(categories || 'Non-fashion').trim();
-    const vHeard = String(howHeardAboutUs || 'Not provided').trim();
+    const vEmail = resolvedRecipientEmail;
+    const vOwner = String(resolvedPersonName || 'Vendor Applicant').trim();
+    const vStore = String(resolvedStoreName || 'New Vendor Store').trim();
+    const vPhone = String(resolvedPhone || 'Not provided').trim();
+    const vPickup = String(resolvedPickup || destination || 'Not provided').trim();
+    const vCats = String(resolvedCategories || 'Non-fashion').trim();
+    const vHeard = String(howHeardAboutUs || body.how_heard_about_us || 'Not provided').trim();
     const adminPortalUrl = 'https://sekiflexcollections.com/vendors-admin.html';
 
     try {
@@ -229,7 +271,7 @@ export default async function handler(req, res) {
 
   // 1C. NEW VENDOR PRODUCT SUBMITTED FOR APPROVAL ALERT TO ADMIN
   if (type === 'product_submitted') {
-    const vStore = String(storeName || vendorStoreName || vendor_store_name || 'Vendor').trim();
+    const vStore = String(resolvedStoreName || 'Vendor').trim();
     const pName = String(productName || items || 'Vendor Product').trim();
     const pPrice = `₦${Number(price || totalAmount || 0).toLocaleString()}`;
     const adminPortalUrl = 'https://sekiflexcollections.com/vendors-admin.html';
@@ -286,9 +328,9 @@ export default async function handler(req, res) {
     type === 'vendor_application_approved' ||
     type === 'vendor_application_declined'
   ) {
-    const vEmail = String(customerEmail || '').trim();
-    const vOwner = String(customerName || 'Vendor').trim();
-    const vStore = String(storeName || 'Your Store').trim();
+    const vEmail = resolvedRecipientEmail;
+    const vOwner = String(resolvedPersonName || 'Vendor').trim();
+    const vStore = String(resolvedStoreName || 'Your Store').trim();
 
     let inferredAction = String(action || status || '').trim().toLowerCase();
     if (!inferredAction) {
@@ -347,7 +389,7 @@ export default async function handler(req, res) {
               <div><strong style="color:#fbbf24;">Store Name:</strong> ${escapeHtml(vStore)}</div>
               <div><strong style="color:#fbbf24;">Applicant:</strong> ${escapeHtml(vOwner)}</div>
               <div><strong style="color:#fbbf24;">Application Status:</strong> ${escapeHtml(inferredAction.toUpperCase())}</div>
-              ${uyoPickupAddress ? `<div><strong style="color:#fbbf24;">Uyo Pickup Address:</strong> ${escapeHtml(uyoPickupAddress)}</div>` : ''}
+              ${resolvedPickup ? `<div><strong style="color:#fbbf24;">Uyo Pickup Address:</strong> ${escapeHtml(resolvedPickup)}</div>` : ''}
               ${vNote ? `<div><strong style="color:#fbbf24;">Admin Note:</strong> <span style="color:#fde68a;">${escapeHtml(vNote)}</span></div>` : ''}
             </div>
             ${isApproved ? `
@@ -381,7 +423,7 @@ export default async function handler(req, res) {
 
   // 3. STORE / PRODUCT / BANNER ANNOUNCEMENT ALERT
   if (type === 'store_alert') {
-    const alertEmail = String(customerEmail || '').trim();
+    const alertEmail = resolvedRecipientEmail;
     if (!alertEmail) {
       return res.status(200).json({ ok: true, skipped: true, message: 'No recipient email supplied' });
     }
@@ -389,7 +431,7 @@ export default async function handler(req, res) {
     const alertSubject = String(incomingSubject || 'New Arrival at Sekiflex Collections').trim();
     const alertHeadline = String(headline || 'New Store Update').trim();
     const alertBody = String(incomingMessage || 'Check out the latest arrivals on Sekiflex Collections.').trim();
-    const alertUrl = String(productLink || 'https://sekiflexcollections.com').trim();
+    const alertUrl = sanitizeHttpUrl(productLink, 'https://sekiflexcollections.com');
 
     const alertHtml = `
       <div style="background:#0d0c0a;padding:22px;font-family:'Segoe UI',Arial,sans-serif;color:#f5f5f4;">
@@ -422,9 +464,9 @@ export default async function handler(req, res) {
 
   // 4. ORDER CONFIRMATION & ORDER STATUS UPDATE
   const safeTracking = String(trackingNumber || '').trim() || 'SC-2026-ORDER';
-  const safeCustomerName = String(customerName || 'Valued Customer').trim();
-  const safeCustomerPhone = String(customerPhone || 'Not provided').trim();
-  const safeCustomerEmail = String(customerEmail || '').trim();
+  const safeCustomerName = String(resolvedPersonName || 'Valued Customer').trim();
+  const safeCustomerPhone = String(resolvedPhone || 'Not provided').trim();
+  const safeCustomerEmail = resolvedRecipientEmail;
   const safeItems = String(items || 'Sekiflex Collections Order').trim();
   const safeDestination = String(destination || 'Sekiflex Collections Fulfillment').trim();
   const safeNote = String(note || customNote || '').trim();
@@ -436,7 +478,7 @@ export default async function handler(req, res) {
   const explicitVendorNames = Array.isArray(vendorNames)
     ? vendorNames.map((v) => String(v || '').trim()).filter(Boolean)
     : [];
-  const singleVendorName = String(vendorStoreName || vendor_store_name || '').trim();
+  const singleVendorName = String(resolvedStoreName || '').trim();
   const uniqueVendorNames = Array.from(new Set([
     ...explicitVendorNames,
     ...(singleVendorName ? [singleVendorName] : []),
@@ -477,8 +519,7 @@ export default async function handler(req, res) {
     }
     const rows = list.map((item) => {
       const name = escapeHtml(item?.name || 'Sekiflex Item');
-      const url = String(item?.url || 'https://sekiflexcollections.com').trim();
-      const safeUrl = escapeHtml(url);
+      const safeUrl = escapeHtml(sanitizeHttpUrl(item?.url, 'https://sekiflexcollections.com'));
       return `
         <li style="margin:6px 0;padding:8px 10px;background:#1c1710;border:1px solid rgba(251,191,36,0.22);border-radius:10px;">
           <div style="font-size:13px;font-weight:700;color:#fef3c7;">${name}</div>
@@ -498,7 +539,7 @@ export default async function handler(req, res) {
   };
 
   const trackUrl = `https://sekiflexcollections.com/track.html?tracking=${encodeURIComponent(safeTracking)}`;
-  const adminUrl = `https://sekiflexcollections.com/store-admin.html`;
+  const adminUrl = 'https://sekiflexcollections.com/store-admin.html';
 
   const customerSubject = isStatusUpdate
     ? `Sekiflex Order Update (${status}) — ${safeTracking}`
@@ -630,16 +671,38 @@ export default async function handler(req, res) {
       });
     }
 
-    return res.status(200).json({ ok: true, sent: true, results });
+    const attempted = Object.values(results);
+    const anySucceeded = attempted.some((r) => r?.ok);
+    const allSucceeded = attempted.length > 0 && attempted.every((r) => r?.ok);
+    const statusCode = attempted.length === 0 ? 200 : (anySucceeded ? 200 : 500);
+
+    return res.status(statusCode).json({
+      ok: attempted.length === 0 ? true : anySucceeded,
+      sent: anySucceeded,
+      partial: anySucceeded && !allSucceeded,
+      results
+    });
   } catch (err) {
     return res.status(500).json({ ok: false, sent: false, message: err.message || 'Email delivery failed' });
   }
 }
 
 function escapeHtml(val) {
-  return String(val || '')
+  return String(val ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function sanitizeHttpUrl(rawUrl, fallbackUrl) {
+  const candidate = String(rawUrl || '').trim();
+  if (!candidate) return fallbackUrl;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {}
+  return fallbackUrl;
 }
