@@ -856,7 +856,7 @@
 
     async function sendEmailCodePayload(recipientEmail, recipientName, code, purpose) {
       logOtpLocally({ purpose, email: recipientEmail, code });
-      const eventType = purpose === 'login' ? 'vendor_login_otp' : 'vendor_signup_otp';
+      const eventType = purpose === 'login' ? 'vendor_login_code' : 'vendor_email_verification';
       const subject = purpose === 'login'
         ? `Your Sekiflex Collections Login Code: ${code}`
         : `Your Sekiflex Collections Vendor Verification Code: ${code}`;
@@ -965,7 +965,12 @@
     function isVendorApproved(vendor) {
       if (!vendor) return false;
       const status = String(vendor.status || vendor.approval_status || '').trim().toLowerCase();
-      if (vendor.is_blocked === true || vendor.is_suspended === true || status === 'suspended' || status === 'declined' || status === 'rejected') {
+      if (
+        vendor.is_blocked === true ||
+        vendor.is_suspended === true ||
+        vendor.is_declined === true ||
+        ['suspended', 'declined', 'rejected', 'paused', 'pending', 'pending_approval'].includes(status)
+      ) {
         return false;
       }
       return vendor.is_approved === true || status === 'approved' || status === 'active';
@@ -1068,8 +1073,8 @@
           const currentSt = String(matched.status || 'pending').toLowerCase();
           return showLoginNotice(
             currentSt === 'declined' || currentSt === 'rejected'
-              ? 'This vendor application was not approved.'
-              : 'Your vendor account is still pending approval. Login is enabled once approved.',
+              ? 'This vendor application was declined. Login is not available.'
+              : `Your vendor account is currently ${currentSt || 'pending approval'}. Only approved vendors can log in.`,
             false
           );
         }
@@ -1125,8 +1130,8 @@
           const currentSt = String(matched.status || 'pending').toLowerCase();
           return showLoginNotice(
             currentSt === 'declined' || currentSt === 'rejected'
-              ? 'Access denied: this vendor application was not approved.'
-              : 'Access denied: your vendor registration is still pending approval.',
+              ? 'Access denied: this vendor application was declined.'
+              : `Access denied: your vendor account is ${currentSt || 'pending approval'}. Only approved vendors can sign in.`,
             false
           );
         }
