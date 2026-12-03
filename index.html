@@ -678,7 +678,7 @@
             </div>
           </div>
 
-          <div onclick="promptLeavePage(null, 'track.html', 'Open live order tracking?');" role="button" tabindex="0"
+          <div onclick="promptLeavePage(null, 'track.html', 'Open order tracking?');" role="button" tabindex="0"
             class="promo-slide skf-hero-slide cursor-pointer rounded-2xl bg-gradient-to-br from-[#33220a] via-[#1f160b] to-[#120e09] text-white p-3 flex items-center justify-between gap-2 border border-amber-400/50 hover:border-amber-300 transition shadow-lg overflow-hidden">
             <div class="space-y-1 flex-1 min-w-0">
               <span class="inline-block text-[8px] font-extrabold uppercase tracking-widest bg-gradient-to-r from-amber-400 to-yellow-300 text-stone-950 px-2 py-0.5 rounded-full">
@@ -688,7 +688,7 @@
                 Bike Rider &amp; Cargo Truck
               </h2>
               <p class="text-[10px] text-amber-100/85 line-clamp-1">Fast dispatch from Uyo nationwide</p>
-              <a href="track.html" onclick="event.stopPropagation(); return promptLeavePage(event, 'track.html', 'Open live order tracking?');"
+              <a href="track.html" onclick="event.stopPropagation(); return promptLeavePage(event, 'track.html', 'Open order tracking?');"
                 class="track-zoom-btn inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-stone-950 text-[10px] font-extrabold px-3 py-1 rounded-full transition mt-0.5">
                 <span>📦</span>
                 <span>Track Order →</span>
@@ -698,7 +698,7 @@
             <div class="relative w-32 sm:w-40 h-24 sm:h-28 rounded-xl overflow-hidden border border-amber-400/50 shrink-0 shadow-md bg-gradient-to-b from-[#281e0e] via-[#18120b] to-[#0d0a07] flex flex-col justify-between p-1">
               <div class="flex items-center justify-between gap-1 px-1">
                 <span class="text-[7px] font-black tracking-wider uppercase text-amber-300 truncate">SEKIFLEX</span>
-                <span class="text-[7px] font-extrabold bg-emerald-500/20 text-emerald-300 px-1 rounded-full shrink-0">LIVE</span>
+                <span class="text-[7px] font-extrabold bg-emerald-500/20 text-emerald-300 px-1 rounded-full shrink-0">ACTIVE</span>
               </div>
               <svg viewBox="0 0 240 112" class="w-full h-14 overflow-visible" role="img" aria-label="Sekiflex dispatch bike and cargo truck">
                 <line x1="0" y1="101" x2="240" y2="101" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="2" />
@@ -891,36 +891,34 @@
         </button>
       </div>
 
-      <!-- ORDER HISTORY & LIVE TRACKING BOX -->
+      <!-- COLLAPSIBLE ORDER HISTORY BOX (TRACK INSIDE EACH ORDER) -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <button type="button" onclick="toggleOrderHistoryBox()"
-            class="flex items-center gap-2 text-left text-xs font-extrabold text-amber-300 hover:text-amber-200">
+        <button type="button" onclick="toggleOrderHistoryBox()"
+          class="w-full flex items-center justify-between gap-2 text-left text-xs font-extrabold text-amber-300 hover:text-amber-200">
+          <span class="flex items-center gap-2">
             <span>📦</span>
-            <span id="orderHistoryToggleLabel">Order History &amp; Live Tracking</span>
-          </button>
-          <a href="track.html" onclick="return promptLeavePage(event, 'track.html', 'Open live order tracking?');"
-            class="inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-stone-950 text-[10px] font-extrabold px-3 py-1.5 rounded-full transition">
-            <span>Live Tracking</span>
-            <span>→</span>
-          </a>
-        </div>
-        <div id="accountOrderHistoryBox" class="space-y-2 text-xs pt-1 border-t border-stone-800/80"></div>
+            <span id="orderHistoryToggleLabel">Order History (0)</span>
+          </span>
+          <span id="orderHistoryChevron" class="text-amber-400 text-xs">▾ Expand</span>
+        </button>
+        <div id="accountOrderHistoryBox" class="hidden space-y-2 text-xs pt-2 border-t border-stone-800/80"></div>
       </div>
 
-      <!-- CUSTOMER IN-APP / WEB NOTIFICATIONS CENTER -->
+      <!-- COLLAPSIBLE CUSTOMER IN-APP / WEB NOTIFICATIONS CENTER -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <span class="flex items-center gap-2 text-xs font-extrabold text-amber-300">
+          <button type="button" onclick="toggleNotificationsBox()"
+            class="flex items-center gap-2 text-left text-xs font-extrabold text-amber-300 hover:text-amber-200">
             <span>🔔</span>
             <span>My Notifications (<span id="customerNotifCountLabel">0</span>)</span>
-          </span>
+            <span id="notificationsChevron" class="text-[10px] text-amber-400/90 font-bold">▾ Expand</span>
+          </button>
           <button type="button" onclick="requestNotificationPermissionAlways(true)"
             class="inline-flex items-center gap-1 bg-stone-900 hover:bg-stone-800 border border-amber-400/40 text-amber-300 text-[10px] font-extrabold px-3 py-1.5 rounded-full transition">
             <span>Allow Push Alerts</span>
           </button>
         </div>
-        <div id="customerNotificationsList" class="space-y-2 text-xs pt-1 border-t border-stone-800/80 max-h-60 overflow-y-auto"></div>
+        <div id="customerNotificationsList" class="hidden space-y-2 text-xs pt-2 border-t border-stone-800/80 max-h-60 overflow-y-auto"></div>
       </div>
 
       <div class="grid grid-cols-2 gap-2.5">
@@ -964,7 +962,7 @@
           <button type="button" onclick="openInfoModal('orders')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5 transition">
             <span class="flex items-center gap-3 text-xs font-bold text-stone-100">
               <span>📦</span>
-              <span>Order History &amp; Live Tracking</span>
+              <span>Order History</span>
             </span>
             <span class="text-amber-400 font-bold">›</span>
           </button>
@@ -1464,7 +1462,7 @@
       </a>
       <div class="flex gap-2">
         <button type="button" onclick="copyTracking()" class="flex-1 border border-stone-700 py-2 rounded-xl text-xs font-bold text-stone-200 hover:bg-stone-800">Copy Code</button>
-        <a id="trackNowLink" href="track.html" onclick="return promptLeavePage(event, this.href, 'Open live order tracking?');" class="flex-1 bg-stone-950 border border-amber-400/30 text-amber-300 py-2 rounded-xl text-xs font-bold hover:bg-stone-900">Track Order</a>
+        <a id="trackNowLink" href="track.html" onclick="return promptLeavePage(event, this.href, 'Open order tracking?');" class="flex-1 bg-stone-950 border border-amber-400/30 text-amber-300 py-2 rounded-xl text-xs font-bold hover:bg-stone-900">Track Order</a>
       </div>
       <button type="button" onclick="closeSuccessModalToStore()"
         class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 py-2.5 rounded-xl text-xs font-extrabold transition">
@@ -1587,8 +1585,8 @@
         html: `<span class="skf-policy-badge">Website &amp; Mobile App Support</span><p>Reach us via Live Chat or WhatsApp for order, payment, delivery, or tracking help.</p><div class="skf-policy-tagline">Sekiflex Collections – Your Satisfaction Is Our Priority.</div>`
       },
       orders: {
-        title: 'Order History & Live Tracking – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Real-Time Order Tracking</span><p>View your order history in <strong>My Account</strong> or use your tracking code on <a href="track.html" class="underline font-bold text-amber-300">Order &amp; Live Tracking</a> to check live status updates.</p><div class="skf-policy-tagline">Sekiflex Collections – Shop with Confidence. Track with Ease.</div>`
+        title: 'Order History – Sekiflex Collections',
+        html: `<span class="skf-policy-badge">Order History &amp; Tracking</span><p>View your order history in <strong>My Account</strong> and tap <strong>Track</strong> inside any order to check its status with your tracking code.</p><div class="skf-policy-tagline">Sekiflex Collections – Shop with Confidence. Track with Ease.</div>`
       },
       inbox: {
         title: 'In-App & Promotional Alerts – Sekiflex Collections',
@@ -1655,6 +1653,16 @@
       if ('Notification' in window && Notification.permission === 'granted') {
         try { new Notification(title, { body }); } catch {}
       }
+    }
+
+    function toggleNotificationsBox() {
+      const box = document.getElementById('customerNotificationsList');
+      const chev = document.getElementById('notificationsChevron');
+      if (!box) return;
+      box.classList.toggle('hidden');
+      const isOpen = !box.classList.contains('hidden');
+      if (chev) chev.textContent = isOpen ? '▴ Collapse' : '▾ Expand';
+      if (isOpen) renderCustomerNotifications();
     }
 
     function renderCustomerNotifications() {
@@ -1794,9 +1802,12 @@
 
     function toggleOrderHistoryBox() {
       const box = document.getElementById('accountOrderHistoryBox');
+      const chev = document.getElementById('orderHistoryChevron');
       if (!box) return;
       box.classList.toggle('hidden');
-      if (!box.classList.contains('hidden')) renderAccountOrderHistory();
+      const isOpen = !box.classList.contains('hidden');
+      if (chev) chev.textContent = isOpen ? '▴ Collapse' : '▾ Expand';
+      if (isOpen) renderAccountOrderHistory();
     }
 
     function renderAccountOrderHistory() {
@@ -1804,26 +1815,29 @@
       const label = document.getElementById('orderHistoryToggleLabel');
       customerOrdersHistory = JSON.parse(localStorage.getItem(CUSTOMER_ORDERS_KEY) || '[]');
       if (label) {
-        label.textContent = `Order History & Live Tracking (${customerOrdersHistory.length})`;
+        label.textContent = `Order History (${customerOrdersHistory.length})`;
       }
       if (!box) return;
       if (!Array.isArray(customerOrdersHistory) || !customerOrdersHistory.length) {
-        box.innerHTML = `<div class="flex items-center justify-between gap-2 text-stone-400 text-xs py-1"><span>No orders in your order history yet.</span><a href="track.html" onclick="return promptLeavePage(event, 'track.html', 'Open live order tracking?');" class="px-2.5 py-1 rounded-lg bg-amber-500 text-stone-950 font-extrabold text-[10px] shrink-0">Track Code →</a></div>`;
+        box.innerHTML = '<p class="text-stone-400 text-xs py-1">No orders in your order history yet.</p>';
         return;
       }
-      box.innerHTML = customerOrdersHistory.slice(0, 15).map(ord => `
+      box.innerHTML = customerOrdersHistory.slice(0, 15).map(ord => {
+        const safeCode = escapeHtml(ord.tracking_number || '');
+        const encodedCode = encodeURIComponent(ord.tracking_number || '');
+        return `
         <div class="flex items-center justify-between gap-2 bg-stone-950/85 border border-amber-400/20 rounded-xl p-2.5">
           <div class="min-w-0">
-            <p class="font-mono font-bold text-xs text-amber-300">${escapeHtml(ord.tracking_number)}</p>
+            <p class="font-mono font-bold text-xs text-amber-300">${safeCode}</p>
             <p class="text-[11px] text-stone-200 truncate">${escapeHtml(ord.package_description)}</p>
             <p class="text-[10px] text-emerald-300 font-semibold">₦${Number(ord.total_amount || 0).toLocaleString()} • ${escapeHtml(ord.status || 'Order processing')}</p>
           </div>
-          <a href="track.html?tracking=${encodeURIComponent(ord.tracking_number)}" onclick="return promptLeavePage(event, this.href, 'Track order ${escapeHtml(ord.tracking_number)}?');"
-            class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-stone-950 font-extrabold text-[10px] shrink-0">
-            Track
+          <a href="track.html?tracking=${encodedCode}" onclick="return promptLeavePage(event, this.href, 'Track order ${safeCode}?');"
+            class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-[10px] shrink-0">
+            Track →
           </a>
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
     }
 
     async function syncCustomerOrdersAndStoreAlerts(cfg) {
@@ -1901,7 +1915,7 @@
       } else if (ql.includes('promo') || ql.includes('discount') || ql.includes('code')) {
         replyHtml = 'At checkout, enter a valid active promo code generated in Store Admin in the <strong>Discount / Promo Code</strong> box and tap <strong>Apply</strong>.';
       } else if (ql.includes('deliver') || ql.includes('ship') || ql.includes('uyo') || ql.includes('akwa ibom') || ql.includes('track')) {
-        replyHtml = 'We dispatch from Uyo, Akwa Ibom State: Akwa Ibom courier delivery is ₦2,000 (Pay on Delivery available in Akwa Ibom), other states vary by zone, and Uyo Store Pickup is free. Use Track Order at the top to check any SC code.';
+        replyHtml = 'We dispatch from Uyo, Akwa Ibom State: Akwa Ibom courier delivery is ₦2,000 (Pay on Delivery available in Akwa Ibom), other states vary by zone, and Uyo Store Pickup is free. Use Track Order at the top or inside any order in Order History to check any SC code.';
       } else if (ql.includes('pay') || ql.includes('card') || ql.includes('transfer')) {
         replyHtml = 'Checkout supports online payment or <strong>Pay on Delivery</strong> for Akwa Ibom courier deliveries.';
       } else if (ql.includes('refund') || ql.includes('return') || ql.includes('policy') || ql.includes('privacy') || ql.includes('terms')) {
@@ -4171,13 +4185,12 @@
         return;
       }
 
-      if (typeof window.PaystackPop === 'undefined' || !window.PaystackPop.setup) {
-        alert('Payment checkout could not initialize. Please check your connection and try again.');
+      if (typeof window.PaystackPop === 'undefined') {
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.textContent = 'Complete Payment';
         }
-        return;
+        return alert('Payment gateway is loading. Please check your internet connection and try again.');
       }
 
       const handler = window.PaystackPop.setup({
@@ -4191,7 +4204,8 @@
             { display_name: 'Tracking Code', variable_name: 'tracking_code', value: tracking },
             { display_name: 'Customer Name', variable_name: 'customer_name', value: custName },
             { display_name: 'Phone', variable_name: 'customer_phone', value: custPhone },
-            { display_name: 'Destination', variable_name: 'destination', value: destination }
+            { display_name: 'Destination', variable_name: 'destination', value: destination },
+            { display_name: 'Items', variable_name: 'items', value: summary }
           ]
         },
         callback: function (response) {
@@ -4226,21 +4240,6 @@
       navigator.clipboard?.writeText(code);
       alert('Tracking code copied: ' + code);
     }
-
-    window.addEventListener('storage', (e) => {
-      if (e.key === ADMIN_PROMO_CODES_KEY || e.key === USED_PROMO_CODES_KEY) {
-        adminPromoCodes = JSON.parse(localStorage.getItem(ADMIN_PROMO_CODES_KEY) || '[]');
-        usedPromoCodes = JSON.parse(localStorage.getItem(USED_PROMO_CODES_KEY) || '[]');
-        updateShippingFee();
-      }
-      if (e.key === CUSTOMER_ORDERS_KEY) {
-        customerOrdersHistory = JSON.parse(localStorage.getItem(CUSTOMER_ORDERS_KEY) || '[]');
-        renderAccountOrderHistory();
-      }
-      if (e.key === CUSTOMER_NOTIFS_KEY) {
-        renderCustomerNotifications();
-      }
-    });
 
     init();
   </script>
