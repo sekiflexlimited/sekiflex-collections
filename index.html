@@ -18,6 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://js.paystack.co/v1/inline.js"></script>
   <script src="./data/store-client.js"></script>
   <script src="app.js"></script>
   <style>
@@ -46,6 +47,36 @@
       image-rendering: high-quality;
       transform: translateZ(0);
       backface-visibility: hidden;
+    }
+
+    .skf-fly-photo {
+      position: fixed;
+      z-index: 120;
+      pointer-events: none;
+      object-fit: cover;
+      object-position: top;
+      border-radius: 14px;
+      border: 2px solid #fbbf24;
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.7), 0 0 18px rgba(251, 191, 36, 0.45);
+      transform-origin: center center;
+      transition:
+        left 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+        top 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+        border-radius 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.56s ease-in;
+    }
+
+    @keyframes skfCartCatchPulse {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+
+    .skf-cart-catch {
+      animation: skfCartCatchPulse 0.38s ease;
     }
 
     @keyframes trackZoomPulse {
@@ -976,15 +1007,6 @@
           Sekiflex Collections • Proudly operating under <span class="text-amber-300 font-semibold">Sekiflex Limited</span>
         </p>
       </div>
-
-      <div class="luxury-glass-card border border-amber-400/35 rounded-2xl p-4 text-center space-y-2.5">
-        <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Marketplace Hub</p>
-        <p class="text-xs text-stone-300">Explore seller tools and register as a vendor on Sekiflex Collections.</p>
-        <a href="vendor.html" onclick="return promptLeavePage(event, 'vendor.html', 'Open the Sekiflex Vendor Portal & Seller Agreement?');"
-          class="inline-flex items-center justify-center w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold shadow transition">
-          🏪 Open Marketplace Hub
-        </a>
-      </div>
     </div>
   </div>
 
@@ -1051,7 +1073,7 @@
         </div>
 
         <input required id="custName" name="sekiflex_order_recipient" autocomplete="off" type="text" placeholder="Recipient Full Name" class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
-        <input required id="custEmail" name="sekiflex_order_email" autocomplete="off" type="email" placeholder="Email Address (for tracking receipt)" class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
+        <input required id="custEmail" name="sekiflex_order_email" autocomplete="off" type="email" placeholder="Email Address (for receipt &amp; tracking)" class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
         <input required id="custPhone" name="sekiflex_order_phone" autocomplete="off" type="tel" placeholder="Phone / WhatsApp Number" class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
 
         <div id="deliveryFields" class="space-y-2">
@@ -1081,10 +1103,30 @@
           <p class="text-stone-400 text-[11px]">Mon–Sat: 7:30 AM – 9:00 PM &bull; Sun: 2:00 PM – 9:00 PM</p>
         </div>
 
+        <!-- DISCOUNT / PROMO CODE BOX -->
+        <div class="border border-amber-400/25 bg-[#12141a] rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="promoCodeInput" class="text-[11px] font-bold text-amber-300">Discount / Promo Code</label>
+            <button type="button" id="clearPromoBtn" onclick="clearDiscountCode()" class="hidden text-[10px] font-bold text-rose-400 hover:underline">
+              Remove Code
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <input id="promoCodeInput" type="text" placeholder="Enter promo or discount code"
+              class="flex-1 border border-stone-800 bg-stone-950 text-white placeholder:text-stone-500 rounded-xl px-3 py-2 text-xs uppercase focus:outline-none focus:border-amber-400" />
+            <button type="button" onclick="applyDiscountCode()"
+              class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3.5 py-2 rounded-xl shrink-0 transition">
+              Apply
+            </button>
+          </div>
+          <p id="promoCodeMessage" class="hidden text-[11px] font-semibold"></p>
+        </div>
+
         <input id="custNotes" type="text" placeholder="Delivery/pickup note or size preference (optional)" class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
 
         <div class="bg-[#12141a] rounded-xl p-2.5 text-xs space-y-1 border border-stone-800">
           <div class="flex justify-between text-stone-400"><span>Items Subtotal:</span><span id="subTotalText" class="font-semibold text-white">₦0</span></div>
+          <div id="discountRow" class="hidden justify-between text-emerald-400 font-semibold"><span>Discount (<span id="appliedPromoCodeLabel"></span>):</span><span id="discountAmountText">-₦0</span></div>
           <div class="flex justify-between text-stone-400"><span>Delivery (<span id="estDaysText">select state</span>):</span><span id="shipFeeText" class="font-semibold text-white">—</span></div>
           <div class="flex justify-between font-bold text-sm border-t border-stone-800 pt-1"><span>Total to Pay:</span><span id="grandTotalText" class="text-amber-400">₦0</span></div>
         </div>
@@ -1093,9 +1135,9 @@
           <p class="text-[11px] font-bold text-amber-300">Select Payment Option:</p>
 
           <div class="grid grid-cols-2 gap-1.5 bg-stone-950 p-1 rounded-xl border border-stone-800">
-            <button type="button" id="btnPayTransfer" onclick="setPaymentOption('transfer')"
+            <button type="button" id="btnPayPaystack" onclick="setPaymentOption('paystack')"
               class="py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition">
-              Bank Transfer
+              Pay with Paystack
             </button>
             <button type="button" id="btnPayOnDelivery" onclick="setPaymentOption('pod')"
               class="py-2 px-2 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition">
@@ -1107,40 +1149,14 @@
             Payment on Delivery is available for Akwa Ibom courier deliveries only (shipping included in total).
           </p>
 
-          <div id="bankTransferFields" class="space-y-2">
-            <p class="text-[11px] text-stone-300">Transfer <span class="font-bold text-amber-400" id="payBoxAmountText">₦0</span> to:</p>
-
-            <div class="bg-stone-950 border border-stone-800 rounded-xl p-2 flex items-center justify-between gap-2">
-              <div class="text-xs">
-                <p class="font-bold text-white">Stanbic IBTC</p>
-                <p class="font-mono font-bold text-xs text-amber-400">0084620625</p>
-                <p class="text-[10px] text-stone-400">Sekiflex Collections</p>
-              </div>
-              <button type="button" onclick="copyAcct('0084620625', 'Stanbic IBTC', this)"
-                class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0 transition">
-                Copy
-              </button>
-            </div>
-
-            <div class="bg-stone-950 border border-stone-800 rounded-xl p-2 flex items-center justify-between gap-2">
-              <div class="text-xs">
-                <p class="font-bold text-white">OPay</p>
-                <p class="font-mono font-bold text-xs text-amber-400">9163755234</p>
-                <p class="text-[10px] text-stone-400">Sekiflex Collections</p>
-              </div>
-              <button type="button" onclick="copyAcct('9163755234', 'OPay', this)"
-                class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0 transition">
-                Copy
-              </button>
-            </div>
-
-            <select required id="paidBankSelect" class="w-full border border-stone-800 bg-stone-950 text-white rounded-xl px-2.5 py-2.5 text-xs focus:outline-none focus:border-amber-400">
-              <option value="">Select Account You Transferred To...</option>
-              <option value="Stanbic IBTC (0084620625)">Paid to Stanbic IBTC — 0084620625</option>
-              <option value="OPay (9163755234)">Paid to OPay — 9163755234</option>
-            </select>
-
-            <input required id="senderRefInput" type="text" placeholder="Sender Account Name or Transfer Reference" class="w-full border border-stone-800 bg-stone-950 text-white placeholder:text-stone-500 rounded-xl px-2.5 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
+          <div id="paystackInfoFields" class="bg-stone-950 border border-amber-400/30 rounded-xl p-2.5 space-y-1 text-xs">
+            <p class="font-extrabold text-amber-300">Instant Paystack Checkout</p>
+            <p class="text-[11px] text-stone-300">
+              Total payable via Paystack: <strong id="payBoxAmountText" class="text-amber-400">₦0</strong>
+            </p>
+            <p class="text-[10px] text-stone-400">
+              Pay securely with card, bank transfer, or USSD inside the Paystack window.
+            </p>
           </div>
 
           <div id="podInfoFields" class="hidden bg-amber-500/10 border border-amber-400/35 rounded-xl p-2.5 space-y-1 text-xs">
@@ -1163,12 +1179,12 @@
 
           <label class="flex items-start gap-2 text-[11px] text-stone-300 cursor-pointer">
             <input required id="paymentConfirmCheck" type="checkbox" class="mt-0.5 accent-amber-500" />
-            <span id="paymentConfirmLabel">I have completed the bank transfer and accept the <button type="button" onclick="event.preventDefault(); openInfoModal('privacy');" class="underline font-semibold text-amber-400">Privacy Policy</button> &amp; <button type="button" onclick="event.preventDefault(); openInfoModal('terms');" class="underline font-semibold text-amber-400">Terms</button>.</span>
+            <span id="paymentConfirmLabel">I am ready to pay via Paystack and accept the <button type="button" onclick="event.preventDefault(); openInfoModal('privacy');" class="underline font-semibold text-amber-400">Privacy Policy</button> &amp; <button type="button" onclick="event.preventDefault(); openInfoModal('terms');" class="underline font-semibold text-amber-400">Terms</button>.</span>
           </label>
         </div>
 
         <button type="submit" id="submitBtn" class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-3 rounded-xl text-xs transition shadow-2xs">
-          I Have Paid — Confirm Order
+          Pay with Paystack
         </button>
       </form>
     </div>
@@ -1239,7 +1255,7 @@
 
       <button type="button" id="navCartBtn" onclick="switchBottomTab('cart')"
         class="relative flex flex-col items-center justify-center gap-1 text-stone-400 hover:text-amber-300 font-semibold text-[11px] transition">
-        <div class="relative">
+        <div id="navCartIconWrap" class="relative">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
           <span id="cartCount" class="absolute -top-1.5 -right-2.5 bg-amber-500 text-stone-950 text-[9px] font-extrabold min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center">0</span>
         </div>
@@ -1345,15 +1361,6 @@
     </div>
   </div>
 
-  <!-- Added-to-Bag Toast Notification -->
-  <div id="bagToast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 hidden bg-[#12141a] text-white px-4 py-2 rounded-full shadow-2xl border border-amber-400/35 flex items-center gap-3 text-xs whitespace-nowrap max-w-[94vw]">
-    <span class="text-emerald-400 font-bold shrink-0">&#10003;</span>
-    <span id="bagToastText" class="truncate">Added to cart</span>
-    <button type="button" onclick="hideBagToast(); openCartReview();" class="bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold px-3 py-1 rounded-full text-[11px] transition shrink-0">
-      View Cart
-    </button>
-  </div>
-
   <!-- Success Modal -->
   <div id="successModal" onclick="if(event.target === this) closeSuccessModalToStore();" class="fixed inset-0 z-[80] hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-[#12141a] text-white border border-amber-400/30 rounded-3xl max-w-sm w-full p-5 text-center space-y-3.5 shadow-2xl relative">
@@ -1367,7 +1374,7 @@
         Thank you for shopping with Sekiflex Collections. Your order is being prepared.
       </p>
       <p id="successOrderStatusBadge" class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
-        Order processing • Awaiting payment
+        Order processing • Payment confirmed
       </p>
       <p class="text-xs text-stone-300">Save your tracking code below:</p>
       <div class="bg-stone-950 border border-dashed border-amber-400/40 rounded-xl py-2.5 px-4 font-mono text-base font-bold text-amber-400" id="newTrackingCode"></div>
@@ -1404,22 +1411,30 @@
     </div>
     <div id="skfAiMessages" class="space-y-2 max-h-56 overflow-y-auto text-xs">
       <div class="bg-slate-800 border border-slate-600 rounded-xl p-2.5 text-white">
-        Hi! Ask me to search items, check prices, explain delivery from Uyo, or open vendor onboarding.
+        Hi! Ask me to search items, check prices, or explain delivery from Uyo.
       </div>
     </div>
     <form onsubmit="handleSkfAiPrompt(event)" class="flex gap-2">
-      <input id="skfAiInput" type="text" required placeholder="Ask anything (e.g. jeans, delivery, vendor)..."
+      <input id="skfAiInput" type="text" required placeholder="Ask anything (e.g. jeans, delivery, promo)..."
         class="flex-1 bg-slate-950 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-rose-400" />
       <button type="submit" class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold transition">Send</button>
     </form>
   </div>
 
   <script>
+    const PAYSTACK_PUBLIC_KEY = 'pk_live_1b96132a42dfe8760366742a9b2505443b828274';
     const STORE_WHATSAPP_NUMBER = '2349069037617';
     const STORE_ADMIN_EMAIL = 'Sekiflexcollections@gmail.com';
     const CUSTOMER_ORDERS_KEY = 'sekiflex_customer_orders_v1';
     const ROTATION_MINUTES = 1;
     const AKWA_IBOM_SHIPPING_FEE = 2000;
+
+    const PROMO_CODES_CATALOG = {
+      SEKIFLEX10: { type: 'percent', value: 10, label: '10% off items' },
+      VIP20: { type: 'percent', value: 20, label: '20% off items' },
+      SAVE5000: { type: 'flat', value: 5000, label: '₦5,000 off items' },
+      FREESHIP: { type: 'freeship', value: 0, label: 'Free delivery' }
+    };
 
     const DEFAULT_WALL_PROMO_CARDS = [
       { id: 'wall_1', title: 'New Arrivals', image: '', categoryKey: 'ALL' },
@@ -1455,10 +1470,12 @@
     let pictureSearchScores = null;
     let pictureSearchFileName = '';
     let fulfillmentMode = 'delivery';
-    let paymentOption = 'transfer';
+    let paymentOption = 'paystack';
     let currentShippingFee = 0;
+    let baseShippingFee = 0;
     let currentEstDays = 'select state';
-    let toastTimer = null;
+    let appliedPromoCode = '';
+    let currentDiscountAmount = 0;
     let currentCustomer = JSON.parse(localStorage.getItem('sekiflex_local_customer_v1') || 'null');
     let returnToCheckoutAfterAuth = false;
     let pendingResetEmail = '';
@@ -1608,15 +1625,15 @@
       let replyHtml = '';
 
       if (/^(hi|hello|hey|good morning|good afternoon|good evening|yo|sup)\b/.test(ql)) {
-        replyHtml = 'Hello! Welcome to Sekiflex Collections. Ask me to find an item (e.g. "jeans", "bag", "dress"), or ask about delivery from Uyo, payments, policies, or vendor registration.';
+        replyHtml = 'Hello! Welcome to Sekiflex Collections. Ask me to find an item (e.g. "jeans", "bag", "dress"), or ask about delivery from Uyo, promo codes, Paystack checkout, or policies.';
       } else if (ql.includes('how are you') || ql.includes('how r u') || ql.includes('how far')) {
         replyHtml = 'I am doing great, thank you! What item or info can I help you with today?';
+      } else if (ql.includes('promo') || ql.includes('discount') || ql.includes('code')) {
+        replyHtml = 'At checkout, use the <strong>Discount / Promo Code</strong> box and tap <strong>Apply</strong>. Available codes: <strong>SEKIFLEX10</strong> (10% off), <strong>VIP20</strong> (20% off), <strong>SAVE5000</strong> (₦5,000 off), or <strong>FREESHIP</strong> (free delivery).';
       } else if (ql.includes('deliver') || ql.includes('ship') || ql.includes('uyo') || ql.includes('akwa ibom') || ql.includes('track')) {
         replyHtml = 'We dispatch from Urua Ekpa, Uyo, Akwa Ibom State: Akwa Ibom courier delivery is ₦2,000 (Pay on Delivery available in Akwa Ibom), other states vary by zone, and Uyo Store Pickup is free. Use Track Order at the top to check any SC code.';
-      } else if (ql.includes('vendor') || ql.includes('marketplace') || ql.includes('sell')) {
-        replyHtml = 'Tap <strong>Account</strong> at the bottom and select <strong>Open Marketplace Hub</strong> to open <a href="vendor.html" class="underline text-amber-300 font-bold">vendor.html</a>.';
-      } else if (ql.includes('pay') || ql.includes('bank') || ql.includes('account') || ql.includes('stanbic') || ql.includes('opay')) {
-        replyHtml = 'At checkout, transfer to <strong>Stanbic IBTC 0084620625</strong> or <strong>OPay 9163755234</strong> (Sekiflex Collections), or choose Pay on Delivery for Akwa Ibom courier deliveries.';
+      } else if (ql.includes('pay') || ql.includes('paystack') || ql.includes('card') || ql.includes('transfer')) {
+        replyHtml = 'Checkout uses <strong>Paystack</strong> for online payments (or <strong>Pay on Delivery</strong> for Akwa Ibom courier deliveries).';
       } else if (ql.includes('refund') || ql.includes('return') || ql.includes('policy') || ql.includes('privacy') || ql.includes('terms')) {
         replyHtml = 'Open <strong>Account → Company &amp; Policies</strong> to read our full About, Privacy, Refund/Returns/Payment, and Terms &amp; Conditions.';
       } else {
@@ -1636,7 +1653,7 @@
           }).join('');
           replyHtml = `Found ${matches.length} matching item(s):${itemsList}`;
         } else {
-          replyHtml = `No exact catalog match for "${safeQ}". Try searching another keyword or ask about delivery, payments, or Marketplace Hub.`;
+          replyHtml = `No exact catalog match for "${safeQ}". Try searching another keyword or ask about delivery, promo codes, or Paystack checkout.`;
         }
       }
 
@@ -2306,7 +2323,8 @@
         ? 'flex-1 bg-stone-800 text-stone-500 py-2.5 rounded-xl text-xs font-extrabold cursor-not-allowed'
         : 'flex-1 bg-amber-500 hover:bg-amber-400 text-stone-950 py-2.5 rounded-xl text-xs font-extrabold transition shadow-xs';
       addBtn.onclick = () => {
-        addToCart(prod.id, addBtn);
+        const sourceImg = document.getElementById('detailModalImg');
+        addToCart(prod.id, addBtn, sourceImg);
         closeProductDetailModal();
       };
 
@@ -2837,22 +2855,64 @@
       startBannerAutoShift();
     }
 
-    function copyAcct(acctNum, bankName, btnEl) {
-      navigator.clipboard?.writeText(acctNum);
-      if (btnEl) {
-        const orig = btnEl.textContent;
-        btnEl.textContent = 'Copied!';
-        btnEl.classList.add('bg-emerald-500', 'text-white');
-        setTimeout(() => {
-          btnEl.textContent = orig;
-          btnEl.classList.remove('bg-emerald-500', 'text-white');
-        }, 1400);
-      }
-    }
-
     function populateNigeriaStates() {
       const sel = document.getElementById('custStateSelect');
       sel.innerHTML = '<option value="">Select State...</option>' + NIGERIA_STATES.map(st => `<option value="${st}">${st}</option>`).join('');
+    }
+
+    function recalculateDiscount(subTotal) {
+      if (!appliedPromoCode || !PROMO_CODES_CATALOG[appliedPromoCode]) {
+        currentDiscountAmount = 0;
+        return;
+      }
+      const rule = PROMO_CODES_CATALOG[appliedPromoCode];
+      if (rule.type === 'percent') {
+        currentDiscountAmount = Math.min(subTotal, Math.round((subTotal * rule.value) / 100));
+      } else if (rule.type === 'flat') {
+        currentDiscountAmount = Math.min(subTotal, Number(rule.value || 0));
+      } else {
+        currentDiscountAmount = 0;
+      }
+    }
+
+    function showPromoStatus(text, isValid = true) {
+      const msg = document.getElementById('promoCodeMessage');
+      if (!msg) return;
+      msg.textContent = text;
+      msg.className = `text-[11px] font-semibold ${isValid ? 'text-emerald-400' : 'text-rose-400'}`;
+      msg.classList.remove('hidden');
+    }
+
+    function applyDiscountCode() {
+      const input = document.getElementById('promoCodeInput');
+      const clearBtn = document.getElementById('clearPromoBtn');
+      const code = (input?.value || '').trim().toUpperCase();
+      if (!code) {
+        showPromoStatus('Please enter a discount or promo code.', false);
+        return;
+      }
+      const rule = PROMO_CODES_CATALOG[code];
+      if (!rule) {
+        showPromoStatus(`"${code}" is not a valid code. Try SEKIFLEX10, VIP20, SAVE5000, or FREESHIP.`, false);
+        return;
+      }
+      appliedPromoCode = code;
+      if (input) input.value = code;
+      if (clearBtn) clearBtn.classList.remove('hidden');
+      showPromoStatus(`Applied ${code} (${rule.label}).`, true);
+      updateShippingFee();
+    }
+
+    function clearDiscountCode() {
+      appliedPromoCode = '';
+      currentDiscountAmount = 0;
+      const input = document.getElementById('promoCodeInput');
+      const clearBtn = document.getElementById('clearPromoBtn');
+      const msg = document.getElementById('promoCodeMessage');
+      if (input) input.value = '';
+      if (clearBtn) clearBtn.classList.add('hidden');
+      if (msg) msg.classList.add('hidden');
+      updateShippingFee();
     }
 
     function isAkwaIbomCourierSelected() {
@@ -2863,18 +2923,16 @@
     }
 
     function syncPaymentOptionUi() {
-      const btnTransfer = document.getElementById('btnPayTransfer');
+      const btnPaystack = document.getElementById('btnPayPaystack');
       const btnPod = document.getElementById('btnPayOnDelivery');
-      const bankBox = document.getElementById('bankTransferFields');
+      const paystackBox = document.getElementById('paystackInfoFields');
       const podBox = document.getElementById('podInfoFields');
       const hintEl = document.getElementById('podAvailabilityHint');
       const confirmLabel = document.getElementById('paymentConfirmLabel');
       const submitBtn = document.getElementById('submitBtn');
-      const paidBankEl = document.getElementById('paidBankSelect');
-      const senderRefEl = document.getElementById('senderRefInput');
 
       const podEligible = isAkwaIbomCourierSelected();
-      if (!podEligible && paymentOption === 'pod') paymentOption = 'transfer';
+      if (!podEligible && paymentOption === 'pod') paymentOption = 'paystack';
       if (btnPod) {
         btnPod.disabled = !podEligible;
         btnPod.classList.toggle('opacity-45', !podEligible);
@@ -2890,26 +2948,24 @@
         }
       }
       const isPod = podEligible && paymentOption === 'pod';
-      if (btnTransfer && btnPod) {
+      if (btnPaystack && btnPod) {
         if (isPod) {
           btnPod.className = 'py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition';
-          btnTransfer.className = 'py-2 px-2 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition';
+          btnPaystack.className = 'py-2 px-2 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition';
         } else {
-          btnTransfer.className = 'py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition';
+          btnPaystack.className = 'py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition';
           btnPod.className = `py-2 px-2 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition ${!podEligible ? 'opacity-45 cursor-not-allowed' : ''}`;
         }
       }
-      if (bankBox) bankBox.classList.toggle('hidden', isPod);
+      if (paystackBox) paystackBox.classList.toggle('hidden', isPod);
       if (podBox) podBox.classList.toggle('hidden', !isPod);
-      if (paidBankEl) paidBankEl.required = !isPod;
-      if (senderRefEl) senderRefEl.required = !isPod;
       if (confirmLabel) {
         confirmLabel.innerHTML = isPod
           ? 'I agree to pay the full order total upon delivery in Akwa Ibom and accept the <button type="button" onclick="event.preventDefault(); openInfoModal(\'privacy\');" class="underline font-semibold text-amber-400">Privacy Policy</button> &amp; <button type="button" onclick="event.preventDefault(); openInfoModal(\'terms\');" class="underline font-semibold text-amber-400">Terms</button>.'
-          : 'I have completed the bank transfer and accept the <button type="button" onclick="event.preventDefault(); openInfoModal(\'privacy\');" class="underline font-semibold text-amber-400">Privacy Policy</button> &amp; <button type="button" onclick="event.preventDefault(); openInfoModal(\'terms\');" class="underline font-semibold text-amber-400">Terms</button>.';
+          : 'I am ready to pay via Paystack and accept the <button type="button" onclick="event.preventDefault(); openInfoModal(\'privacy\');" class="underline font-semibold text-amber-400">Privacy Policy</button> &amp; <button type="button" onclick="event.preventDefault(); openInfoModal(\'terms\');" class="underline font-semibold text-amber-400">Terms</button>.';
       }
       if (submitBtn && !submitBtn.disabled) {
-        submitBtn.textContent = isPod ? 'Confirm Pay on Delivery Order' : 'I Have Paid — Confirm Order';
+        submitBtn.textContent = isPod ? 'Confirm Pay on Delivery Order' : 'Pay with Paystack';
       }
     }
 
@@ -2918,13 +2974,13 @@
         alert('Payment on Delivery is available for Akwa Ibom State courier deliveries only.');
         return;
       }
-      paymentOption = opt === 'pod' ? 'pod' : 'transfer';
+      paymentOption = opt === 'pod' ? 'pod' : 'paystack';
       syncPaymentOptionUi();
     }
 
     function setFulfillmentMode(mode) {
       fulfillmentMode = mode;
-      if (mode !== 'delivery') paymentOption = 'transfer';
+      if (mode !== 'delivery') paymentOption = 'paystack';
       const btnDel = document.getElementById('btnDeliveryMode');
       const btnPick = document.getElementById('btnPickupMode');
       const delFields = document.getElementById('deliveryFields');
@@ -3185,21 +3241,72 @@
       }).join('');
     }
 
-    function showBagToast(itemName) {
-      const toast = document.getElementById('bagToast');
-      const totalItems = cart.reduce((s, i) => s + Number(i.qty || 1), 0);
-      const cleanName = String(itemName || 'Item').trim() || 'Item';
-      document.getElementById('bagToastText').textContent = `${cleanName} added (${totalItems} in cart)`;
-      toast.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(hideBagToast, 3200);
+    function launchPhotoFoldThrowToCart(productId, originEl) {
+      const prod = allProducts.find(p => String(p.id) === String(productId));
+      const imgUrl = getOwnProductImage(prod);
+      const cartBtn = document.getElementById('navCartBtn') || document.getElementById('navCartIconWrap');
+      if (!imgUrl || !cartBtn) return;
+
+      let sourceImg = null;
+      if (originEl && originEl.tagName === 'IMG') {
+        sourceImg = originEl;
+      } else if (originEl) {
+        const card = originEl.closest('[data-product-id]');
+        if (card) sourceImg = card.querySelector('img');
+      }
+      if (!sourceImg) {
+        const cardById = document.querySelector(`[data-product-id="${String(productId).replace(/"/g, '\\"')}"] img`);
+        if (cardById) sourceImg = cardById;
+      }
+
+      const startRect = sourceImg
+        ? sourceImg.getBoundingClientRect()
+        : (originEl ? originEl.getBoundingClientRect() : { left: window.innerWidth * 0.5, top: window.innerHeight * 0.45, width: 96, height: 112 });
+      const targetRect = cartBtn.getBoundingClientRect();
+
+      const flyer = document.createElement('img');
+      flyer.src = imgUrl;
+      flyer.alt = '';
+      flyer.className = 'skf-fly-photo';
+      const startW = Math.max(48, Math.min(startRect.width || 96, 150));
+      const startH = Math.max(48, Math.min(startRect.height || 112, 165));
+      flyer.style.left = `${startRect.left}px`;
+      flyer.style.top = `${startRect.top}px`;
+      flyer.style.width = `${startW}px`;
+      flyer.style.height = `${startH}px`;
+      flyer.style.opacity = '1';
+      flyer.style.transform = 'perspective(500px) rotateY(0deg) rotateZ(0deg) scale(1)';
+      document.body.appendChild(flyer);
+
+      const destW = 24;
+      const destH = 24;
+      const destLeft = targetRect.left + (targetRect.width / 2) - (destW / 2);
+      const destTop = targetRect.top + (targetRect.height / 2) - (destH / 2);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          flyer.style.left = `${destLeft}px`;
+          flyer.style.top = `${destTop}px`;
+          flyer.style.width = `${destW}px`;
+          flyer.style.height = `${destH}px`;
+          flyer.style.borderRadius = '9999px';
+          flyer.style.opacity = '0.35';
+          flyer.style.transform = 'perspective(500px) rotateY(72deg) rotateX(24deg) rotateZ(-28deg) scale(0.45)';
+        });
+      });
+
+      setTimeout(() => {
+        flyer.remove();
+        const badge = document.getElementById('cartCount');
+        const targetAnim = badge || cartBtn;
+        targetAnim.classList.remove('skf-cart-catch');
+        void targetAnim.offsetWidth;
+        targetAnim.classList.add('skf-cart-catch');
+        setTimeout(() => targetAnim.classList.remove('skf-cart-catch'), 420);
+      }, 580);
     }
 
-    function hideBagToast() {
-      document.getElementById('bagToast').classList.add('hidden');
-    }
-
-    function addToCart(productId, btnEl) {
+    function addToCart(productId, btnEl, sourceImgEl = null) {
       const prod = allProducts.find(p => String(p.id) === String(productId));
       if (!prod) return;
       const itemName = String(prod.name || 'Item').trim() || 'Item';
@@ -3213,19 +3320,7 @@
         cart.push({ id: prod.id, name: itemName, price: effectivePrice, qty: 1 });
       }
       saveCart();
-
-      if (btnEl && btnEl.tagName === 'BUTTON' && !btnEl.getAttribute('aria-label')?.startsWith('Quick add')) {
-        const originalText = btnEl.dataset.origLabel || btnEl.textContent.trim();
-        btnEl.dataset.origLabel = originalText;
-        btnEl.textContent = `✓ ${itemName}`;
-        btnEl.classList.add('bg-emerald-500', 'text-white');
-        setTimeout(() => {
-          btnEl.textContent = originalText;
-          btnEl.classList.remove('bg-emerald-500', 'text-white');
-        }, 1000);
-      }
-
-      showBagToast(itemName);
+      launchPhotoFoldThrowToCart(productId, sourceImgEl || btnEl);
     }
 
     function removeFromCart(idx) {
@@ -3243,11 +3338,15 @@
 
     function saveCart() {
       localStorage.setItem('sekiflex_cart', JSON.stringify(cart));
-      renderCart();
+      updateShippingFee();
     }
 
     function updateShippingFee() {
+      const sub = cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
+      recalculateDiscount(sub);
+
       if (fulfillmentMode === 'pickup') {
+        baseShippingFee = 0;
         currentShippingFee = 0;
         currentEstDays = 'Uyo HQ Pickup';
         syncPaymentOptionUi();
@@ -3255,10 +3354,11 @@
         return;
       }
 
-      const country = (document.getElementById('custCountry').value || '').trim().toLowerCase();
+      const country = (document.getElementById('custCountry')?.value || 'Nigeria').trim().toLowerCase();
       const state = getSelectedState().toLowerCase();
 
       if (country === 'nigeria' && !state) {
+        baseShippingFee = 0;
         currentShippingFee = 0;
         currentEstDays = 'select state';
         syncPaymentOptionUi();
@@ -3269,15 +3369,20 @@
       const match = shippingZones.find(z => z.country_name.toLowerCase() === country && z.state_name && z.state_name.toLowerCase() === state)
                  || shippingZones.find(z => z.country_name.toLowerCase() === country && !z.state_name);
 
-      let baseFee = match ? Number(match.delivery_fee_ngn) : (country === 'nigeria' ? 5500 : 60000);
+      let fee = match ? Number(match.delivery_fee_ngn) : (country === 'nigeria' ? 5500 : 60000);
       if (country === 'nigeria' && state === 'akwa ibom') {
-        baseFee = AKWA_IBOM_SHIPPING_FEE;
+        fee = AKWA_IBOM_SHIPPING_FEE;
       }
 
-      currentShippingFee = freeShippingMode ? 0 : baseFee;
-      currentEstDays = freeShippingMode
-        ? 'Free Shipping Promo'
-        : (match ? match.estimated_days : (country === 'nigeria' ? '1-4 business days' : '5-10 business days'));
+      baseShippingFee = fee;
+      const promoRule = appliedPromoCode ? PROMO_CODES_CATALOG[appliedPromoCode] : null;
+      const waivedByCode = promoRule && promoRule.type === 'freeship';
+      currentShippingFee = (freeShippingMode || waivedByCode) ? 0 : fee;
+      currentEstDays = waivedByCode
+        ? `Free Shipping (${appliedPromoCode})`
+        : (freeShippingMode
+          ? 'Free Shipping Promo'
+          : (match ? match.estimated_days : (country === 'nigeria' ? '1-4 business days' : '5-10 business days')));
 
       syncPaymentOptionUi();
       renderCart();
@@ -3286,15 +3391,32 @@
     function renderCart() {
       const count = cart.reduce((s, i) => s + Number(i.qty || 1), 0);
       const sub = cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
-      const grandTotal = sub + currentShippingFee;
+      recalculateDiscount(sub);
+      const grandTotal = Math.max(0, sub - currentDiscountAmount) + currentShippingFee;
+
       document.getElementById('cartCount').textContent = count;
       document.getElementById('cartReviewSubTotal').textContent = '₦' + sub.toLocaleString();
       const btnTotalLabel = document.getElementById('checkoutBtnTotalLabel');
-      if (btnTotalLabel) btnTotalLabel.textContent = '₦' + sub.toLocaleString();
+      if (btnTotalLabel) btnTotalLabel.textContent = '₦' + Math.max(0, sub - currentDiscountAmount).toLocaleString();
       document.getElementById('subTotalText').textContent = '₦' + sub.toLocaleString();
 
+      const discRow = document.getElementById('discountRow');
+      const discCodeLabel = document.getElementById('appliedPromoCodeLabel');
+      const discAmtText = document.getElementById('discountAmountText');
+      if (discRow) {
+        if (currentDiscountAmount > 0 && appliedPromoCode) {
+          discRow.classList.remove('hidden');
+          discRow.classList.add('flex');
+          if (discCodeLabel) discCodeLabel.textContent = appliedPromoCode;
+          if (discAmtText) discAmtText.textContent = '-₦' + currentDiscountAmount.toLocaleString();
+        } else {
+          discRow.classList.add('hidden');
+          discRow.classList.remove('flex');
+        }
+      }
+
       if (fulfillmentMode === 'pickup') document.getElementById('shipFeeText').textContent = 'FREE (₦0)';
-      else if (freeShippingMode) document.getElementById('shipFeeText').textContent = 'FREE (₦0)';
+      else if (freeShippingMode || (appliedPromoCode && PROMO_CODES_CATALOG[appliedPromoCode]?.type === 'freeship')) document.getElementById('shipFeeText').textContent = 'FREE (₦0)';
       else document.getElementById('shipFeeText').textContent = currentShippingFee > 0 ? '₦' + currentShippingFee.toLocaleString() : '—';
 
       document.getElementById('estDaysText').textContent = currentEstDays;
@@ -3393,47 +3515,22 @@
       }
     }
 
-    async function placeOrder(e) {
-      e.preventDefault();
-      if (!cart.length) return alert('Add at least one item to your cart first.');
-
-      let country = 'Nigeria';
-      let destination = 'Store Pickup — Sekiflex HQ, Urua Ekpa, Uyo, Akwa Ibom State';
-      if (fulfillmentMode === 'delivery') {
-        country = document.getElementById('custCountry').value.trim();
-        const state = getSelectedState();
-        if (country === 'Nigeria' && !state) return alert('Please select your delivery state first.');
-        const city = document.getElementById('custCity').value.trim();
-        const address = document.getElementById('custAddress').value.trim();
-        destination = `${address}, ${city}, ${state}, ${country}`;
-      }
-
-      const isPod = paymentOption === 'pod' && isAkwaIbomCourierSelected();
-      let paidBank = '';
-      let senderRef = '';
-      if (!isPod) {
-        paidBank = document.getElementById('paidBankSelect').value.trim();
-        senderRef = document.getElementById('senderRefInput').value.trim();
-        if (!paidBank || !senderRef) return alert('Please select the Sekiflex bank account you transferred to and enter the sender name/reference.');
-      }
-
-      const submitBtn = document.getElementById('submitBtn');
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Submitting Order...';
-      }
-
-      const sub = cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
-      const total = sub + currentShippingFee;
-      const tracking = 'SC-2026-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-      const summary = cart.map(i => `${i.qty}x ${i.name}`).join('; ');
-      const productLinksEntries = cart.map(i => ({ id: i.id, name: i.name, url: getProductShareUrl(i.id) }));
-      const productLinksText = productLinksEntries.map(x => `${x.name}: ${x.url}`).join('\n');
-      const custName = document.getElementById('custName').value.trim() || currentCustomer?.name || 'Customer';
-      const custEmail = document.getElementById('custEmail').value.trim() || currentCustomer?.email || '';
-      const custPhone = document.getElementById('custPhone').value.trim() || currentCustomer?.phone || '';
+    async function finalizeOrderRecord({
+      tracking,
+      summary,
+      productLinksEntries,
+      productLinksText,
+      custName,
+      custEmail,
+      custPhone,
+      destination,
+      sub,
+      total,
+      isPod,
+      paystackRef
+    }) {
       const orderStatus = 'Order processing';
-      const payStatus = isPod ? 'Pay on delivery (pending)' : 'Awaiting payment';
+      const payStatus = isPod ? 'Pay on delivery (pending)' : 'Paid via Paystack';
 
       const orderRecord = {
         id: 'ord_' + Date.now(),
@@ -3444,13 +3541,15 @@
         package_description: summary,
         destination,
         product_links: productLinksEntries,
+        promo_code: appliedPromoCode || '',
+        discount_amount: currentDiscountAmount,
         order_amount: sub,
         delivery_amount: currentShippingFee,
         total_amount: total,
         status: orderStatus,
         payment_status: payStatus,
-        payment_method: isPod ? 'Payment on Delivery' : paidBank,
-        sender_ref: senderRef,
+        payment_method: isPod ? 'Payment on Delivery' : 'Paystack',
+        sender_ref: paystackRef || '',
         courier_name: fulfillmentMode === 'pickup' ? 'Uyo HQ Pickup' : 'Sekiflex Dispatch',
         estimate_delivery: currentEstDays || '1-3 business days',
         created_at: new Date().toISOString()
@@ -3478,9 +3577,12 @@
               customerPhone: custPhone,
               trackingNumber: tracking,
               items: summary,
+              promoCode: appliedPromoCode || '',
+              discountAmount: currentDiscountAmount,
               totalAmount: total,
               status: orderStatus,
               paymentStatus: payStatus,
+              paymentRef: paystackRef || '',
               destination
             })
           });
@@ -3497,8 +3599,10 @@
         } catch (nErr) {}
       }
 
+      const promoLine = appliedPromoCode ? `\nPromo Code: ${appliedPromoCode} (-₦${currentDiscountAmount.toLocaleString()})` : '';
+      const refLine = paystackRef ? `\nPaystack Ref: ${paystackRef}` : '';
       const waOrderText = encodeURIComponent(
-        `Hello Sekiflex Collections! Thank you—I have placed an order.\nTracking Code: ${tracking}\nStatus: ${orderStatus} (${payStatus})\nName: ${custName}\nPhone: ${custPhone}\nItems: ${summary}\nProduct Links:\n${productLinksText}\nMethod: ${fulfillmentMode === 'pickup' ? 'Walk-In Store Pickup (Urua Ekpa, Uyo)' : destination}\nTotal Amount (incl. shipping): ₦${total.toLocaleString()}\nPayment Option: ${isPod ? 'Payment on Delivery (Akwa Ibom)' : paidBank}\n` + (isPod ? '' : `Sender/Ref: ${senderRef}`)
+        `Hello Sekiflex Collections! Thank you—I have placed an order.\nTracking Code: ${tracking}\nStatus: ${orderStatus} (${payStatus})\nName: ${custName}\nPhone: ${custPhone}\nItems: ${summary}${promoLine}\nProduct Links:\n${productLinksText}\nMethod: ${fulfillmentMode === 'pickup' ? 'Walk-In Store Pickup (Urua Ekpa, Uyo)' : destination}\nTotal Amount (incl. shipping): ₦${total.toLocaleString()}\nPayment Option: ${isPod ? 'Payment on Delivery (Akwa Ibom)' : 'Paystack'}${refLine}`
       );
       document.getElementById('orderWhatsappConfirmBtn').href = `https://wa.me/${STORE_WHATSAPP_NUMBER}?text=${waOrderText}`;
 
@@ -3522,20 +3626,124 @@
       }
 
       cart = [];
+      clearDiscountCode();
       saveCart();
       document.getElementById('checkoutForm').reset();
       prefillCustomerCheckout();
-      paymentOption = 'transfer';
+      paymentOption = 'paystack';
       setFulfillmentMode('delivery');
       toggleCart(false);
       applyStatusBadgeStyle(document.getElementById('successOrderStatusBadge'), `${orderStatus} • ${payStatus}`);
       document.getElementById('newTrackingCode').textContent = tracking;
       document.getElementById('trackNowLink').href = `track.html?tracking=${encodeURIComponent(tracking)}`;
+
+      const submitBtn = document.getElementById('submitBtn');
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'I Have Paid — Confirm Order';
+        submitBtn.textContent = 'Pay with Paystack';
       }
       openSuccessModalWithHistory();
+    }
+
+    async function placeOrder(e) {
+      e.preventDefault();
+      if (!cart.length) return alert('Add at least one item to your cart first.');
+
+      let country = 'Nigeria';
+      let destination = 'Store Pickup — Sekiflex HQ, Urua Ekpa, Uyo, Akwa Ibom State';
+      if (fulfillmentMode === 'delivery') {
+        country = document.getElementById('custCountry').value.trim();
+        const state = getSelectedState();
+        if (country === 'Nigeria' && !state) return alert('Please select your delivery state first.');
+        const city = document.getElementById('custCity').value.trim();
+        const address = document.getElementById('custAddress').value.trim();
+        destination = `${address}, ${city}, ${state}, ${country}`;
+      }
+
+      const isPod = paymentOption === 'pod' && isAkwaIbomCourierSelected();
+      const submitBtn = document.getElementById('submitBtn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = isPod ? 'Submitting Order...' : 'Opening Paystack...';
+      }
+
+      const sub = cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
+      recalculateDiscount(sub);
+      const total = Math.max(0, sub - currentDiscountAmount) + currentShippingFee;
+      const tracking = 'SC-2026-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+      const summary = cart.map(i => `${i.qty}x ${i.name}`).join('; ');
+      const productLinksEntries = cart.map(i => ({ id: i.id, name: i.name, url: getProductShareUrl(i.id) }));
+      const productLinksText = productLinksEntries.map(x => `${x.name}: ${x.url}`).join('\n');
+      const custName = document.getElementById('custName').value.trim() || currentCustomer?.name || 'Customer';
+      const custEmail = document.getElementById('custEmail').value.trim() || currentCustomer?.email || STORE_ADMIN_EMAIL;
+      const custPhone = document.getElementById('custPhone').value.trim() || currentCustomer?.phone || '';
+
+      if (isPod) {
+        await finalizeOrderRecord({
+          tracking,
+          summary,
+          productLinksEntries,
+          productLinksText,
+          custName,
+          custEmail,
+          custPhone,
+          destination,
+          sub,
+          total,
+          isPod: true,
+          paystackRef: ''
+        });
+        return;
+      }
+
+      if (typeof window.PaystackPop === 'undefined' || !window.PaystackPop.setup) {
+        alert('Paystack checkout script did not load. Please check your connection and try again.');
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Pay with Paystack';
+        }
+        return;
+      }
+
+      const amountKobo = Math.max(100, Math.round(total * 100));
+      const handler = window.PaystackPop.setup({
+        key: PAYSTACK_PUBLIC_KEY,
+        email: custEmail,
+        amount: amountKobo,
+        currency: 'NGN',
+        ref: tracking + '-' + Date.now(),
+        metadata: {
+          custom_fields: [
+            { display_name: 'Customer Name', variable_name: 'customer_name', value: custName },
+            { display_name: 'Phone', variable_name: 'customer_phone', value: custPhone },
+            { display_name: 'Tracking Code', variable_name: 'tracking_number', value: tracking },
+            { display_name: 'Destination', variable_name: 'destination', value: destination }
+          ]
+        },
+        callback: function (response) {
+          finalizeOrderRecord({
+            tracking,
+            summary,
+            productLinksEntries,
+            productLinksText,
+            custName,
+            custEmail,
+            custPhone,
+            destination,
+            sub,
+            total,
+            isPod: false,
+            paystackRef: response?.reference || ''
+          });
+        },
+        onClose: function () {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Pay with Paystack';
+          }
+        }
+      });
+      handler.openIframe();
     }
 
     function copyTracking() {
