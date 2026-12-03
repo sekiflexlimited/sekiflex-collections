@@ -305,6 +305,26 @@
                 <span>Sports &amp; Fitness Gear</span>
               </label>
               <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Books, Media & Educational" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Books, Media &amp; Educational</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Jewelry & Watches (Non-Apparel)" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Jewelry &amp; Watches (Non-Apparel)</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Lighting & Electrical" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Lighting &amp; Electrical</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Pet Supplies" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Pet Supplies</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Tools & Hardware" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Tools &amp; Hardware</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
                 <input id="catOthersCheckbox" type="checkbox" value="Others" onchange="toggleOthersCategoryBox()" class="skf-cat-check accent-amber-500" />
                 <span class="font-bold text-amber-300">Others (Type Custom)</span>
               </label>
@@ -1041,6 +1061,7 @@
         const sendBtn = document.getElementById('sendSignupCodeBtn');
         if (sendBtn) {
           sendBtn.disabled = true;
+          sendBtn.removeAttribute('aria-busy');
           sendBtn.textContent = 'Verified';
           delete sendBtn.dataset.originalHtml;
         }
@@ -1501,6 +1522,7 @@
         const sendBtn = document.getElementById('sendSignupCodeBtn');
         if (sendBtn) {
           sendBtn.disabled = false;
+          sendBtn.removeAttribute('aria-busy');
           sendBtn.textContent = 'Verify Email';
           delete sendBtn.dataset.originalHtml;
         }
