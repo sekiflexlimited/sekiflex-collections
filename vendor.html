@@ -1400,7 +1400,7 @@
       const files = Array.from(fileList || []);
       const mapped = [];
       for (const f of files) {
-        const previewUrl = await readImageFileAsDataUrl(f);
+        const previewUrl = (f.size <= 350 * 1024) ? await readImageFileAsDataUrl(f) : '';
         mapped.push({
           name: f.name,
           size: f.size,
@@ -1555,10 +1555,17 @@
           created_at: nowIso
         };
 
+        let savedToGithub = false;
+        let githubNote = '';
+
         if (window.SekiflexStore && typeof window.SekiflexStore.saveVendor === 'function') {
           try {
-            await window.SekiflexStore.saveVendor(vendorRecord);
-          } catch {}
+            const savedResp = await window.SekiflexStore.saveVendor(vendorRecord);
+            savedToGithub = Boolean(savedResp?._githubSynced);
+            githubNote = savedResp?._githubError || '';
+          } catch (err) {
+            githubNote = err?.message || String(err);
+          }
         }
 
         try {
@@ -1625,8 +1632,10 @@
         initStateDropdown('Akwa Ibom');
 
         showVendorBanner(
-          `Application submitted for "${vendorRecord.store_name}". Pending approval, and alert queued/sent for ${ADMIN_ALERT_EMAIL}.`,
-          true
+          savedToGithub
+            ? `Application submitted for "${vendorRecord.store_name}" and synced to shared store. Pending approval, and alert queued/sent for ${ADMIN_ALERT_EMAIL}.`
+            : `Application submitted locally for "${vendorRecord.store_name}" (GitHub sync note: ${githubNote || 'check data/vendors.json & /api/github'}). Alert queued/sent for ${ADMIN_ALERT_EMAIL}.`,
+          savedToGithub
         );
       } finally {
         if (submitBtn) {
