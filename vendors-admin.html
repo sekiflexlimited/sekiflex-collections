@@ -12,9 +12,15 @@
     <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
       <a href="store-admin.html" class="text-xs font-bold text-amber-400 hover:underline">← Store Admin</a>
       <h1 class="text-sm sm:text-base font-extrabold text-amber-200">Vendors &amp; Listings Admin</h1>
-      <a href="vendor.html" class="text-xs font-extrabold bg-amber-500 text-stone-950 px-3 py-1.5 rounded-full">
-        Vendor Hub
-      </a>
+      <div class="flex items-center gap-2">
+        <button id="lockAdminBtn" type="button" onclick="lockVendorsAdmin()"
+          class="hidden text-xs font-bold bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-300 px-3 py-1.5 rounded-full">
+          Lock
+        </button>
+        <a href="vendor.html" class="text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-stone-950 px-3 py-1.5 rounded-full">
+          Vendor Hub
+        </a>
+      </div>
     </div>
   </header>
 
@@ -57,6 +63,21 @@
         </div>
       </section>
 
+      <!-- SEARCH & STATUS FILTER -->
+      <section class="bg-stone-900 border border-stone-800 rounded-2xl p-3.5 flex flex-col sm:flex-row gap-2.5">
+        <input id="adminSearchInput" type="search" oninput="applyFiltersAndRender()"
+          placeholder="Search vendor store, owner, email, or product name..."
+          class="flex-1 bg-stone-950 border border-stone-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400" />
+        <select id="vendorStatusFilter" onchange="applyFiltersAndRender()"
+          class="bg-stone-950 border border-stone-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
+          <option value="all">All Vendor Statuses</option>
+          <option value="pending">Pending Vendors</option>
+          <option value="approved">Approved Vendors</option>
+          <option value="paused">Paused Vendors</option>
+          <option value="suspended">Suspended Vendors</option>
+        </select>
+      </section>
+
       <!-- PENDING VENDOR PRODUCTS QUEUE -->
       <section class="bg-stone-900 border border-amber-400/30 rounded-3xl p-5 space-y-3">
         <div class="flex items-center justify-between gap-2">
@@ -87,8 +108,35 @@
 
   <script>
     const EXPECTED_ADMIN_PASS = '1465884925Ab!';
+    const SESSION_KEY = 'sekiflex_vendors_admin_unlocked';
     let allVendorsList = [];
     let allVendorProductsList = [];
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function isSafeUrl(url) {
+      const s = String(url || '').trim();
+      if (!s) return false;
+      if (s.startsWith('data:image/') || s.startsWith('data:application/pdf') || s.startsWith('blob:')) return true;
+      try {
+        const parsed = new URL(s, window.location.origin);
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+      } catch {
+        return false;
+      }
+    }
+
+    function isLikelyPdf(url, fileName) {
+      const combined = `${String(url || '')} ${String(fileName || '')}`.toLowerCase();
+      return combined.includes('.pdf') || combined.startsWith('data:application/pdf');
+    }
 
     function showAdminBanner(msg, isErr = false) {
       const el = document.getElementById('adminActionBanner');
@@ -102,6 +150,20 @@
       el.classList.remove('hidden');
     }
 
+    function unlockWorkspaceUi() {
+      document.getElementById('adminAuthCard').classList.add('hidden');
+      document.getElementById('adminWorkspace').classList.remove('hidden');
+      document.getElementById('lockAdminBtn').classList.remove('hidden');
+    }
+
+    function lockVendorsAdmin() {
+      sessionStorage.removeItem(SESSION_KEY);
+      document.getElementById('adminWorkspace').classList.add('hidden');
+      document.getElementById('lockAdminBtn').classList.add('hidden');
+      document.getElementById('adminAuthCard').classList.remove('hidden');
+      document.getElementById('adminPassInput').value = '';
+    }
+
     function handleAdminLogin(e) {
       e.preventDefault();
       const val = document.getElementById('adminPassInput').value.trim();
@@ -112,59 +174,101 @@
         return;
       }
       msg.classList.add('hidden');
-      sessionStorage.setItem('sekiflex_vendors_admin_unlocked', '1');
-      document.getElementById('adminAuthCard').classList.add('hidden');
-      document.getElementById('adminWorkspace').classList.remove('hidden');
+      sessionStorage.setItem(SESSION_KEY, '1');
+      unlockWorkspaceUi();
       refreshAllAdminData();
     }
 
     async function setVendorStatus(vendorId, nextStatus) {
-      const isApproved = nextStatus === 'approved';
-      await window.SekiflexStore.updateVendor(vendorId, {
-        status: nextStatus,
-        is_approved: isApproved
-      });
-      showAdminBanner(`Vendor status updated to "${nextStatus}".`);
-      await refreshAllAdminData();
+      try {
+        const isApproved = nextStatus === 'approved';
+        await window.SekiflexStore.updateVendor(vendorId, {
+          status: nextStatus,
+          is_approved: isApproved
+        });
+        showAdminBanner(`Vendor status updated to "${nextStatus}".`);
+        await refreshAllAdminData();
+      } catch (err) {
+        showAdminBanner(err?.message || 'Could not update vendor status.', true);
+      }
     }
 
     async function setVendorProductStatus(productId, nextStatus) {
-      const isApproved = nextStatus === 'approved';
-      await window.SekiflexStore.updateVendorProduct(productId, {
-        status: nextStatus,
-        is_approved: isApproved
-      });
-      showAdminBanner(`Vendor product ${nextStatus}.`);
-      await refreshAllAdminData();
+      try {
+        const isApproved = nextStatus === 'approved';
+        await window.SekiflexStore.updateVendorProduct(productId, {
+          status: nextStatus,
+          is_approved: isApproved
+        });
+        showAdminBanner(`Vendor product ${nextStatus}.`);
+        await refreshAllAdminData();
+      } catch (err) {
+        showAdminBanner(err?.message || 'Could not update product status.', true);
+      }
     }
 
     function renderDocPreview(label, url, fileName) {
-      if (url) {
+      const safeLabel = escapeHtml(label);
+      const safeName = escapeHtml(fileName || 'View document');
+      if (isSafeUrl(url)) {
+        const safeUrl = escapeHtml(url);
+        if (isLikelyPdf(url, fileName)) {
+          return `
+            <a href="${safeUrl}" target="_blank" rel="noopener" class="block bg-stone-900 border border-stone-800 rounded-xl p-2.5 space-y-1.5 hover:border-amber-400/50 transition">
+              <span class="text-[10px] font-bold text-amber-300 block">${safeLabel}</span>
+              <div class="w-full h-28 rounded-lg bg-stone-950 border border-stone-800 flex items-center justify-center text-xs font-extrabold text-amber-400">
+                PDF Document ↗
+              </div>
+              <span class="text-[10px] text-stone-400 truncate block">${safeName}</span>
+            </a>
+          `;
+        }
         return `
-          <a href="${url}" target="_blank" rel="noopener" class="block bg-stone-900 border border-stone-800 rounded-xl p-2 space-y-1.5 hover:border-amber-400/50 transition">
-            <span class="text-[10px] font-bold text-amber-300 block">${label}</span>
-            <img src="${url}" alt="${label}" class="w-full h-28 object-cover rounded-lg border border-stone-800" />
-            <span class="text-[10px] text-stone-400 truncate block">${fileName || 'View image'}</span>
+          <a href="${safeUrl}" target="_blank" rel="noopener" class="block bg-stone-900 border border-stone-800 rounded-xl p-2 space-y-1.5 hover:border-amber-400/50 transition">
+            <span class="text-[10px] font-bold text-amber-300 block">${safeLabel}</span>
+            <img src="${safeUrl}" alt="${safeLabel}" class="w-full h-28 object-cover rounded-lg border border-stone-800" />
+            <span class="text-[10px] text-stone-400 truncate block">${safeName}</span>
           </a>
         `;
       }
       return `
         <div class="bg-stone-900 border border-stone-800 rounded-xl p-2.5 space-y-1">
-          <span class="text-[10px] font-bold text-stone-400 block">${label}</span>
-          <span class="text-[11px] text-stone-500 block">${fileName || 'Not provided'}</span>
+          <span class="text-[10px] font-bold text-stone-400 block">${safeLabel}</span>
+          <span class="text-[11px] text-stone-500 block">${escapeHtml(fileName || 'Not provided')}</span>
         </div>
       `;
     }
 
-    function renderVendorProductsSections() {
+    function getFilteredLists() {
+      const q = String(document.getElementById('adminSearchInput')?.value || '').trim().toLowerCase();
+      const statusFilter = String(document.getElementById('vendorStatusFilter')?.value || 'all').toLowerCase();
+
+      const filteredVendors = allVendorsList.filter(v => {
+        const st = String(v.status || 'pending').toLowerCase();
+        if (statusFilter !== 'all' && st !== statusFilter) return false;
+        if (!q) return true;
+        const hay = `${v.store_name || ''} ${v.owner_name || ''} ${v.email || ''} ${v.phone || ''} ${v.city || ''}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      const filteredProducts = allVendorProductsList.filter(p => {
+        if (!q) return true;
+        const hay = `${p.name || ''} ${p.vendor_store_name || ''} ${p.vendor_id || ''} ${p.description || ''}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      return { filteredVendors, filteredProducts };
+    }
+
+    function renderVendorProductsSections(productsSource = allVendorProductsList) {
       const pendingBox = document.getElementById('pendingVendorProductsList');
       const reviewedBox = document.getElementById('reviewedVendorProductsList');
 
-      const pending = allVendorProductsList.filter(
+      const pending = productsSource.filter(
         p => !(p.is_approved === true && String(p.status || '').toLowerCase() === 'approved')
           && String(p.status || 'pending').toLowerCase() !== 'rejected'
       );
-      const reviewed = allVendorProductsList.filter(
+      const reviewed = productsSource.filter(
         p => (p.is_approved === true && String(p.status || '').toLowerCase() === 'approved')
           || String(p.status || '').toLowerCase() === 'rejected'
       );
@@ -173,24 +277,27 @@
         pendingBox.innerHTML = '<p class="text-xs text-stone-400">No pending vendor products right now.</p>';
       } else {
         pendingBox.innerHTML = pending.map(p => {
-          const thumb = p.image_url || (Array.isArray(p.images) ? p.images[0] : '') || '';
-          const safeId = String(p.id).replace(/'/g, "\\'");
+          const rawThumb = p.image_url || (Array.isArray(p.images) ? p.images[0] : '') || '';
+          const thumbHtml = isSafeUrl(rawThumb)
+            ? `<img src="${escapeHtml(rawThumb)}" alt="${escapeHtml(p.name)}" class="w-16 h-16 rounded-xl object-cover border border-stone-800 shrink-0" />`
+            : '';
+          const safeId = encodeURIComponent(String(p.id));
           return `
             <div class="bg-stone-950 border border-stone-800 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex items-start gap-3 min-w-0">
-                ${thumb ? `<img src="${thumb}" alt="" class="w-16 h-16 rounded-xl object-cover border border-stone-800 shrink-0" />` : ''}
+                ${thumbHtml}
                 <div class="min-w-0 space-y-1">
-                  <p class="text-xs font-extrabold text-white">${p.name}</p>
-                  <p class="text-[11px] text-amber-400 font-bold">₦${Number(p.base_price || 0).toLocaleString()} • Stock: ${p.stock_quantity ?? 0} • Vendor: ${p.vendor_store_name || p.vendor_id}</p>
-                  <p class="text-[11px] text-stone-400 line-clamp-2">${p.description || ''}</p>
+                  <p class="text-xs font-extrabold text-white">${escapeHtml(p.name)}</p>
+                  <p class="text-[11px] text-amber-400 font-bold">₦${Number(p.base_price || 0).toLocaleString()} • Stock: ${Number(p.stock_quantity ?? 0)} • Vendor: ${escapeHtml(p.vendor_store_name || p.vendor_id)}</p>
+                  <p class="text-[11px] text-stone-400 line-clamp-2">${escapeHtml(p.description || '')}</p>
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="setVendorProductStatus('${safeId}', 'approved')"
+                <button type="button" onclick="setVendorProductStatus(decodeURIComponent('${safeId}'), 'approved')"
                   class="bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-extrabold px-3.5 py-2 rounded-xl">
                   Approve
                 </button>
-                <button type="button" onclick="setVendorProductStatus('${safeId}', 'rejected')"
+                <button type="button" onclick="setVendorProductStatus(decodeURIComponent('${safeId}'), 'rejected')"
                   class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl">
                   Reject
                 </button>
@@ -205,16 +312,16 @@
       } else {
         reviewedBox.innerHTML = reviewed.map(p => {
           const isApp = p.is_approved === true && String(p.status || '').toLowerCase() === 'approved';
-          const safeId = String(p.id).replace(/'/g, "\\'");
+          const safeId = encodeURIComponent(String(p.id));
           return `
             <div class="bg-stone-950 border border-stone-800 rounded-2xl p-3 flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <p class="text-xs font-bold text-white truncate">${p.name} <span class="text-stone-400 font-normal">(${p.vendor_store_name || ''})</span></p>
-                <p class="text-[11px] text-amber-400 font-bold">₦${Number(p.base_price || 0).toLocaleString()} • Status: ${p.status || 'pending'}</p>
+                <p class="text-xs font-bold text-white truncate">${escapeHtml(p.name)} <span class="text-stone-400 font-normal">(${escapeHtml(p.vendor_store_name || '')})</span></p>
+                <p class="text-[11px] text-amber-400 font-bold">₦${Number(p.base_price || 0).toLocaleString()} • Status: ${escapeHtml(p.status || 'pending')}</p>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                ${!isApp ? `<button type="button" onclick="setVendorProductStatus('${safeId}', 'approved')" class="bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg">Approve</button>` : ''}
-                ${isApp ? `<button type="button" onclick="setVendorProductStatus('${safeId}', 'rejected')" class="bg-stone-800 text-rose-300 text-[11px] font-bold px-2.5 py-1.5 rounded-lg">Unpublish</button>` : ''}
+                ${!isApp ? `<button type="button" onclick="setVendorProductStatus(decodeURIComponent('${safeId}'), 'approved')" class="bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg">Approve</button>` : ''}
+                ${isApp ? `<button type="button" onclick="setVendorProductStatus(decodeURIComponent('${safeId}'), 'rejected')" class="bg-stone-800 text-rose-300 text-[11px] font-bold px-2.5 py-1.5 rounded-lg">Unpublish</button>` : ''}
               </div>
             </div>
           `;
@@ -222,14 +329,14 @@
       }
     }
 
-    function renderVendorsList() {
+    function renderVendorsList(vendorsSource = allVendorsList) {
       const box = document.getElementById('vendorAccountsList');
-      if (!allVendorsList.length) {
-        box.innerHTML = '<p class="text-xs text-stone-400">No vendor applications submitted yet.</p>';
+      if (!vendorsSource.length) {
+        box.innerHTML = '<p class="text-xs text-stone-400">No matching vendor accounts found.</p>';
         return;
       }
 
-      box.innerHTML = allVendorsList.map(v => {
+      box.innerHTML = vendorsSource.map(v => {
         const st = String(v.status || 'pending').toLowerCase();
         const isApp = v.is_approved === true && st === 'approved';
         const badgeCls = isApp
@@ -237,9 +344,9 @@
           : st === 'paused'
           ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
           : 'bg-sky-500/20 text-sky-300 border-sky-500/40';
-        const safeId = String(v.id).replace(/'/g, "\\'");
+        const safeId = encodeURIComponent(String(v.id));
         const cats = Array.isArray(v.allowed_categories) && v.allowed_categories.length
-          ? v.allowed_categories.join(', ')
+          ? v.allowed_categories.map(c => escapeHtml(c)).join(', ')
           : 'None specified';
 
         return `
@@ -247,23 +354,23 @@
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h3 class="text-sm font-extrabold text-white">${v.store_name || 'Unnamed Store'}</h3>
-                  <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${badgeCls}">${st}</span>
+                  <h3 class="text-sm font-extrabold text-white">${escapeHtml(v.store_name || 'Unnamed Store')}</h3>
+                  <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${badgeCls}">${escapeHtml(st)}</span>
                 </div>
-                <p class="text-xs text-stone-300 mt-0.5">${v.owner_name || ''} • ${v.email || ''} • ${v.phone || ''}</p>
-                <p class="text-[11px] text-stone-400 mt-0.5">City: ${v.city || '—'} • Allowed Categories: ${cats}</p>
+                <p class="text-xs text-stone-300 mt-0.5">${escapeHtml(v.owner_name || '')} • ${escapeHtml(v.email || '')} • ${escapeHtml(v.phone || '')}</p>
+                <p class="text-[11px] text-stone-400 mt-0.5">City: ${escapeHtml(v.city || '—')} • Allowed Categories: ${cats}</p>
               </div>
 
               <div class="flex items-center gap-2 flex-wrap">
-                <button type="button" onclick="setVendorStatus('${safeId}', 'approved')"
+                <button type="button" onclick="setVendorStatus(decodeURIComponent('${safeId}'), 'approved')"
                   class="bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-extrabold px-3 py-1.5 rounded-xl">
                   Approve
                 </button>
-                <button type="button" onclick="setVendorStatus('${safeId}', 'paused')"
+                <button type="button" onclick="setVendorStatus(decodeURIComponent('${safeId}'), 'paused')"
                   class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-xs font-bold px-3 py-1.5 rounded-xl">
                   Pause
                 </button>
-                <button type="button" onclick="setVendorStatus('${safeId}', 'suspended')"
+                <button type="button" onclick="setVendorStatus(decodeURIComponent('${safeId}'), 'suspended')"
                   class="bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/40 text-xs font-bold px-3 py-1.5 rounded-xl">
                   Suspend
                 </button>
@@ -280,37 +387,45 @@
       }).join('');
     }
 
-    async function refreshAllAdminData() {
-      const [vendors, vendorProds] = await Promise.all([
-        window.SekiflexStore.getVendors(),
-        window.SekiflexStore.getVendorProducts()
-      ]);
-      allVendorsList = vendors;
-      allVendorProductsList = vendorProds;
-
-      const pendingVendors = allVendorsList.filter(
-        v => !(v.is_approved === true && String(v.status || '').toLowerCase() === 'approved')
-      );
-      const approvedProds = allVendorProductsList.filter(
-        p => p.is_approved === true && String(p.status || '').toLowerCase() === 'approved'
-      );
-      const pendingProds = allVendorProductsList.filter(
-        p => !(p.is_approved === true && String(p.status || '').toLowerCase() === 'approved')
-          && String(p.status || 'pending').toLowerCase() !== 'rejected'
-      );
-
-      document.getElementById('statTotalVendors').textContent = allVendorsList.length;
-      document.getElementById('statPendingVendors').textContent = pendingVendors.length;
-      document.getElementById('statPendingProducts').textContent = pendingProds.length;
-      document.getElementById('statApprovedProducts').textContent = approvedProds.length;
-
-      renderVendorProductsSections();
-      renderVendorsList();
+    function applyFiltersAndRender() {
+      const { filteredVendors, filteredProducts } = getFilteredLists();
+      renderVendorProductsSections(filteredProducts);
+      renderVendorsList(filteredVendors);
     }
 
-    if (sessionStorage.getItem('sekiflex_vendors_admin_unlocked') === '1') {
-      document.getElementById('adminAuthCard').classList.add('hidden');
-      document.getElementById('adminWorkspace').classList.remove('hidden');
+    async function refreshAllAdminData() {
+      try {
+        const [vendors, vendorProds] = await Promise.all([
+          window.SekiflexStore.getVendors(),
+          window.SekiflexStore.getVendorProducts()
+        ]);
+        allVendorsList = Array.isArray(vendors) ? vendors : [];
+        allVendorProductsList = Array.isArray(vendorProds) ? vendorProds : [];
+
+        const pendingVendors = allVendorsList.filter(
+          v => !(v.is_approved === true && String(v.status || '').toLowerCase() === 'approved')
+        );
+        const approvedProds = allVendorProductsList.filter(
+          p => p.is_approved === true && String(p.status || '').toLowerCase() === 'approved'
+        );
+        const pendingProds = allVendorProductsList.filter(
+          p => !(p.is_approved === true && String(p.status || '').toLowerCase() === 'approved')
+            && String(p.status || 'pending').toLowerCase() !== 'rejected'
+        );
+
+        document.getElementById('statTotalVendors').textContent = allVendorsList.length;
+        document.getElementById('statPendingVendors').textContent = pendingVendors.length;
+        document.getElementById('statPendingProducts').textContent = pendingProds.length;
+        document.getElementById('statApprovedProducts').textContent = approvedProds.length;
+
+        applyFiltersAndRender();
+      } catch (err) {
+        showAdminBanner(err?.message || 'Failed to load vendor data.', true);
+      }
+    }
+
+    if (sessionStorage.getItem(SESSION_KEY) === '1') {
+      unlockWorkspaceUi();
       refreshAllAdminData();
     }
   </script>
