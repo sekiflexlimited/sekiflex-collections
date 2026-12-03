@@ -167,7 +167,7 @@
     <header class="sticky top-0 z-40 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/25 px-3 pt-2.5 pb-2 shadow-xl">
       <div class="max-w-5xl mx-auto space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <a href="shop.html" onclick="resetToHome(event)" class="font-editorial text-lg sm:text-xl font-bold tracking-wide text-amber-50 shrink-0">
+          <a href="index.html" class="font-editorial text-lg sm:text-xl font-bold tracking-wide text-amber-50 shrink-0">
             Sekiflex <span class="text-amber-400 italic font-semibold">Collections</span>
           </a>
 
@@ -281,7 +281,7 @@
           Powered by <span class="text-amber-300 font-bold">Sekiflex Collections</span> • A Brand of <span class="text-amber-300 font-semibold">Sekiflex Limited</span>
         </p>
         <p class="text-[10px] text-stone-500">
-          <a href="store-admin.html" class="underline hover:text-amber-300">Store Manager</a> • <a href="vendor.html" class="underline hover:text-amber-300">Vendor Hub</a> • <a href="vendors-admin.html" class="underline hover:text-amber-300">Vendors Admin</a> • <a href="track.html" class="underline hover:text-amber-300">Track Order</a>
+          <a href="index.html" class="underline hover:text-amber-300">Main Website</a> • <a href="store-admin.html" class="underline hover:text-amber-300">Store Manager</a> • <a href="vendor.html" class="underline hover:text-amber-300">Vendor Hub</a> • <a href="vendors-admin.html" class="underline hover:text-amber-300">Vendors Admin</a> • <a href="track.html" class="underline hover:text-amber-300">Track Order</a>
         </p>
       </footer>
     </div>
@@ -424,6 +424,15 @@
     let currentShippingFee = 0;
     let currentEstDays = 'select state';
     let activeShopAlertAction = null;
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function closeSkfShopLiveAlertPopup() {
       activeShopAlertAction = null;
@@ -663,7 +672,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `cat-btn ${String(activeCategory) === String(c.id) ? 'bg-amber-500 text-stone-950 font-extrabold' : 'bg-[#16130f] border border-amber-400/20 text-stone-300 font-semibold'} text-[11px] px-3 py-1 rounded-full whitespace-nowrap`;
-        btn.textContent = `${c.name} (${countInCat})`;
+        btn.textContent = `${escapeHtml(c.name)} (${countInCat})`;
         btn.onclick = () => filterCategory(c.id, btn);
         bar.appendChild(btn);
       });
@@ -692,13 +701,15 @@
       strip.innerHTML = list.slice(0, 12).map(p => {
         const img = getOwnProductImage(p);
         const { effectivePrice } = getProductPricing(p);
+        const safeId = encodeURIComponent(String(p.id));
+        const safeName = escapeHtml(p.name || 'Product');
         return `
-          <div onclick="openProductDetail('${p.id}')" class="shrink-0 w-32 bg-[#18140e] rounded-xl overflow-hidden border border-amber-400/25 flex flex-col justify-between cursor-pointer hover:border-amber-400 transition">
+          <div onclick="openProductDetail(decodeURIComponent('${safeId}'))" class="shrink-0 w-32 bg-[#18140e] rounded-xl overflow-hidden border border-amber-400/25 flex flex-col justify-between cursor-pointer hover:border-amber-400 transition">
             <div class="w-full h-28 bg-stone-950 overflow-hidden">
-              ${img ? `<img src="${img}" alt="" loading="lazy" class="catalog-img-smooth w-full h-full object-cover object-top" />` : ''}
+              ${img ? `<img src="${escapeHtml(img)}" alt="${safeName}" loading="lazy" class="catalog-img-smooth w-full h-full object-cover object-top" />` : ''}
             </div>
             <div class="p-1.5 bg-[#16130f]">
-              <p class="text-[11px] font-semibold text-white truncate">${p.name}</p>
+              <p class="text-[11px] font-semibold text-white truncate">${safeName}</p>
               <p class="text-xs font-extrabold text-amber-400 mt-0.5">₦${effectivePrice.toLocaleString()}</p>
             </div>
           </div>`;
@@ -714,18 +725,19 @@
       grid.innerHTML = list.map(p => {
         const img = getOwnProductImage(p);
         const out = Number(p.stock_quantity ?? 10) <= 0;
-        const safeName = String(p.name || 'Product').replace(/"/g, '&quot;');
-        const safeId = String(p.id).replace(/'/g, "\\'");
+        const safeName = escapeHtml(p.name || 'Product');
+        const safeVendor = p.vendor_store_name ? escapeHtml(p.vendor_store_name) : '';
+        const safeId = encodeURIComponent(String(p.id));
         return `
-          <div onclick="openProductDetail('${safeId}')" class="skf-market-card">
+          <div onclick="openProductDetail(decodeURIComponent('${safeId}'))" class="skf-market-card">
             <div class="skf-catalog-photo-box">
-              ${img ? `<img src="${img}" alt="${safeName}" loading="lazy" class="catalog-img-smooth skf-market-img-tall" />` : ''}
+              ${img ? `<img src="${escapeHtml(img)}" alt="${safeName}" loading="lazy" class="catalog-img-smooth skf-market-img-tall" />` : ''}
             </div>
             <div class="p-2.5 space-y-1.5">
-              <p class="text-xs text-stone-100 line-clamp-1 font-semibold">${p.name}</p>
-              ${p.vendor_store_name ? `<p class="text-[10px] text-amber-300/80 truncate">By ${p.vendor_store_name}</p>` : ''}
+              <p class="text-xs text-stone-100 line-clamp-1 font-semibold">${safeName}</p>
+              ${safeVendor ? `<p class="text-[10px] text-amber-300/80 truncate">By ${safeVendor}</p>` : ''}
               ${formatPriceHtml(p, 'text-sm')}
-              <button type="button" ${out ? 'disabled' : ''} onclick="event.stopPropagation(); addToCart('${safeId}', this);"
+              <button type="button" ${out ? 'disabled' : ''} onclick="event.stopPropagation(); addToCart(decodeURIComponent('${safeId}'), this);"
                 class="${out ? 'w-full bg-stone-800 text-stone-500 text-[11px] font-extrabold py-2 rounded-full cursor-not-allowed' : 'skf-catalog-add-btn'}">
                 ${out ? 'Sold Out' : 'Add to Cart'}
               </button>
@@ -835,7 +847,7 @@
       box.innerHTML = cart.map((item, i) => `
         <div class="luxury-glass-card p-3 rounded-2xl border border-amber-400/25 flex items-center justify-between gap-2">
           <div>
-            <p class="text-xs font-bold text-white">${item.name}</p>
+            <p class="text-xs font-bold text-white">${escapeHtml(item.name)}</p>
             <p class="text-xs text-amber-400 font-extrabold">₦${(item.price * item.qty).toLocaleString()}</p>
           </div>
           <div class="flex items-center gap-2">
