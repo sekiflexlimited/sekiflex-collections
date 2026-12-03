@@ -6,8 +6,9 @@
   let leavingConfirmed = false;
   let barTimer = null;
   let hideTimer = null;
+  const activeSpinnerCleanups = new Map();
 
-  // 1. Add styles for top loading bar, button press pulse, and leave modal
+  // 1. Add styles for top loading bar, button press pulse, spinner, and leave modal
   const style = document.createElement("style");
   style.textContent = `
     #skfTopLoader {
@@ -26,6 +27,22 @@
     .skf-tap-pulse {
       transform: scale(0.97) !important;
       filter: brightness(1.12);
+    }
+    @keyframes skfSpinRing {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    .skf-btn-spinner {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      margin-left: 7px;
+      vertical-align: -2px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 9999px;
+      animation: skfSpinRing 0.7s linear infinite;
     }
     #skfLeaveOverlay {
       position: fixed;
@@ -114,6 +131,53 @@
   `;
   document.body.appendChild(overlay);
 
+  function clearButtonSpinner(el) {
+    if (!el || !activeSpinnerCleanups.has(el)) return;
+    const entry = activeSpinnerCleanups.get(el);
+    clearTimeout(entry.timer);
+    if (entry.spinner && entry.spinner.parentNode) {
+      entry.spinner.parentNode.removeChild(entry.spinner);
+    }
+    activeSpinnerCleanups.delete(el);
+  }
+
+  function clearAllButtonSpinners() {
+    Array.from(activeSpinnerCleanups.keys()).forEach((el) => clearButtonSpinner(el));
+  }
+
+  function shouldShowActionSpinner(el) {
+    if (!el || el.closest("#skfLeaveOverlay")) return false;
+    const tag = (el.tagName || "").toLowerCase();
+    const type = (el.getAttribute && el.getAttribute("type") || "").toLowerCase();
+    const text = (el.textContent || "").toLowerCase();
+    const href = (el.getAttribute && el.getAttribute("href") || "").toLowerCase();
+    const onclickAttr = (el.getAttribute && el.getAttribute("onclick") || "").toLowerCase();
+
+    if (tag === "button" && type === "submit") return true;
+    if (text.includes("checkout") || onclickAttr.includes("checkout")) return true;
+    if (text.includes("marketplace hub") || href.includes("vendor.html") || onclickAttr.includes("vendor.html")) return true;
+    if (href && !href.startsWith("#") && !href.startsWith("javascript:") && !href.startsWith("mailto:") && !href.startsWith("tel:")) {
+      return true;
+    }
+    return false;
+  }
+
+  function attachActionSpinner(el) {
+    if (!shouldShowActionSpinner(el)) return;
+    clearButtonSpinner(el);
+
+    const spinner = document.createElement("span");
+    spinner.className = "skf-btn-spinner";
+    spinner.setAttribute("aria-hidden", "true");
+    el.appendChild(spinner);
+
+    const timer = setTimeout(() => {
+      clearButtonSpinner(el);
+    }, 5000);
+
+    activeSpinnerCleanups.set(el, { spinner, timer });
+  }
+
   function triggerLoadingFeedback(el) {
     clearTimeout(barTimer);
     clearTimeout(hideTimer);
@@ -136,6 +200,7 @@
     if (el && el.classList) {
       el.classList.add("skf-tap-pulse");
       setTimeout(() => el.classList.remove("skf-tap-pulse"), 220);
+      attachActionSpinner(el);
     }
   }
 
@@ -160,6 +225,7 @@
   function closeLeaveModal() {
     pendingLeave = null;
     overlay.classList.remove("skf-open");
+    clearAllButtonSpinners();
   }
 
   document.getElementById("skfStayHereBtn").addEventListener("click", closeLeaveModal);
@@ -186,6 +252,10 @@
     } catch {
       leavingConfirmed = false;
     }
+  });
+
+  window.addEventListener("pageshow", () => {
+    clearAllButtonSpinners();
   });
 
   // 3. Listen for clicks across the page
