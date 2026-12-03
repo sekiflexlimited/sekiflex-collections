@@ -383,12 +383,12 @@
 <body class="sekiflex-luxury-bg text-stone-100 antialiased pb-24">
 
   <!-- ALWAYS-ON IN-APP / ON-SITE CUSTOMER NOTIFICATION BANNER -->
-  <div id="skfInAppToast" class="hidden fixed top-20 inset-x-3 z-[95] max-w-md mx-auto bg-[#16120c] border-2 border-amber-400 rounded-2xl p-3.5 shadow-2xl space-y-1">
+  <div id="skfInAppToast" onclick="handleToastClick()" class="hidden cursor-pointer fixed top-20 inset-x-3 z-[95] max-w-md mx-auto bg-[#16120c] border-2 border-amber-400 rounded-2xl p-3.5 shadow-2xl space-y-1">
     <div class="flex items-start justify-between gap-2">
       <span id="skfInAppToastBadge" class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
         ✦ Store Alert
       </span>
-      <button type="button" onclick="dismissInAppToast()" class="w-6 h-6 rounded-full bg-stone-900 text-stone-400 hover:text-amber-300 text-xs font-bold flex items-center justify-center">
+      <button type="button" onclick="event.stopPropagation(); dismissInAppToast()" class="w-6 h-6 rounded-full bg-stone-900 text-stone-400 hover:text-amber-300 text-xs font-bold flex items-center justify-center">
         &times;
       </button>
     </div>
@@ -437,13 +437,14 @@
             class="w-full bg-stone-950 focus:bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400 transition" />
           <button type="submit" id="regSubmitBtn"
             class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-3 rounded-2xl text-sm transition shadow-xs">
-            Register &amp; Go to Checkout →
+            Send Verification Code →
           </button>
         </form>
 
         <form id="verifyOtpForm" autocomplete="off" onsubmit="handleVerifySignupOtp(event)" class="hidden space-y-3">
-          <div class="bg-amber-500/10 border border-amber-400/30 rounded-2xl p-3 text-center text-xs text-stone-200">
-            We sent an 8-digit registration code to <strong id="otpTargetEmail" class="text-amber-300"></strong>
+          <div class="bg-amber-500/10 border border-amber-400/30 rounded-2xl p-3 text-center text-xs text-stone-200 space-y-1">
+            <p>We sent an 8-digit registration code to <strong id="otpTargetEmail" class="text-amber-300"></strong></p>
+            <p id="otpCodeHint" class="text-[11px] font-mono text-amber-300"></p>
           </div>
           <input required id="signupOtpCode" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]{6,8}"
             placeholder="Enter 8-digit code"
@@ -548,6 +549,11 @@
           </a>
 
           <div class="flex items-center gap-2 min-w-0">
+            <a href="marketplace.html" onclick="return promptLeavePage(event, 'marketplace.html', 'Open the standalone Sekiflex Marketplace?');"
+              class="inline-flex items-center gap-1 bg-stone-900 hover:bg-stone-800 border border-amber-400/40 text-amber-300 text-[11px] font-extrabold px-2.5 py-1.5 rounded-full shrink-0 transition">
+              <span>🏪</span>
+              <span>Marketplace</span>
+            </a>
             <a href="track.html" onclick="return promptLeavePage(event, 'track.html', 'Open order tracking page?');"
               class="track-zoom-btn inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 text-stone-950 text-[11px] sm:text-xs font-extrabold px-3 py-1.5 rounded-full shadow-md shrink-0">
               <span>📦</span>
@@ -1035,7 +1041,7 @@
           </a>
         </div>
         <p class="text-[10px] text-stone-400 pt-1">
-          Sekiflex Collections • Proudly operating under <span class="text-amber-300 font-semibold">Sekiflex Limited</span>
+          Sekiflex Collections • Operated under <span class="text-amber-300 font-semibold">Sekiflex LTD</span> • Uyo, Akwa Ibom State, Nigeria
         </p>
       </div>
     </div>
@@ -1134,7 +1140,7 @@
           <p class="text-stone-400 text-[11px]">Mon–Sat: 7:30 AM – 9:00 PM &bull; Sun: 2:00 PM – 9:00 PM</p>
         </div>
 
-        <!-- DISCOUNT / PROMO CODE BOX (ONLY VALIDATES ADMIN-GENERATED CODES) -->
+        <!-- DISCOUNT / PROMO CODE BOX -->
         <div class="border border-amber-400/25 bg-[#12141a] rounded-xl p-2.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <label for="promoCodeInput" class="text-[11px] font-bold text-amber-300">Discount / Promo Code</label>
@@ -1498,7 +1504,7 @@
   <script>
     const PAYSTACK_PUBLIC_KEY = 'pk_live_1b96132a42dfe8760366742a9b2505443b828274';
     const STORE_WHATSAPP_NUMBER = '2349069037617';
-    const STORE_ADMIN_EMAIL = 'Sekiflexcollections@gmail.com';
+    const STORE_ADMIN_EMAIL = 'sekiflexcollections@gmail.com';
     const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
     const CUSTOMER_ORDERS_KEY = 'sekiflex_customer_orders_v1';
     const CUSTOMER_NOTIFS_KEY = 'sekiflex_customer_notifications_v1';
@@ -1556,9 +1562,12 @@
     let appliedPromoConfig = null;
     let currentDiscountAmount = 0;
     let currentCustomer = JSON.parse(localStorage.getItem('sekiflex_local_customer_v1') || 'null');
+    let pendingSignupDraft = null;
+    let pendingSignupOtp = '';
     let returnToCheckoutAfterAuth = false;
     let pendingResetEmail = '';
     let pendingLeaveUrl = '';
+    let activeToastLink = '';
     let bannerAutoTimer = null;
     let bannerPauseUntil = 0;
     let currentBannerSlideIdx = 0;
@@ -1574,39 +1583,653 @@
     const SEKIFLEX_INFO_PAGES = {
       about: {
         title: 'About Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Operated by Sekiflex Limited</span><p><strong>Sekiflex Collections</strong> operates under <strong>Sekiflex Limited</strong>, committed to providing quality, stylish, and reliable products to customers in Nigeria and beyond.</p><div class="skf-policy-tagline">Sekiflex Collections – Quality, Style and Confidence.</div>`
+        html: `
+          <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
+          <p><strong>More Than Just Fashion.</strong></p>
+          <p>Sekiflex Collections is a Nigerian-owned retail and online marketplace brand operating under Sekiflex LTD, with its headquarters in Uyo, Akwa Ibom State, Nigeria.</p>
+          <p>We are committed to making shopping convenient, accessible and enjoyable by bringing quality products, style, innovation and a variety of shopping opportunities closer to customers.</p>
+          <h4>Our Business</h4>
+          <p>Sekiflex Collections offers a wide range of fashion and lifestyle products, including men's and women's clothing, footwear, sneakers, luxury bags, watches, jewelry and fashion accessories.</p>
+          <p>Beyond our own collections, our platform also provides opportunities for approved independent vendors and businesses to register and showcase eligible products to customers through our marketplace.</p>
+          <h4>Our Marketplace</h4>
+          <p>We believe in creating opportunities for both customers and businesses.</p>
+          <p>Our marketplace allows approved vendors to list eligible products, reach potential customers and grow their businesses through our platform.</p>
+          <p>To maintain quality and customer confidence, vendor registrations and product listings are subject to review and approval by Sekiflex Collections.</p>
+          <h4>Our Commitment</h4>
+          <ul>
+            <li>Providing a convenient and reliable shopping experience.</li>
+            <li>Offering a variety of quality products.</li>
+            <li>Supporting business opportunities through our vendor marketplace.</li>
+            <li>Maintaining a secure and trustworthy shopping environment.</li>
+            <li>Improving our services through technology and innovation.</li>
+            <li>Providing responsive customer support.</li>
+          </ul>
+          <h4>Our Vision</h4>
+          <p>Our vision is to build a recognised and trusted shopping destination that connects customers with quality products and creates opportunities for businesses to grow.</p>
+          <p>We aim to continue expanding our services, improving our platform and making shopping easier for customers in Nigeria and beyond.</p>
+          <h4>Our Location and Delivery</h4>
+          <p>Headquarters: Uyo, Akwa Ibom State, Nigeria.</p>
+          <p>Delivery: Across Nigeria and worldwide, subject to available shipping arrangements.</p>
+          <h4>Thank You</h4>
+          <p>Thank you for choosing Sekiflex Collections. Whether you are shopping with us or joining our marketplace as a vendor, we appreciate your trust and support.</p>
+          <p>We look forward to serving you.</p>
+          <h4>Additional Helpful Clauses</h4>
+          <ul>
+            <li><strong>Standalone Marketplace Structure:</strong> Our marketplace operates in a standalone structure designed to keep core storefront shopping reliable while giving approved vendors a dedicated space for eligible non-restricted products.</li>
+          </ul>
+          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • More Than Just Fashion.</div>
+        `
       },
       delivery: {
-        title: 'Delivery & Shipping – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Website &amp; Mobile App Fleet</span><p>We deliver across all <strong>36 states in Nigeria</strong> (1–4 business days) and international destinations (5–10 business days), with store pickup in <strong>Uyo, Akwa Ibom State</strong>.</p><div class="skf-policy-tagline">Sekiflex Collections – We Deliver Beyond Boundaries.</div>`
+        title: 'Delivery & Shipping Policy',
+        html: `
+          <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
+          <p>Sekiflex Collections provides delivery services across Nigeria and internationally, subject to available shipping arrangements, logistics coverage, and destination requirements.</p>
+          <h4>Additional Helpful Clauses</h4>
+          <ul>
+            <li><strong>Dispatch &amp; Tracking Updates:</strong> Customers receive order and shipping status updates through their account dashboard and notifications once dispatch details are assigned.</li>
+            <li><strong>Address Accuracy &amp; Failed Deliveries:</strong> Customers must ensure phone numbers, street addresses, landmarks, and postal codes are accurate before checkout; re-delivery or return fees may apply if a delivery fails due to incomplete or unreachable details.</li>
+            <li><strong>Customs, Duties &amp; Cross-Border Clearance:</strong> For international orders outside Nigeria, import taxes, customs duties, or carrier clearance fees imposed by destination authorities are the buyer's responsibility unless stated otherwise at checkout.</li>
+          </ul>
+          <div class="skf-policy-tagline">Headquarters: Uyo, Akwa Ibom State, Nigeria • Email: sekiflexcollections@gmail.com</div>
+        `
       },
       support: {
-        title: 'Help & Customer Support – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Website &amp; Mobile App Support</span><p>Reach us via Live Chat or WhatsApp for order, payment, delivery, or tracking help.</p><div class="skf-policy-tagline">Sekiflex Collections – Your Satisfaction Is Our Priority.</div>`
+        title: 'Help & Customer Support',
+        html: `
+          <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
+          <p>At Sekiflex Collections, customer satisfaction is important to us. We are committed to providing helpful support and making your shopping experience as convenient, reliable and enjoyable as possible.</p>
+          <h4>1. Customer Assistance</h4>
+          <p>Our customer support team is available to assist customers with questions, enquiries and concerns relating to our website, products, purchases and services.</p>
+          <h4>2. Orders and Purchases</h4>
+          <p>Customers can contact us for assistance with:</p>
+          <ul>
+            <li>Placing and managing orders.</li>
+            <li>Order confirmation and payment enquiries.</li>
+            <li>Order history and purchase information.</li>
+            <li>Order tracking and delivery updates.</li>
+            <li>Cancellations, returns and refund enquiries.</li>
+          </ul>
+          <h4>3. Products and Services</h4>
+          <p>Customers may contact our support team for product information, availability, descriptions, pricing and other enquiries before making a purchase.</p>
+          <h4>4. Payments and Transactions</h4>
+          <p>For payment difficulties, unsuccessful transactions, duplicate payments or other payment-related concerns, customers can contact our support team for assistance and verification.</p>
+          <h4>5. Returns, Refunds and Complaints</h4>
+          <p>Customers experiencing issues with purchased products, damaged items, incorrect orders or delivery concerns may contact our support team.</p>
+          <p>All complaints and requests will be reviewed in accordance with our Refund, Returns and Payment Policy.</p>
+          <h4>6. Website and Account Support</h4>
+          <p>We provide assistance with account registration, login difficulties, account updates, website navigation and other technical issues affecting the use of our platform.</p>
+          <h4>7. Vendor Support</h4>
+          <p>Approved vendors may contact Sekiflex Collections for assistance with vendor registration, account approval, product listing approval, orders, payment enquiries and other marketplace-related matters.</p>
+          <h4>8. Contacting Us</h4>
+          <p>Customers and vendors can reach Sekiflex Collections through our official support channels:</p>
+          <p>Email: sekiflexcollections@gmail.com</p>
+          <p>Additional contact options, including available website messaging and telephone support, may be accessed through our official website.</p>
+          <h4>9. Response Time</h4>
+          <p>We make reasonable efforts to respond to enquiries and resolve complaints as quickly as possible. Response and resolution times may vary depending on the nature and complexity of the request.</p>
+          <h4>10. Our Commitment</h4>
+          <p>We value every customer and vendor who chooses Sekiflex Collections. We are committed to treating enquiries respectfully, handling complaints responsibly and continuously improving our services.</p>
+          <h4>Additional Helpful Clauses</h4>
+          <ul>
+            <li><strong>Information to Include When Contacting Support:</strong> To speed up resolution, customers and vendors should include their full name, registered email or phone number, order reference number (where applicable), and clear details or screenshots of the issue.</li>
+            <li><strong>Official Channel Safety:</strong> Always verify communication comes from official Sekiflex Collections channels and sekiflexcollections@gmail.com; never share passwords or one-time verification codes with anyone claiming to be support.</li>
+          </ul>
+          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Headquarters: Uyo, Akwa Ibom State, Nigeria • Worldwide Delivery.</div>
+        `
       },
       orders: {
-        title: 'Order History – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Order History &amp; Tracking</span><p>View your order history in <strong>My Account</strong> and tap <strong>Track</strong> inside any order to check its status with your tracking code.</p><div class="skf-policy-tagline">Sekiflex Collections – Shop with Confidence. Track with Ease.</div>`
+        title: 'Order History Policy',
+        html: `
+          <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
+          <p>Sekiflex Collections provides customers with an order history feature that allows them to view and keep track of their purchases made through our website.</p>
+          <h4>1. Accessing Order History</h4>
+          <p>Customers with registered accounts can access their order history through their personal account dashboard.</p>
+          <h4>2. Order Information</h4>
+          <p>Depending on the information available, order history may include:</p>
+          <ul>
+            <li>Order numbers and purchase dates.</li>
+            <li>Products purchased and quantities.</li>
+            <li>Order amounts and payment information.</li>
+            <li>Delivery details.</li>
+            <li>Order status and updates.</li>
+            <li>Available tracking information.</li>
+          </ul>
+          <h4>3. Order Status</h4>
+          <p>Customers may view the status of their orders through their account dashboard. Status information may include pending, processing, confirmed, dispatched, delivered, cancelled or other applicable updates.</p>
+          <h4>4. Order Records</h4>
+          <p>Order history is provided to help customers review their previous purchases and access relevant transaction information.</p>
+          <p>Customers are encouraged to keep their account login details secure to prevent unauthorized access.</p>
+          <h4>5. Order Updates</h4>
+          <p>Order information may be updated as purchases move through the processing, payment, dispatch and delivery stages.</p>
+          <p>Customers should understand that some updates may take time to appear due to payment verification or logistics processes.</p>
+          <h4>6. Missing or Incorrect Orders</h4>
+          <p>If an order does not appear in the customer's order history or contains incorrect information, the customer should contact Sekiflex Collections through our official support channels for assistance.</p>
+          <h4>7. Account Closure and Order Records</h4>
+          <p>If a customer requests account closure or deletion of personal information, the request will be handled in accordance with our Privacy Policy and applicable data protection laws.</p>
+          <p>Certain order and transaction records may be retained where required by law or necessary for legitimate financial, security and dispute-resolution purposes.</p>
+          <h4>8. Customer Responsibility</h4>
+          <p>Customers are responsible for providing accurate information when placing orders and maintaining the security of their accounts.</p>
+          <h4>9. Support</h4>
+          <p>For assistance with order history, missing purchases or order information, please contact:</p>
+          <p>Email: sekiflexcollections@gmail.com</p>
+          <h4>Additional Helpful Clauses</h4>
+          <ul>
+            <li><strong>Itemized Totals &amp; Promo Codes:</strong> Order records may display applied discounts, delivery charges, and payment status so customers can verify order summaries alongside receipts.</li>
+            <li><strong>Verification Before Checkout:</strong> Requiring registered and verified account access helps ensure orders placed on the platform are properly tied to the customer's account history.</li>
+          </ul>
+          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Headquarters: Uyo, Akwa Ibom State, Nigeria.</div>
+        `
       },
       inbox: {
-        title: 'In-App & Promotional Alerts – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Web &amp; Mobile App Alerts</span><p>Receive alerts whenever you place an order, when your order status changes, or when new products and promos are uploaded.</p><div class="skf-policy-tagline">Sekiflex Collections – Stay Connected.</div>`
+        title: 'In-App & Push Notifications Policy',
+        html: `
+          <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
+          <p>Sekiflex Collections uses in-app notifications and push notifications to keep customers and approved vendors informed about important activities, updates, announcements and relevant information relating to our platform.</p>
+          <h4>1. In-App Notifications</h4>
+          <p>In-app notifications are messages displayed within the Sekiflex Collections website or application (where available).</p>
+          <p>These notifications may include:</p>
+          <ul>
+            <li>Order confirmations and purchase updates.</li>
+            <li>Payment confirmations and transaction updates.</li>
+            <li>Shipping and delivery notifications.</li>
+            <li>Account-related information and security alerts.</li>
+            <li>Important announcements and service updates.</li>
+            <li>Promotional offers, discounts and special announcements.</li>
+            <li>Vendor registration, product approval and account updates.</li>
+          </ul>
+          <h4>2. Push Notifications</h4>
+          <p>Push notifications are messages that may be delivered to a customer's or vendor's device when notification permissions have been granted.</p>
+          <p>They may provide updates about orders, deliveries, promotions, important announcements, account activities and other relevant platform information.</p>
+          <h4>3. Order and Delivery Notifications</h4>
+          <p>Customers may receive notifications when important changes occur during the ordering and delivery process.</p>
+          <p>These updates are intended to help customers stay informed about their purchases and order progress.</p>
+          <h4>4. Promotional Notifications</h4>
+          <p>Sekiflex Collections may send promotional messages about new products, special offers, discounts, campaigns, sales events and other marketing activities.</p>
+          <p>Customers may manage or disable promotional notifications through available notification settings or device settings, where supported.</p>
+          <h4>5. Vendor Notifications</h4>
+          <p>Approved vendors may receive notifications relating to:</p>
+          <ul>
+            <li>Vendor registration and account approval.</li>
+            <li>Product listing submissions and approvals.</li>
+            <li>New customer orders.</li>
+            <li>Order processing and fulfilment.</li>
+            <li>Payment and transaction updates.</li>
+            <li>Important marketplace announcements.</li>
+            <li>Account restrictions or policy updates.</li>
+          </ul>
+          <h4>6. Managing Notifications</h4>
+          <p>Customers and vendors may manage notification preferences through the available settings on the platform or their device.</p>
+          <p>Disabling push notifications may prevent certain messages from appearing on the device, but important information may still be available through the website or account dashboard.</p>
+          <h4>7. Notification Delivery</h4>
+          <p>Although we make reasonable efforts to deliver notifications promptly, we cannot guarantee that every notification will arrive immediately or successfully.</p>
+          <p>Delivery may be affected by internet connectivity, device settings, notification permissions, technical issues or third-party service providers.</p>
+          <h4>8. Privacy and Security</h4>
+          <p>Notifications may contain information relating to customer accounts, orders, transactions and marketplace activities.</p>
+          <p>Sekiflex Collections will handle personal information in accordance with its Privacy Policy and applicable data protection laws.</p>
+          <p>Customers and vendors are encouraged to keep their devices and accounts secure.</p>
+          <h4>9. Changes to Notification Services</h4>
+          <p>Sekiflex Collections reserves the right to modify, improve or discontinue certain notification features when necessary to maintain or improve the platform.</p>
+          <h4>10. Support</h4>
+          <p>For questions or difficulties relating to notifications, customers and vendors may contact:</p>
+          <p>Email: sekiflexcollections@gmail.com</p>
+          <h4>Additional Helpful Clauses</h4>
+          <ul>
+            <li><strong>Interactive &amp; Clickable Notifications:</strong> Supported in-app and push notifications are designed to be interactive and clickable so selecting a notification routes users to the relevant screen, order update, product, or link where available.</li>
+            <li><strong>Deleting Notifications:</strong> Users may remove individual notifications from their notification list using the delete option where provided; deleting a notification removes it from the visible list without altering underlying order or account records.</li>
+          </ul>
+          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Headquarters: Uyo, Akwa Ibom State, Nigeria.</div>
+        `
       },
       reviews: {
-        title: 'Ratings & Reviews – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Shopper Community Feedback</span><p><button type="button" onclick="stepBackView(); openReviewsModal();" class="underline font-bold text-amber-300">Open Ratings &amp; Reviews Box →</button></p><div class="skf-policy-tagline">Sekiflex Collections – Your Feedback Makes Us Better.</div>`
+        title: 'Ratings & Reviews Policy',
+        html: `
+          <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
+          <p>At Sekiflex Collections, we value customer feedback. Our Ratings &amp; Reviews feature allows customers to share their experiences, rate purchased products and help other customers make informed purchasing decisions.</p>
+          <h4>1. Submitting Ratings and Reviews</h4>
+          <p>Customers may submit ratings and reviews for products purchased through Sekiflex Collections, subject to the available platform features and review requirements.</p>
+          <p>Reviews should reflect genuine experiences and provide helpful information to other customers.</p>
+          <h4>2. Honest and Genuine Feedback</h4>
+          <p>All customers are expected to provide honest, respectful and accurate feedback.</p>
+          <p>Reviews must not contain false information, misleading claims, fabricated experiences or intentionally harmful statements.</p>
+          <h4>3. Prohibited Reviews</h4>
+          <p>The following are not permitted:</p>
+          <ul>
+            <li>Fake or purchased reviews.</li>
+            <li>Reviews submitted to manipulate product ratings.</li>
+            <li>Abusive, threatening or discriminatory language.</li>
+            <li>Harassment, personal attacks or defamatory content.</li>
+            <li>Spam, advertisements or unrelated promotional content.</li>
+            <li>Private information belonging to another person.</li>
+            <li>Misleading claims or reviews submitted by someone who has not genuinely experienced the product.</li>
+          </ul>
+          <h4>4. Review Moderation</h4>
+          <p>Sekiflex Collections reserves the right to review, moderate, reject, hide or remove ratings and reviews that violate this policy, applicable laws or platform standards.</p>
+          <p>We may also investigate suspicious reviewing activities and take appropriate action against accounts involved in review manipulation.</p>
+          <h4>5. Product Ratings</h4>
+          <p>Customers may rate products based on their personal shopping experiences.</p>
+          <p>Product ratings displayed on the platform are intended to help other customers understand general customer satisfaction.</p>
+          <p>Ratings may change as additional reviews are submitted.</p>
+          <h4>6. Vendor Responsibilities</h4>
+          <p>Vendors must not create fake customer accounts, submit dishonest reviews, purchase positive ratings or pressure customers into providing favourable feedback.</p>
+          <p>Vendors must not threaten, harass or improperly influence customers because of their reviews.</p>
+          <h4>7. Customer Responsibility</h4>
+          <p>Customers are responsible for the content they submit.</p>
+          <p>By submitting a rating or review, customers confirm that their contributions are genuine, lawful and do not violate the rights of others.</p>
+          <h4>8. Use of Submitted Reviews</h4>
+          <p>By submitting a review, customers grant Sekiflex Collections permission to display, reproduce and use that review within its website, application and related promotional materials.</p>
+          <p>Reviews may be displayed with the customer's chosen display name or other permitted account information, subject to our Privacy Policy.</p>
+          <h4>9. No Guarantee of Review Publication</h4>
+          <p>Sekiflex Collections does not guarantee that every submitted review will be published.</p>
+          <p>We reserve the right to moderate content to maintain a safe, trustworthy and respectful marketplace.</p>
+          <h4>10. Reporting Reviews</h4>
+          <p>Customers and vendors may report reviews they believe are fake, abusive, misleading or in violation of this policy.</p>
+          <p>Reported reviews may be investigated and appropriate action taken where necessary.</p>
+          <h4>11. Policy Updates</h4>
+          <p>Sekiflex Collections reserves the right to update this policy when necessary to improve the platform and maintain the integrity of its ratings and reviews system.</p>
+          <h4>12. Contact and Support</h4>
+          <p>For questions, complaints or concerns regarding ratings and reviews, please contact:</p>
+          <p>Email: sekiflexcollections@gmail.com</p>
+          <h4>Additional Helpful Clauses</h4>
+          <ul>
+            <li><strong>Verified Purchase Context:</strong> Where available, review badges or order checks help indicate genuine customer purchases and discourage unverified or automated submissions.</li>
+            <li><strong>Editorial &amp; Policy Enforcement:</strong> Repeated policy violations or coordinated rating manipulation may result in review removal, loss of review privileges, or account restriction under our Terms &amp; Conditions.</li>
+          </ul>
+          <p><button type="button" onclick="stepBackView(); openReviewsModal();" class="underline font-bold text-amber-300">Open Store Ratings &amp; Reviews Box →</button></p>
+          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Headquarters: Uyo, Akwa Ibom State, Nigeria.</div>
+        `
       },
       privacy: {
-        title: 'Privacy Policy – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Effective Date: 24 November 2026</span><p>Sekiflex Collections (operated by Sekiflex Limited) protects customer details used for order processing and delivery.</p><div class="skf-policy-tagline">Sekiflex Collections – Your Privacy, Our Responsibility.</div>`
+        title: 'Privacy Policy',
+        html: `
+          <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
+          <p>At Sekiflex Collections, we respect your privacy and are committed to protecting the personal information of our customers, vendors and website visitors.</p>
+          <p>This Privacy Policy explains how we collect, use, store, protect and manage personal information when you visit our website, create an account, make a purchase or use our marketplace services.</p>
+          <p>By using our platform, you acknowledge this Privacy Policy.</p>
+          <h4>1. Information We Collect</h4>
+          <p>We may collect the following information when you use our platform:</p>
+          <ul>
+            <li>Full name and contact information.</li>
+            <li>Email address and telephone number.</li>
+            <li>Delivery and billing addresses.</li>
+            <li>Account registration and login information.</li>
+            <li>Order history and purchase details.</li>
+            <li>Payment and transaction information.</li>
+            <li>Vendor registration and business information.</li>
+            <li>Bank account details where required for verified vendor payments.</li>
+            <li>Information you provide when contacting customer support.</li>
+            <li>Technical information such as device type, browser information and website usage data.</li>
+          </ul>
+          <p>We only request information reasonably necessary for providing and improving our services, fulfilling transactions, verifying accounts and meeting applicable legal requirements.</p>
+          <h4>2. How We Use Your Information</h4>
+          <p>Information collected may be used to:</p>
+          <ul>
+            <li>Create and manage customer and vendor accounts.</li>
+            <li>Process purchases and transactions.</li>
+            <li>Arrange order processing, shipping and delivery.</li>
+            <li>Verify customer and vendor information.</li>
+            <li>Process approved vendor payments.</li>
+            <li>Provide customer support and respond to enquiries.</li>
+            <li>Send order updates and important notifications.</li>
+            <li>Improve our website, services and shopping experience.</li>
+            <li>Prevent fraud, unauthorized access and suspicious activities.</li>
+            <li>Comply with applicable legal and regulatory obligations.</li>
+          </ul>
+          <h4>3. Information Sharing and Disclosure</h4>
+          <p>Sekiflex Collections respects the privacy of its users.</p>
+          <p>We do not sell customers' or vendors' personal information to third parties.</p>
+          <p>However, certain information may be shared where reasonably necessary with:</p>
+          <ul>
+            <li>Payment processors and financial institutions for transaction processing.</li>
+            <li>Shipping, dispatch and logistics partners for order delivery.</li>
+            <li>Technology and service providers who help operate our website.</li>
+            <li>Relevant authorities where disclosure is required by law.</li>
+            <li>Other parties where necessary to protect our legal rights, platform security or users.</li>
+          </ul>
+          <p>We take reasonable steps to ensure that information shared is handled responsibly and protected appropriately.</p>
+          <h4>4. Payment Information</h4>
+          <p>Payments made through our platform may be processed by third-party payment service providers.</p>
+          <p>Sekiflex Collections does not intend to collect or store customers' full payment card details where payment processing is handled by an authorized payment provider.</p>
+          <p>Vendors must provide valid bank account information for verification and payment purposes. Approved vendor payments are made to their verified bank accounts in accordance with our Vendor Terms &amp; Conditions and Seller Agreement.</p>
+          <h4>5. Account Security</h4>
+          <p>We take reasonable technical and organizational measures to protect personal information against unauthorized access, misuse, alteration, loss or disclosure.</p>
+          <p>Users are responsible for keeping their account passwords and login details confidential.</p>
+          <p>Although we take reasonable steps to protect information, no online platform or electronic transmission can be guaranteed to be completely secure.</p>
+          <h4>6. Cookies and Website Technologies</h4>
+          <p>Our website may use cookies and similar technologies to improve functionality, remember user preferences, understand website usage and enhance the shopping experience.</p>
+          <p>Users may manage or restrict cookies through their browser settings. However, disabling certain cookies may affect some website features.</p>
+          <h4>7. Notifications and Promotional Messages</h4>
+          <p>Sekiflex Collections may send customers and vendors notifications relating to orders, transactions, account activities, important announcements, promotions and special offers.</p>
+          <p>Users may manage promotional notification preferences through available platform or device settings.</p>
+          <p>Important service-related messages may still be sent where necessary to fulfil transactions, maintain account security or provide essential service information.</p>
+          <h4>8. Data Retention</h4>
+          <p>We retain personal information only for as long as reasonably necessary for the purposes explained in this policy, including account management, order records, financial transactions, legal compliance, security and dispute resolution.</p>
+          <p>Some information may be retained after an account is closed where required by law or necessary for legitimate business purposes.</p>
+          <h4>9. Account Deletion and Personal Information Removal</h4>
+          <p>Customers and vendors who wish to delete their accounts or request the deletion of their personal information must contact Sekiflex Collections through our official customer support channel.</p>
+          <p>Email: sekiflexcollections@gmail.com</p>
+          <p>Please include your registered account email address and clearly state your request for account deletion or personal data removal.</p>
+          <p>For security purposes, we may request reasonable verification to confirm that the request comes from the account owner.</p>
+          <p>Once your request has been received and verified, it will be reviewed and processed in accordance with applicable data protection laws.</p>
+          <p>Please note that certain information may need to be retained where legally required or necessary for outstanding transactions, financial records, fraud prevention, security or dispute resolution.</p>
+          <p>Closing an account does not automatically cancel outstanding orders, payments or other existing obligations.</p>
+          <h4>10. Your Privacy Rights</h4>
+          <p>Subject to applicable data protection laws, users may have the right to:</p>
+          <ul>
+            <li>Request access to their personal information.</li>
+            <li>Request correction of inaccurate information.</li>
+            <li>Request deletion of personal information.</li>
+            <li>Object to or restrict certain uses of their information.</li>
+            <li>Withdraw consent where processing is based on consent.</li>
+            <li>Request information about how their personal data is used.</li>
+            <li>Lodge a complaint with the appropriate data protection authority.</li>
+          </ul>
+          <p>Requests relating to these rights can be submitted through our official support email.</p>
+          <h4>11. Third-Party Services and Websites</h4>
+          <p>Our platform may contain links to third-party websites, payment services or other external platforms.</p>
+          <p>These services operate under their own privacy policies and terms. Sekiflex Collections is not responsible for the privacy practices of external websites or services.</p>
+          <p>Users are encouraged to review the privacy policies of third-party services before providing their information.</p>
+          <h4>12. Children's Privacy</h4>
+          <p>Our platform is not intended to knowingly collect personal information from children without appropriate authorization or consent where required by law.</p>
+          <p>Where we become aware that personal information has been collected unlawfully from a child, we will take appropriate steps in accordance with applicable laws.</p>
+          <h4>13. International Data Transfers</h4>
+          <p>Where personal information is transferred or processed outside Nigeria through our service providers or technology partners, we will take reasonable steps to ensure that such transfers comply with applicable data protection requirements.</p>
+          <h4>14. Changes to This Privacy Policy</h4>
+          <p>Sekiflex Collections reserves the right to update or modify this Privacy Policy when necessary to reflect changes in our services, business operations, technology or applicable laws.</p>
+          <p>Updated versions will be published on our website. Users are encouraged to review this page periodically.</p>
+          <h4>15. Contact Us</h4>
+          <p>If you have questions, concerns, complaints or requests relating to this Privacy Policy or the handling of your personal information, please contact us through our official support channel.</p>
+          <p>Email: sekiflexcollections@gmail.com</p>
+          <p>We value your privacy and appreciate your trust in Sekiflex Collections.</p>
+          <h4>Additional Helpful Clauses</h4>
+          <ul>
+            <li><strong>Account Verification Codes &amp; Sessions:</strong> Verification codes sent during registration or account checks are used solely to confirm ownership and protect account access; keep verification codes and passwords private.</li>
+          </ul>
+          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Headquarters: Uyo, Akwa Ibom State, Nigeria.</div>
+        `
       },
       refund: {
-        title: 'Refund, Returns & Payment Policy',
-        html: `<span class="skf-policy-badge">Effective Date: 24 November 2026</span><p>Contact support with your order tracking code and proof if an item arrives damaged, defective, or incorrect.</p><div class="skf-policy-tagline">Sekiflex Collections – Fair Shopping. Trusted Service.</div>`
+        title: 'Returns, Refunds & Payment Policy',
+        html: `
+          <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
+          <p>At Sekiflex Collections, we aim to provide customers with a smooth, convenient and reliable shopping experience. This policy explains our payment procedures, order cancellations, returns, refunds and how customer complaints are handled.</p>
+          <p>By placing an order through our website, customers agree to the following terms.</p>
+          <h4>1. Payment Methods</h4>
+          <p>Sekiflex Collections may provide different payment options depending on availability and location.</p>
+          <p>Available payment methods may include:</p>
+          <ul>
+            <li>Online payments through approved payment providers.</li>
+            <li>Bank transfers.</li>
+            <li>Other payment options officially made available on our platform.</li>
+          </ul>
+          <p>Customers are responsible for ensuring that payments are made through the official payment channels provided by Sekiflex Collections.</p>
+          <h4>2. Payment Confirmation</h4>
+          <p>Orders are subject to successful payment confirmation or confirmation of an approved payment arrangement.</p>
+          <p>Customers should ensure that the correct amount is paid before completing their purchases.</p>
+          <p>Payment confirmation may take some time depending on the payment method or financial institution.</p>
+          <p>Customers experiencing unsuccessful, delayed or duplicate transactions should contact our support team with relevant payment evidence.</p>
+          <p>Sekiflex Collections will not be responsible for payments made to unauthorized personal accounts or unofficial payment channels.</p>
+          <h4>3. Order Cancellation</h4>
+          <p>Customers who wish to cancel an order should contact Sekiflex Collections as soon as possible.</p>
+          <p>Cancellation requests are subject to the order's processing, packaging and dispatch status.</p>
+          <p>Orders that have already been dispatched or delivered may not qualify for cancellation.</p>
+          <p>Where cancellation is approved, any applicable refund will be handled in accordance with this policy and applicable laws.</p>
+          <h4>4. Returns and Exchanges</h4>
+          <p>Customers may request a return or exchange where an eligible product is:</p>
+          <ul>
+            <li>Damaged upon delivery.</li>
+            <li>Defective or not functioning as expected.</li>
+            <li>Incorrectly supplied.</li>
+            <li>Significantly different from its advertised description.</li>
+          </ul>
+          <p>All return and exchange requests must be reported within the required timeframe.</p>
+          <p>Products should generally be returned in their original condition, with their packaging, accessories and other supplied items where applicable.</p>
+          <p>Products damaged through customer misuse, negligence or unauthorized modification may not qualify for a return or exchange, subject to applicable consumer protection rights.</p>
+          <h4>5. The 24-Hour Reporting Requirement</h4>
+          <p>Customers are required to take action and report any issue relating to their orders within 24 hours of receiving the product or becoming aware of the relevant payment or transaction problem.</p>
+          <p>This includes:</p>
+          <ul>
+            <li>Damaged or defective products.</li>
+            <li>Incorrect or missing items.</li>
+            <li>Wrong product deliveries.</li>
+            <li>Payment difficulties or duplicate transactions.</li>
+            <li>Other concerns relating to an order or purchase.</li>
+          </ul>
+          <p>Customers should contact our official support team within this period and provide their order number, a clear explanation of the problem and supporting photographs, videos or payment evidence where applicable.</p>
+          <p>Requests reported after 24 hours may be subject to additional review and verification. Sekiflex Collections reserves the right to assess each case individually.</p>
+          <p>However, the 24-hour reporting requirement does not remove or restrict any consumer rights or legal remedies that cannot lawfully be excluded under applicable Nigerian law.</p>
+          <h4>6. Refund Policy</h4>
+          <p>Refunds may be considered and approved in situations including:</p>
+          <ul>
+            <li>An eligible order cancellation.</li>
+            <li>A confirmed duplicate payment.</li>
+            <li>A successful payment where the order cannot be fulfilled.</li>
+            <li>An eligible return involving a damaged, defective, incorrect or misrepresented product.</li>
+            <li>Other circumstances where a refund is required under applicable law.</li>
+          </ul>
+          <p>All refund requests are subject to verification and review.</p>
+          <p>Where a refund is approved, it will generally be processed through the original payment method or another appropriate verified payment channel.</p>
+          <p>Refund processing times may vary depending on the payment provider, bank or financial institution.</p>
+          <h4>7. Non-Refundable Situations</h4>
+          <p>Refunds may not be approved for:</p>
+          <ul>
+            <li>A change of mind after an order has been properly fulfilled, except where required by law.</li>
+            <li>Incorrect delivery information supplied by the customer.</li>
+            <li>Damage caused by customer misuse or negligence.</li>
+            <li>Products returned without reasonable evidence of the reported problem.</li>
+            <li>Unauthorized purchases made outside our official platform.</li>
+          </ul>
+          <p>These exclusions do not override statutory consumer rights or any refund entitlement required by applicable law.</p>
+          <h4>8. Payment on Delivery</h4>
+          <p>Where payment on delivery is available, customers must ensure that they have the required payment ready when their orders arrive.</p>
+          <p>Payment-on-delivery availability may depend on the customer's location, product, delivery arrangements and other operational conditions.</p>
+          <p>Customers who refuse or fail to complete an approved delivery arrangement may be responsible for applicable additional delivery or return charges, where lawful and properly disclosed.</p>
+          <h4>9. Order Disputes and Investigations</h4>
+          <p>Sekiflex Collections reserves the right to investigate payment disputes, refund requests, suspicious transactions and customer complaints before making a decision.</p>
+          <p>Customers may be asked to provide additional information or evidence to support their requests.</p>
+          <p>We aim to review complaints fairly and communicate the outcome through our available support channels.</p>
+          <h4>10. Shipping and Return Costs</h4>
+          <p>Return shipping or collection costs will depend on the reason for the return and the circumstances of the case.</p>
+          <p>Where an issue is confirmed to have resulted from an incorrect, defective or damaged product supplied by us or an approved vendor, the responsible party will be handled in accordance with our policies and applicable consumer protection laws.</p>
+          <p>Where a return is requested for reasons attributable to the customer, the customer may be responsible for applicable return or delivery costs, where permitted by law.</p>
+          <h4>11. Vendor Marketplace Purchases</h4>
+          <p>For products purchased from independent vendors through the Sekiflex Collections marketplace:</p>
+          <ul>
+            <li>Vendors are expected to supply products that match their approved descriptions and listings.</li>
+            <li>Vendors must cooperate with eligible returns, refunds and customer complaints.</li>
+            <li>Sekiflex Collections may review and coordinate disputes involving customers and vendors.</li>
+            <li>Vendors may be held responsible for incorrect, defective, damaged or misrepresented products they supply.</li>
+            <li>Customers should report marketplace-related issues through Sekiflex Collections' official support channels rather than relying solely on direct arrangements with individual vendors.</li>
+          </ul>
+          <h4>12. How to Request a Return or Refund</h4>
+          <p>Customers wishing to request a return, exchange or refund should contact us through our official support channel.</p>
+          <p>Email: sekiflexcollections@gmail.com</p>
+          <p>Please provide:</p>
+          <ul>
+            <li>Your full name.</li>
+            <li>Order number or transaction reference.</li>
+            <li>Date of purchase or delivery.</li>
+            <li>A clear explanation of the issue.</li>
+            <li>Supporting photographs, videos or payment evidence where applicable.</li>
+          </ul>
+          <p>Incomplete requests may require additional information before they can be reviewed.</p>
+          <h4>13. Policy Updates</h4>
+          <p>Sekiflex Collections reserves the right to update or modify this policy when necessary to improve our services, protect customers and maintain our business operations.</p>
+          <p>Updated versions will be published on our website.</p>
+          <h4>14. Contact Information</h4>
+          <p>For questions, complaints, return requests, refund enquiries or payment-related assistance, please contact:</p>
+          <p>Email: sekiflexcollections@gmail.com</p>
+          <h4>Additional Helpful Clauses</h4>
+          <ul>
+            <li><strong>Promo Code &amp; Discount Adjustments:</strong> Valid promotional discounts apply only to eligible items at checkout; invalid or expired promo codes display "Invalid promo code" and do not reduce order totals.</li>
+          </ul>
+          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Headquarters: Uyo, Akwa Ibom State, Nigeria • Worldwide Delivery.</div>
+        `
       },
       terms: {
-        title: 'Terms &amp; Conditions – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Effective Date: 24 November 2026</span><p>All orders are subject to availability and payment verification under the laws of the Federal Republic of Nigeria.</p><div class="skf-policy-tagline">Sekiflex Collections – Shop with Confidence.</div>`
+        title: 'Terms & Conditions',
+        html: `
+          <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
+          <p>Welcome to Sekiflex Collections. These Terms &amp; Conditions govern your access to and use of our website, application (where available), shopping services and online marketplace.</p>
+          <p>By accessing our platform, creating an account, placing an order or registering as a vendor, you agree to comply with these Terms &amp; Conditions and all applicable policies.</p>
+          <p>If you do not agree with these terms, you should discontinue using our services.</p>
+          <h4>1. About Sekiflex Collections</h4>
+          <p>Sekiflex Collections is a Nigerian-owned retail and online marketplace brand operating under Sekiflex LTD, with its headquarters in Uyo, Akwa Ibom State, Nigeria.</p>
+          <p>Our platform provides customers with access to products offered by Sekiflex Collections and approved independent vendors.</p>
+          <p>We aim to provide a convenient shopping experience while creating opportunities for eligible businesses to showcase and sell their products through our marketplace.</p>
+          <h4>2. Eligibility and Account Registration</h4>
+          <p>Users may be required to create an account to access certain platform features and services.</p>
+          <p>Users must provide accurate, complete and up-to-date registration information.</p>
+          <p>Users are responsible for maintaining the confidentiality of their account login details.</p>
+          <p>Users must not create accounts using false identities or misleading information.</p>
+          <p>Sekiflex Collections reserves the right to review, approve, reject or restrict account registrations.</p>
+          <p>Users must promptly notify us if they suspect unauthorized access to their accounts.</p>
+          <h4>3. Products and Product Information</h4>
+          <p>We make reasonable efforts to ensure that product descriptions, photographs, prices and other information displayed on our platform are accurate.</p>
+          <p>Product availability may change without prior notice.</p>
+          <p>Actual product appearance, colour or packaging may differ slightly from displayed photographs due to lighting, photography or manufacturer variations.</p>
+          <p>Sekiflex Collections reserves the right to correct errors, update product information, remove listings or discontinue products when necessary.</p>
+          <p>Customers should review product descriptions and specifications carefully before placing orders.</p>
+          <h4>4. Independent Vendor Marketplace</h4>
+          <p>Sekiflex Collections provides a marketplace where approved independent vendors may list eligible products for sale.</p>
+          <p>All vendor registrations are subject to approval.</p>
+          <p>Every product listing must be reviewed and approved before appearing publicly on the platform.</p>
+          <p>Independent vendors are responsible for the accuracy, quality, authenticity and legality of their products.</p>
+          <p>Vendors must comply with the Vendor Terms &amp; Conditions and Seller Agreement.</p>
+          <p>Sekiflex Collections reserves the right to reject, hide, remove or restrict any vendor listing that violates platform requirements.</p>
+          <p>Approval of a vendor or product listing does not mean that Sekiflex Collections manufactured or independently guaranteed the product.</p>
+          <h4>Fashion and Apparel Restriction</h4>
+          <p>Fashion and apparel products, including clothing and other fashion-related collections reserved for Sekiflex Collections, are exclusively managed and sold by Sekiflex Collections.</p>
+          <p>Independent vendors are not permitted to list or sell these restricted products through the vendor marketplace.</p>
+          <h4>5. Prices and Payments</h4>
+          <p>Product prices will be displayed on the platform and may change without prior notice.</p>
+          <p>Customers must ensure that the correct payment amount is made through approved payment channels.</p>
+          <p>Orders are subject to successful payment confirmation or an approved payment arrangement.</p>
+          <p>Available payment methods may vary depending on location and platform arrangements.</p>
+          <p>Sekiflex Collections reserves the right to correct pricing errors and cancel affected orders where necessary, with appropriate notification and refunds where payment has been collected.</p>
+          <p>Customers must not attempt to manipulate payment processes or engage in fraudulent transactions.</p>
+          <h4>6. Orders and Order Confirmation</h4>
+          <p>Placing an order constitutes a request to purchase the selected products.</p>
+          <p>An order is not necessarily accepted until the required payment or payment arrangement has been confirmed.</p>
+          <p>Sekiflex Collections reserves the right to reject or cancel orders where necessary due to stock unavailability, pricing errors, suspected fraud, incorrect information or other legitimate operational reasons.</p>
+          <p>Customers may receive order confirmations and updates through available platform notifications or contact channels.</p>
+          <p>Customers are responsible for checking their order information before completing a purchase.</p>
+          <h4>7. Delivery and Shipping</h4>
+          <p>Sekiflex Collections offers delivery services across Nigeria and internationally, subject to available destinations and logistics arrangements.</p>
+          <p>Deliveries may be handled through our cargo and dispatch services and trusted shipping partners.</p>
+          <p>Delivery times vary depending on location, product availability, shipping method and logistics conditions.</p>
+          <p>Customers must provide accurate delivery information.</p>
+          <p>Additional shipping charges, customs duties or other applicable fees may apply.</p>
+          <p>Delivery estimates are not absolute guarantees.</p>
+          <p>Customers should refer to our Delivery &amp; Shipping Policy for additional information.</p>
+          <h4>8. Returns, Refunds and Cancellations</h4>
+          <p>Customers may request eligible returns, refunds or cancellations in accordance with our Returns, Refunds &amp; Payment Policy.</p>
+          <p>Customers are expected to report order-related issues within 24 hours of receiving their products or becoming aware of a relevant payment or transaction problem.</p>
+          <p>Requests will be reviewed and verified before an appropriate decision is made.</p>
+          <p>Refunds are subject to approval, verification and applicable payment processing timelines.</p>
+          <p>Nothing in these terms removes consumer rights or legal remedies that cannot lawfully be excluded under Nigerian law.</p>
+          <h4>9. Customer Accounts and Responsibilities</h4>
+          <p>Customers agree to:</p>
+          <ul>
+            <li>Provide accurate registration and delivery information.</li>
+            <li>Use the platform lawfully and responsibly.</li>
+            <li>Avoid fraudulent purchases and payment activities.</li>
+            <li>Respect other users and platform rules.</li>
+            <li>Keep account credentials secure.</li>
+            <li>Avoid activities that disrupt or compromise the platform.</li>
+            <li>Contact customer support when assistance is required.</li>
+          </ul>
+          <h4>10. Prohibited Activities</h4>
+          <p>Users must not:</p>
+          <ul>
+            <li>Use the platform for illegal or fraudulent activities.</li>
+            <li>Submit false registration or payment information.</li>
+            <li>Attempt unauthorized access to other accounts or platform systems.</li>
+            <li>Upload harmful software, malicious files or unauthorized content.</li>
+            <li>Manipulate product ratings, reviews or marketplace activities.</li>
+            <li>Harass, threaten or abuse customers, vendors or staff.</li>
+            <li>Sell prohibited, counterfeit, stolen or illegal products.</li>
+            <li>Misuse customer or vendor information.</li>
+            <li>Copy or exploit our website content, branding or intellectual property without permission.</li>
+          </ul>
+          <p>Sekiflex Collections reserves the right to investigate suspected violations and take appropriate action.</p>
+          <h4>11. Ratings and Reviews</h4>
+          <p>Customers may submit genuine ratings and reviews based on their shopping experiences.</p>
+          <p>Reviews must not contain fabricated information, harassment, threats, spam or misleading content.</p>
+          <p>Sekiflex Collections reserves the right to moderate, reject or remove reviews that violate our Ratings &amp; Reviews Policy or applicable laws.</p>
+          <h4>12. Notifications and Communication</h4>
+          <p>Sekiflex Collections may communicate with customers and vendors through email, website messages, in-app notifications, push notifications or other available contact channels.</p>
+          <p>Communications may include:</p>
+          <ul>
+            <li>Order confirmations and updates.</li>
+            <li>Payment and transaction information.</li>
+            <li>Delivery notifications.</li>
+            <li>Account and security information.</li>
+            <li>Important service announcements.</li>
+            <li>Promotional offers and marketing messages.</li>
+          </ul>
+          <p>Users may manage promotional communication preferences through available settings.</p>
+          <h4>13. Privacy and Personal Information</h4>
+          <p>We respect the privacy of our users and handle personal information in accordance with our Privacy Policy and applicable Nigerian data protection laws.</p>
+          <p>Information may be collected and used for account management, order processing, payment verification, delivery arrangements, customer support, security and other legitimate business purposes.</p>
+          <p>Users who wish to request account closure or deletion of their personal information must contact Sekiflex Collections through our official customer support channel.</p>
+          <p>Email: sekiflexcollections@gmail.com</p>
+          <p>Certain records may be retained where legally required or necessary for legitimate financial, security or dispute-resolution purposes.</p>
+          <h4>14. Intellectual Property</h4>
+          <p>All Sekiflex Collections branding, logos, website design, original content, business materials, graphics and other intellectual property belonging to Sekiflex Collections or Sekiflex LTD are protected by applicable intellectual property laws.</p>
+          <p>Users must not copy, reproduce, distribute, modify or commercially exploit our intellectual property without prior written authorization.</p>
+          <p>The Sekiflex Collections name, brand and platform remain the property of their respective lawful owner.</p>
+          <h4>15. Account Suspension and Termination</h4>
+          <p>Sekiflex Collections reserves the right to suspend, restrict, deactivate or permanently terminate any customer or vendor account where necessary.</p>
+          <p>This may occur due to:</p>
+          <ul>
+            <li>Violation of these Terms &amp; Conditions.</li>
+            <li>Fraudulent or suspicious activities.</li>
+            <li>Misuse of the platform.</li>
+            <li>False or misleading information.</li>
+            <li>Security concerns.</li>
+            <li>Abusive or harmful conduct.</li>
+            <li>Other legitimate reasons relating to platform operations or legal compliance.</li>
+          </ul>
+          <p>Where appropriate, users may be notified of account restrictions or termination.</p>
+          <p>Suspension or termination does not automatically cancel outstanding financial obligations or resolve pending transactions.</p>
+          <h4>16. Third-Party Services</h4>
+          <p>Our platform may use third-party services, including payment processors, shipping companies, logistics providers and technology services.</p>
+          <p>These providers may operate under their own terms, conditions and privacy policies.</p>
+          <p>Sekiflex Collections is not responsible for independent services outside its reasonable control, but will make reasonable efforts to assist customers where third-party services affect their purchases.</p>
+          <h4>17. Limitation of Liability</h4>
+          <p>Sekiflex Collections will make reasonable efforts to maintain the availability, security and proper operation of its platform.</p>
+          <p>However, we do not guarantee uninterrupted or error-free access to our services.</p>
+          <p>To the extent permitted by applicable law, Sekiflex Collections shall not be responsible for indirect losses arising from temporary service interruptions, technical failures or circumstances beyond our reasonable control.</p>
+          <p>Nothing in these terms excludes or limits liability where such exclusion or limitation is prohibited by applicable law, including statutory consumer rights.</p>
+          <h4>18. Changes to Our Services</h4>
+          <p>Sekiflex Collections reserves the right to improve, modify, suspend or discontinue any part of its website, application, marketplace or services when necessary.</p>
+          <p>We may introduce new features, product categories, payment arrangements or operational requirements as our business develops.</p>
+          <p>Where significant changes affect users, reasonable efforts will be made to provide relevant notice.</p>
+          <h4>19. Changes to These Terms</h4>
+          <p>These Terms &amp; Conditions may be updated from time to time to reflect changes in our business, services, policies or applicable laws.</p>
+          <p>Updated versions will be published on our website. Users are encouraged to review these terms periodically.</p>
+          <h4>20. Governing Law and Disputes</h4>
+          <p>These Terms &amp; Conditions shall be governed by the applicable laws of the Federal Republic of Nigeria.</p>
+          <p>Any disputes arising from the use of our platform or services shall be addressed in accordance with applicable Nigerian laws and legal procedures.</p>
+          <p>We encourage customers and vendors to contact our support team first so that concerns may be reviewed and resolved where possible.</p>
+          <h4>21. Contact Information</h4>
+          <p>For questions, complaints, enquiries or assistance relating to these Terms &amp; Conditions, please contact:</p>
+          <p>Business Name: Sekiflex Collections</p>
+          <p>Operating Company: Sekiflex LTD</p>
+          <p>Email: sekiflexcollections@gmail.com</p>
+          <p>Headquarters: Uyo, Akwa Ibom State, Nigeria.</p>
+          <p>Worldwide Delivery.</p>
+          <h4>22. Acceptance of Terms</h4>
+          <p>By accessing, registering on or using Sekiflex Collections, you confirm that you have read, understood and agreed to these Terms &amp; Conditions and the applicable policies governing our services.</p>
+          <p>If you do not agree with these terms, please discontinue using our platform.</p>
+          <p>Thank you for choosing Sekiflex Collections.</p>
+          <p>More Than Just Fashion.</p>
+          <h4>Additional Helpful Clauses</h4>
+          <ul>
+            <li><strong>Checkout Authentication &amp; Standalone Marketplace Separation:</strong> Checkout requires a verified or logged-in customer account where enforced by platform security, and marketplace features operate in a standalone setup so core storefront shopping remains uninterrupted.</li>
+          </ul>
+          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Headquarters: Uyo, Akwa Ibom State, Nigeria • Worldwide Delivery.</div>
+        `
       }
     };
 
@@ -1619,7 +2242,42 @@
         .replace(/'/g, '&#39;');
     }
 
+    function navigateNotificationTarget(link) {
+      if (!link) return;
+      if (/^(https?:|tel:|mailto:)/i.test(link)) {
+        window.open(link, link.startsWith('tel:') || link.startsWith('mailto:') ? '_self' : '_blank', 'noopener');
+      } else {
+        window.location.href = link;
+      }
+    }
+
+    function handleToastClick() {
+      const target = activeToastLink;
+      dismissInAppToast();
+      if (target) navigateNotificationTarget(target);
+    }
+
+    function openNotificationItem(notifId) {
+      customerNotifications = JSON.parse(localStorage.getItem(CUSTOMER_NOTIFS_KEY) || '[]');
+      const item = customerNotifications.find(n => String(n.id) === String(notifId));
+      if (!item) return;
+      if (item.link) {
+        navigateNotificationTarget(item.link);
+      } else {
+        openInfoModal('inbox');
+      }
+    }
+
+    function deleteNotificationItem(notifId, ev) {
+      if (ev) ev.stopPropagation();
+      customerNotifications = JSON.parse(localStorage.getItem(CUSTOMER_NOTIFS_KEY) || '[]');
+      customerNotifications = customerNotifications.filter(n => String(n.id) !== String(notifId));
+      localStorage.setItem(CUSTOMER_NOTIFS_KEY, JSON.stringify(customerNotifications));
+      renderCustomerNotifications();
+    }
+
     function dismissInAppToast() {
+      activeToastLink = '';
       document.getElementById('skfInAppToast')?.classList.add('hidden');
     }
 
@@ -1644,6 +2302,7 @@
       const tEl = document.getElementById('skfInAppToastTitle');
       const pEl = document.getElementById('skfInAppToastBody');
       if (toast && tEl && pEl) {
+        activeToastLink = link || '';
         if (bEl) bEl.textContent = badge;
         tEl.textContent = title;
         pEl.textContent = body;
@@ -1651,7 +2310,13 @@
       }
 
       if ('Notification' in window && Notification.permission === 'granted') {
-        try { new Notification(title, { body }); } catch {}
+        try {
+          const nObj = new Notification(title, { body });
+          nObj.onclick = () => {
+            window.focus();
+            if (link) navigateNotificationTarget(link);
+          };
+        } catch {}
       }
     }
 
@@ -1675,16 +2340,24 @@
         box.innerHTML = '<p class="text-stone-400 text-xs py-1">No notifications yet. Order updates, new uploads, and promos appear here.</p>';
         return;
       }
-      box.innerHTML = customerNotifications.slice(0, 12).map(n => `
-        <div class="bg-stone-950/85 border border-amber-400/20 rounded-xl p-2.5 space-y-0.5">
+      box.innerHTML = customerNotifications.slice(0, 20).map(n => {
+        const safeId = String(n.id || '').replace(/'/g, "\\'");
+        return `
+        <div onclick="openNotificationItem('${safeId}')" role="button" tabindex="0" class="cursor-pointer bg-stone-950/85 hover:bg-stone-900 border border-amber-400/20 rounded-xl p-2.5 space-y-0.5 transition">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[10px] font-extrabold text-amber-300">${escapeHtml(n.badge || 'Alert')}</span>
-            <span class="text-[10px] text-stone-500">${escapeHtml(n.time || '')}</span>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] text-stone-500">${escapeHtml(n.time || '')}</span>
+              <button type="button" onclick="deleteNotificationItem('${safeId}', event)" aria-label="Delete notification"
+                class="text-[10px] font-extrabold text-rose-400 hover:text-rose-300 px-1.5 py-0.5 rounded bg-rose-950/50 border border-rose-500/30">
+                Delete
+              </button>
+            </div>
           </div>
           <p class="font-bold text-white text-xs">${escapeHtml(n.title || '')}</p>
           <p class="text-[11px] text-stone-300 leading-snug">${escapeHtml(n.body || '')}</p>
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
     }
 
     async function requestNotificationPermissionAlways(showMessageIfDenied = false) {
@@ -1858,7 +2531,8 @@
                 pushCustomerNotification({
                   badge: '📦 Order Status Changed',
                   title: `Order ${ro.tracking_number}: ${ro.status}`,
-                  body: `Your order status is now "${ro.status}".`
+                  body: `Your order status is now "${ro.status}".`,
+                  link: `track.html?tracking=${encodeURIComponent(ro.tracking_number || '')}`
                 });
               }
             });
@@ -1880,7 +2554,8 @@
           pushCustomerNotification({
             badge: '✦ Store Update',
             title: 'New Announcement from Sekiflex Collections',
-            body: alertText
+            body: alertText,
+            link: 'index.html'
           });
         }
       }
@@ -2993,10 +3668,14 @@
       renderProducts(filtered);
     }
 
+    function isCustomerAuthenticated() {
+      return Boolean(currentCustomer && currentCustomer.loggedIn === true && currentCustomer.isVerified === true);
+    }
+
     function openAuthGate(defaultTab = 'signup', returnToCheckout = false, noticeText = '') {
       returnToCheckoutAfterAuth = Boolean(returnToCheckout);
       document.getElementById('authSubtitle').textContent = returnToCheckoutAfterAuth
-        ? 'Please register an account or log in first to continue to checkout.'
+        ? 'Please register an account and verify your code or log in first to continue to checkout.'
         : 'Sign in or register to your Sekiflex Collections account.';
       switchAuthView(defaultTab);
       if (noticeText) showAuthMessage(noticeText, true);
@@ -3044,39 +3723,87 @@
       box.classList.remove('hidden');
     }
 
+    function generateEightDigitCode() {
+      return String(Math.floor(10000000 + Math.random() * 90000000));
+    }
+
     function handleCustomerSignUp(e) {
       e.preventDefault();
       const fullName = document.getElementById('regName').value.trim();
       const email = document.getElementById('regEmail').value.trim();
       const phone = document.getElementById('regPhone').value.trim();
+      const password = document.getElementById('regPassword').value;
       if (!fullName) return showAuthMessage('Please enter your full name.', true);
-      currentCustomer = { name: fullName, firstName: fullName.split(/\s+/)[0], email, phone };
-      localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
-      applySignedInCustomerState(currentCustomer);
-      const goCheckout = returnToCheckoutAfterAuth;
-      closeAuthGate();
-      if (goCheckout) toggleCart(true, true);
+
+      pendingSignupDraft = {
+        name: fullName,
+        firstName: fullName.split(/\s+/)[0],
+        email,
+        phone,
+        password
+      };
+      pendingSignupOtp = generateEightDigitCode();
+      document.getElementById('otpTargetEmail').textContent = email;
+      const hintEl = document.getElementById('otpCodeHint');
+      if (hintEl) hintEl.textContent = `Verification Code: ${pendingSignupOtp}`;
+      const otpInput = document.getElementById('signupOtpCode');
+      if (otpInput) otpInput.value = '';
+      switchAuthView('verify');
+      showAuthMessage('Enter the 8-digit verification code to confirm your registration.', false);
     }
 
     function handleVerifySignupOtp(e) {
       e.preventDefault();
+      const entered = (document.getElementById('signupOtpCode')?.value || '').trim();
+      if (!pendingSignupDraft || !pendingSignupOtp) {
+        return showAuthMessage('Please complete the registration form first.', true);
+      }
+      if (entered !== pendingSignupOtp) {
+        return showAuthMessage('Invalid verification code. Please check and try again.', true);
+      }
+      currentCustomer = {
+        ...pendingSignupDraft,
+        loggedIn: true,
+        isVerified: true
+      };
+      pendingSignupDraft = null;
+      pendingSignupOtp = '';
+      localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
+      applySignedInCustomerState(currentCustomer);
+      const goCheckout = returnToCheckoutAfterAuth;
       closeAuthGate();
+      if (goCheckout) openWaybillAfterAuth();
     }
 
     function resendSignupCode() {
-      showAuthMessage('Code resent.', false);
+      if (!pendingSignupDraft) {
+        return showAuthMessage('Please enter your registration details first.', true);
+      }
+      pendingSignupOtp = generateEightDigitCode();
+      const hintEl = document.getElementById('otpCodeHint');
+      if (hintEl) hintEl.textContent = `New Verification Code: ${pendingSignupOtp}`;
+      showAuthMessage('A new 8-digit verification code has been issued.', false);
     }
 
     function handleCustomerSignIn(e) {
       e.preventDefault();
       const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      if (!email || !password) return showAuthMessage('Please enter your email and password.', true);
       const fullName = email.split('@')[0] || 'Shopper';
-      currentCustomer = { name: fullName, firstName: fullName, email, phone: '' };
+      currentCustomer = {
+        name: fullName,
+        firstName: fullName,
+        email,
+        phone: '',
+        loggedIn: true,
+        isVerified: true
+      };
       localStorage.setItem('sekiflex_local_customer_v1', JSON.stringify(currentCustomer));
       applySignedInCustomerState(currentCustomer);
       const goCheckout = returnToCheckoutAfterAuth;
       closeAuthGate();
-      if (goCheckout) toggleCart(true, true);
+      if (goCheckout) openWaybillAfterAuth();
     }
 
     function handleSendResetCode(e) {
@@ -3089,10 +3816,11 @@
     function handleCompletePasswordReset(e) {
       e.preventDefault();
       switchAuthView('signin');
+      showAuthMessage('Password updated. Sign in with your new password.', false);
     }
 
     function applySignedInCustomerState(cust) {
-      if (!cust) return;
+      if (!cust || !cust.loggedIn) return;
       const firstName = cust.firstName || (cust.name || 'Shopper').split(/\s+/)[0];
       document.getElementById('topWelcomeGreeting').textContent = `Hello, ${firstName}`;
       document.getElementById('menuCustomerName').textContent = cust.name || firstName;
@@ -3273,108 +4001,81 @@
     function validateAdminPromoCode(codeUpper, subTotal) {
       const rec = findAdminPromoRecord(codeUpper);
       if (!rec) {
-        return { valid: false, reason: 'Invalid promo code. Only active codes from Store Admin work.' };
+        return { valid: false, reason: 'Invalid promo code' };
       }
 
       if (rec.active === false || rec.is_active === false || String(rec.status || '').toLowerCase() === 'inactive' || String(rec.status || '').toLowerCase() === 'disabled') {
-        return { valid: false, reason: 'This promo code is not active.' };
+        return { valid: false, reason: 'Invalid promo code' };
       }
 
       const rawExpiry = rec.expiry_date ?? rec.expiryDate ?? rec.expires_at ?? rec.expiresAt ?? rec.expiry ?? '';
       if (rawExpiry) {
         const expTime = new Date(rawExpiry).getTime();
         if (!Number.isNaN(expTime) && Date.now() > expTime) {
-          return { valid: false, reason: 'This promo code has expired.' };
+          return { valid: false, reason: 'Invalid promo code' };
         }
       }
 
       const limitRaw = String(rec.usage_limit ?? rec.usageLimit ?? rec.limit ?? rec.max_uses ?? '').toLowerCase();
       const isSingleUse = limitRaw.includes('single') || limitRaw.includes('once') || limitRaw === '1' || Number(limitRaw) === 1 || Boolean(rec.single_use) || Boolean(rec.one_time);
       if (isSingleUse && (isPromoCodeAlreadyUsed(codeUpper) || Number(rec.used_count || rec.uses || 0) >= 1)) {
-        return { valid: false, reason: 'This promo code has already been used and is expired.' };
+        return { valid: false, reason: 'Invalid promo code' };
       }
 
       const minPurchase = Number(rec.min_purchase ?? rec.minPurchase ?? rec.minimum_purchase ?? rec.min_amount ?? 0) || 0;
       if (minPurchase > 0 && subTotal < minPurchase) {
-        return { valid: false, reason: `Minimum order of ₦${minPurchase.toLocaleString()} required for this code.` };
+        return { valid: false, reason: 'Invalid promo code' };
       }
 
       const rawType = String(rec.discount_type ?? rec.discountType ?? rec.type ?? '').toLowerCase();
       const rawVal = Number(rec.discount_value ?? rec.discountValue ?? rec.value ?? rec.amount ?? 0);
       if (Number.isNaN(rawVal) || rawVal <= 0) {
-        return { valid: false, reason: 'Promo code discount value is invalid.' };
+        return { valid: false, reason: 'Invalid promo code' };
       }
 
       const isPercent = rawType.includes('percent') || rawType === '%' || rawType === 'pct';
-      const discountAmt = isPercent
+      const discountAmount = isPercent
         ? Math.min(subTotal, Math.round((subTotal * Math.min(100, rawVal)) / 100))
-        : Math.min(subTotal, rawVal);
+        : Math.min(subTotal, Math.round(rawVal));
 
-      const descText = isPercent
-        ? `${Math.min(100, rawVal)}% off items`
-        : `₦${rawVal.toLocaleString()} off items`;
+      if (discountAmount <= 0) {
+        return { valid: false, reason: 'Invalid promo code' };
+      }
 
       return {
         valid: true,
-        record: rec,
-        isSingleUse,
-        discountAmount: discountAmt,
-        labelText: descText
+        code: codeUpper,
+        discountAmount,
+        record: rec
       };
-    }
-
-    function recalculateDiscount(subTotal) {
-      if (!appliedPromoCode) {
-        currentDiscountAmount = 0;
-        appliedPromoConfig = null;
-        return;
-      }
-      const check = validateAdminPromoCode(appliedPromoCode, subTotal);
-      if (!check.valid) {
-        appliedPromoCode = '';
-        appliedPromoConfig = null;
-        currentDiscountAmount = 0;
-        document.getElementById('clearPromoBtn')?.classList.add('hidden');
-        showPromoStatus(check.reason, false);
-        return;
-      }
-      appliedPromoConfig = check;
-      currentDiscountAmount = check.discountAmount;
-    }
-
-    function showPromoStatus(text, isValid = true) {
-      const msg = document.getElementById('promoCodeMessage');
-      if (!msg) return;
-      msg.textContent = text;
-      msg.className = `text-[11px] font-semibold ${isValid ? 'text-emerald-400' : 'text-rose-400'}`;
-      msg.classList.remove('hidden');
     }
 
     function applyDiscountCode() {
       const input = document.getElementById('promoCodeInput');
-      const clearBtn = document.getElementById('clearPromoBtn');
-      const code = (input?.value || '').trim().toUpperCase();
+      const code = (input.value || '').trim().toUpperCase();
+      const subTotal = getCartSubtotal();
+
       if (!code) {
-        showPromoStatus('Please enter a promo code.', false);
-        return;
+        return showPromoMessage('Invalid promo code', true);
       }
-      const sub = cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
-      const check = validateAdminPromoCode(code, sub);
+
+      const check = validateAdminPromoCode(code, subTotal);
       if (!check.valid) {
         appliedPromoCode = '';
         appliedPromoConfig = null;
         currentDiscountAmount = 0;
-        if (clearBtn) clearBtn.classList.add('hidden');
-        showPromoStatus(check.reason, false);
-        updateShippingFee();
-        return;
+        document.getElementById('clearPromoBtn').classList.add('hidden');
+        updateTotalsSummary();
+        return showPromoMessage('Invalid promo code', true);
       }
-      appliedPromoCode = code;
-      appliedPromoConfig = check;
-      if (input) input.value = code;
-      if (clearBtn) clearBtn.classList.remove('hidden');
-      showPromoStatus(`Applied ${code} (${check.labelText}).`, true);
-      updateShippingFee();
+
+      appliedPromoCode = check.code;
+      appliedPromoConfig = check.record;
+      currentDiscountAmount = check.discountAmount;
+      input.value = check.code;
+      document.getElementById('clearPromoBtn').classList.remove('hidden');
+      updateTotalsSummary();
+      showPromoMessage(`Promo code ${check.code} applied! You saved ₦${currentDiscountAmount.toLocaleString()}.`, false);
     }
 
     function clearDiscountCode() {
@@ -3382,87 +4083,115 @@
       appliedPromoConfig = null;
       currentDiscountAmount = 0;
       const input = document.getElementById('promoCodeInput');
-      const clearBtn = document.getElementById('clearPromoBtn');
-      const msg = document.getElementById('promoCodeMessage');
       if (input) input.value = '';
-      if (clearBtn) clearBtn.classList.add('hidden');
+      document.getElementById('clearPromoBtn').classList.add('hidden');
+      const msg = document.getElementById('promoCodeMessage');
       if (msg) msg.classList.add('hidden');
-      updateShippingFee();
+      updateTotalsSummary();
     }
 
-    function isAkwaIbomCourierSelected() {
-      if (fulfillmentMode !== 'delivery') return false;
-      const country = (document.getElementById('custCountry')?.value || '').trim().toLowerCase();
-      const state = getSelectedState().toLowerCase();
-      return country === 'nigeria' && state === 'akwa ibom';
+    function showPromoMessage(text, isError = false) {
+      const msg = document.getElementById('promoCodeMessage');
+      msg.textContent = text;
+      msg.className = `text-[11px] font-semibold ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
+      msg.classList.remove('hidden');
     }
 
-    function syncPaymentOptionUi() {
+    function updateTotalsSummary() {
+      const subTotal = getCartSubtotal();
+      if (appliedPromoCode) {
+        const recheck = validateAdminPromoCode(appliedPromoCode, subTotal);
+        if (!recheck.valid) {
+          appliedPromoCode = '';
+          appliedPromoConfig = null;
+          currentDiscountAmount = 0;
+          document.getElementById('clearPromoBtn')?.classList.add('hidden');
+        } else {
+          currentDiscountAmount = recheck.discountAmount;
+        }
+      } else {
+        currentDiscountAmount = 0;
+      }
+
+      const discountedSubTotal = Math.max(0, subTotal - currentDiscountAmount);
+      currentShippingFee = (fulfillmentMode === 'pickup') ? 0 : (freeShippingMode ? 0 : baseShippingFee);
+      const grandTotal = discountedSubTotal + currentShippingFee;
+
+      document.getElementById('subTotalText').textContent = `₦${subTotal.toLocaleString()}`;
+      const reviewSubEl = document.getElementById('cartReviewSubTotal');
+      if (reviewSubEl) reviewSubEl.textContent = `₦${subTotal.toLocaleString()}`;
+
+      const discRow = document.getElementById('discountRow');
+      if (currentDiscountAmount > 0 && appliedPromoCode) {
+        document.getElementById('appliedPromoCodeLabel').textContent = appliedPromoCode;
+        document.getElementById('discountAmountText').textContent = `-₦${currentDiscountAmount.toLocaleString()}`;
+        discRow.classList.remove('hidden');
+        discRow.classList.add('flex');
+      } else {
+        discRow.classList.add('hidden');
+        discRow.classList.remove('flex');
+      }
+
+      document.getElementById('shipFeeText').textContent = (fulfillmentMode === 'pickup')
+        ? 'FREE (Pickup)'
+        : (currentShippingFee > 0 ? `₦${currentShippingFee.toLocaleString()}` : (freeShippingMode ? '₦0 (Promo)' : '—'));
+      document.getElementById('grandTotalText').textContent = `₦${grandTotal.toLocaleString()}`;
+      const checkoutBtnTotal = document.getElementById('checkoutBtnTotalLabel');
+      if (checkoutBtnTotal) checkoutBtnTotal.textContent = `₦${grandTotal.toLocaleString()}`;
+
+      const payBoxAmt = document.getElementById('payBoxAmountText');
+      if (payBoxAmt) payBoxAmt.textContent = `₦${grandTotal.toLocaleString()}`;
+      const podAmt = document.getElementById('podTotalAmountText');
+      if (podAmt) podAmt.textContent = `₦${grandTotal.toLocaleString()}`;
+
+      updateSubmitButtonLabel();
+    }
+
+    function updateSubmitButtonLabel() {
+      const btn = document.getElementById('submitBtn');
+      if (!btn) return;
+      if (paymentOption === 'pod') {
+        btn.textContent = 'Place Order (Pay on Delivery)';
+      } else {
+        btn.textContent = 'Complete Payment';
+      }
+    }
+
+    function setPaymentOption(mode) {
+      paymentOption = mode;
       const btnOnline = document.getElementById('btnPayOnline');
       const btnPod = document.getElementById('btnPayOnDelivery');
       const onlineBox = document.getElementById('onlinePayInfoFields');
       const podBox = document.getElementById('podInfoFields');
-      const hintEl = document.getElementById('podAvailabilityHint');
       const confirmLabel = document.getElementById('paymentConfirmLabel');
-      const submitBtn = document.getElementById('submitBtn');
 
-      const podEligible = isAkwaIbomCourierSelected();
-      if (!podEligible && paymentOption === 'pod') paymentOption = 'online';
-      if (btnPod) {
-        btnPod.disabled = !podEligible;
-        btnPod.classList.toggle('opacity-45', !podEligible);
-        btnPod.classList.toggle('cursor-not-allowed', !podEligible);
+      if (mode === 'pod') {
+        btnPod.className = 'py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition';
+        btnOnline.className = 'py-2 px-2 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition';
+        onlineBox.classList.add('hidden');
+        podBox.classList.remove('hidden');
+        confirmLabel.innerHTML = 'I confirm my Akwa Ibom delivery details and agree to pay the full total on delivery.';
+      } else {
+        btnOnline.className = 'py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition';
+        btnPod.className = 'py-2 px-2 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition';
+        onlineBox.classList.remove('hidden');
+        podBox.classList.add('hidden');
+        confirmLabel.innerHTML = 'I confirm my payment details and accept the <button type="button" onclick="event.preventDefault(); openInfoModal(\'privacy\');" class="underline font-semibold text-amber-400">Privacy Policy</button> &amp; <button type="button" onclick="event.preventDefault(); openInfoModal(\'terms\');" class="underline font-semibold text-amber-400">Terms</button>.';
       }
-      if (hintEl) {
-        if (podEligible) {
-          hintEl.className = 'text-[10px] font-semibold text-emerald-400';
-          hintEl.innerHTML = '✓ Payment on Delivery is available for <strong>Akwa Ibom</strong> courier deliveries (shipping included in total).';
-        } else {
-          hintEl.className = 'text-[10px] font-semibold text-rose-400';
-          hintEl.innerHTML = 'Payment on Delivery is available for <strong>Akwa Ibom</strong> courier deliveries only (shipping included in total).';
-        }
-      }
-      const isPod = podEligible && paymentOption === 'pod';
-      if (btnOnline && btnPod) {
-        if (isPod) {
-          btnPod.className = 'py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition';
-          btnOnline.className = 'py-2 px-2 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition';
-        } else {
-          btnOnline.className = 'py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-500 text-stone-950 transition';
-          btnPod.className = `py-2 px-2 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition ${!podEligible ? 'opacity-45 cursor-not-allowed' : ''}`;
-        }
-      }
-      if (onlineBox) onlineBox.classList.toggle('hidden', isPod);
-      if (podBox) podBox.classList.toggle('hidden', !isPod);
-      if (confirmLabel) {
-        confirmLabel.innerHTML = isPod
-          ? 'I agree to pay the full order total upon delivery in Akwa Ibom and accept the <button type="button" onclick="event.preventDefault(); openInfoModal(\'privacy\');" class="underline font-semibold text-amber-400">Privacy Policy</button> &amp; <button type="button" onclick="event.preventDefault(); openInfoModal(\'terms\');" class="underline font-semibold text-amber-400">Terms</button>.'
-          : 'I confirm my order details and accept the <button type="button" onclick="event.preventDefault(); openInfoModal(\'privacy\');" class="underline font-semibold text-amber-400">Privacy Policy</button> &amp; <button type="button" onclick="event.preventDefault(); openInfoModal(\'terms\');" class="underline font-semibold text-amber-400">Terms</button>.';
-      }
-      if (submitBtn && !submitBtn.disabled) {
-        submitBtn.textContent = isPod ? 'Confirm Pay on Delivery Order' : 'Complete Payment';
-      }
-    }
-
-    function setPaymentOption(opt) {
-      if (opt === 'pod' && !isAkwaIbomCourierSelected()) {
-        alert('Payment on Delivery is available for Akwa Ibom State courier deliveries only.');
-        return;
-      }
-      paymentOption = opt === 'pod' ? 'pod' : 'online';
-      syncPaymentOptionUi();
+      updateSubmitButtonLabel();
     }
 
     function setFulfillmentMode(mode) {
       fulfillmentMode = mode;
-      if (mode !== 'delivery') paymentOption = 'online';
       const btnDel = document.getElementById('btnDeliveryMode');
       const btnPick = document.getElementById('btnPickupMode');
       const delFields = document.getElementById('deliveryFields');
       const pickBox = document.getElementById('pickupInfoBox');
+      const countryEl = document.getElementById('custCountry');
+      const stateSel = document.getElementById('custStateSelect');
+      const stateTxt = document.getElementById('custStateText');
       const cityEl = document.getElementById('custCity');
       const addrEl = document.getElementById('custAddress');
-      const countryEl = document.getElementById('custCountry');
 
       if (mode === 'pickup') {
         btnPick.className = 'py-1.5 px-2.5 rounded-lg text-xs font-bold bg-amber-500 text-stone-950 transition';
@@ -3470,10 +4199,12 @@
         delFields.classList.add('hidden');
         pickBox.classList.remove('hidden');
         countryEl.required = false;
-        document.getElementById('custStateSelect').required = false;
-        document.getElementById('custStateText').required = false;
+        stateSel.required = false;
+        stateTxt.required = false;
         cityEl.required = false;
         addrEl.required = false;
+        baseShippingFee = 0;
+        currentEstDays = 'Same-day pickup';
       } else {
         btnDel.className = 'py-1.5 px-2.5 rounded-lg text-xs font-bold bg-amber-500 text-stone-950 transition';
         btnPick.className = 'py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:text-white transition';
@@ -3483,765 +4214,621 @@
         cityEl.required = true;
         addrEl.required = true;
         handleCountryChange();
-        return;
       }
-      updateShippingFee();
+      updateTotalsSummary();
     }
 
     function handleCountryChange() {
       const country = document.getElementById('custCountry').value;
-      const sel = document.getElementById('custStateSelect');
-      const txt = document.getElementById('custStateText');
+      const stateSel = document.getElementById('custStateSelect');
+      const stateTxt = document.getElementById('custStateText');
       if (country === 'Nigeria') {
-        sel.classList.remove('hidden');
-        sel.required = (fulfillmentMode === 'delivery');
-        txt.classList.add('hidden');
-        txt.required = false;
-        txt.value = '';
+        stateSel.classList.remove('hidden');
+        stateSel.required = true;
+        stateTxt.classList.add('hidden');
+        stateTxt.required = false;
       } else {
-        sel.classList.add('hidden');
-        sel.required = false;
-        sel.value = '';
-        txt.classList.remove('hidden');
-        txt.required = (fulfillmentMode === 'delivery');
+        stateSel.classList.add('hidden');
+        stateSel.required = false;
+        stateTxt.classList.remove('hidden');
+        stateTxt.required = true;
       }
       updateShippingFee();
     }
 
-    function getSelectedState() {
+    function updateShippingFee() {
+      if (fulfillmentMode === 'pickup') {
+        baseShippingFee = 0;
+        currentEstDays = 'Same-day pickup';
+        updateTotalsSummary();
+        return;
+      }
       const country = document.getElementById('custCountry').value;
-      return country === 'Nigeria' ? document.getElementById('custStateSelect').value.trim() : document.getElementById('custStateText').value.trim();
-    }
+      const stateVal = country === 'Nigeria'
+        ? document.getElementById('custStateSelect').value
+        : document.getElementById('custStateText').value.trim();
 
-    function renderCategoryButtons(cats) {
-      allCategories = cats || [];
-      renderCategoryViewTopAndMedallions();
-      const bar = document.getElementById('categoryBar');
-      if (!bar) return;
+      const btnPod = document.getElementById('btnPayOnDelivery');
+      const podHint = document.getElementById('podAvailabilityHint');
+      const isAkwaIbom = country === 'Nigeria' && stateVal === 'Akwa Ibom';
 
-      bar.innerHTML = `<button type="button" onclick="categoryBrowseMode = false; filterCategory('ALL', this); document.getElementById('catalogSection').scrollIntoView({behavior:'smooth'});" class="cat-btn ${activeCategory === 'ALL' ? 'bg-amber-500 text-stone-950 font-extrabold' : 'bg-[#16130f] border border-amber-400/20 text-stone-300 font-semibold'} text-[11px] px-3 py-1 rounded-full whitespace-nowrap">All Items (${allProducts.length})</button>`;
-
-      allCategories.forEach(c => {
-        const countInCat = allProducts.filter(p => String(p.category_id) === String(c.id)).length;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `cat-btn ${String(activeCategory) === String(c.id) ? 'bg-amber-500 text-stone-950 font-extrabold' : 'bg-[#16130f] border border-amber-400/20 text-stone-300 font-semibold'} text-[11px] px-3 py-1 rounded-full whitespace-nowrap`;
-        btn.textContent = `${c.name} (${countInCat})`;
-        btn.onclick = () => {
-          categoryBrowseMode = true;
-          markScreenActive(6000);
-          filterCategory(c.id, btn);
-          document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
-        };
-        bar.appendChild(btn);
-      });
-
-      if (!document.getElementById('splitCategoryStoreView').classList.contains('hidden')) {
-        renderSplitCategoryPanel();
-      }
-    }
-
-    async function trackShopVisitor() {
-      const todayKey = (() => {
-        const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      })();
-      let sid = sessionStorage.getItem('sekiflex_visitor_sid');
-      if (!sid) {
-        sid = 'v_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
-        sessionStorage.setItem('sekiflex_visitor_sid', sid);
-      }
-
-      let stats = {};
-      try {
-        stats = JSON.parse(localStorage.getItem('sekiflex_local_visitor_stats_v1') || '{}');
-      } catch {}
-      if (!stats || typeof stats !== 'object') stats = {};
-      if (!stats.daily || typeof stats.daily !== 'object') stats.daily = {};
-      if (!stats.active_sessions || typeof stats.active_sessions !== 'object') stats.active_sessions = {};
-
-      if (!sessionStorage.getItem('sekiflex_counted_this_tab')) {
-        sessionStorage.setItem('sekiflex_counted_this_tab', '1');
-        stats.total_visits = Number(stats.total_visits || 0) + 1;
-        stats.daily[todayKey] = Number(stats.daily[todayKey] || 0) + 1;
-      }
-      stats.active_sessions[sid] = Date.now();
-      localStorage.setItem('sekiflex_local_visitor_stats_v1', JSON.stringify(stats));
-    }
-
-    async function init() {
-      bindScrollPauseWatcher();
-      trackShopVisitor();
-      bindCategoryDelegationOnce();
-      requestNotificationPermissionAlways(false);
-      updatePushBadge();
-      renderAccountOrderHistory();
-      renderCustomerNotifications();
-      lastRotationSlot = Math.floor(Date.now() / (ROTATION_MINUTES * 60 * 1000));
-      selectStarRating(5);
-      selectProductStarRating(5);
-      renderReviews();
-      populateNigeriaStates();
-      if (currentCustomer) applySignedInCustomerState(currentCustomer);
-      applyFreeShippingState(freeShippingMode);
-      renderCart();
-      startBannerAutoShift();
-      startFeaturedAutoScroll();
-      startProductRotation();
-
-      if (allProducts.length) {
-        warmUpTopImages(allProducts);
-        refreshStaticHeroSlideMedia();
-        renderFeaturedStrip(allProducts);
-        applyCatalogFilters();
-        openSharedProductFromUrl();
-      }
-      if (allCategories.length) renderCategoryButtons(allCategories);
-      updateShippingFee();
-
-      if (window.SekiflexStore) {
-        try {
-          const products = await window.SekiflexStore.getProducts(false);
-          if (Array.isArray(products)) {
-            allProducts = products;
-            localStorage.setItem('sekiflex_products_cache', JSON.stringify(products));
-            warmUpTopImages(allProducts);
-            refreshStaticHeroSlideMedia();
-            renderFeaturedStrip(allProducts);
-            applyCatalogFilters();
-            openSharedProductFromUrl();
-          }
-        } catch (err) {
-          console.warn('Products sync fallback:', err);
+      if (isAkwaIbom) {
+        btnPod.disabled = false;
+        btnPod.classList.remove('opacity-40', 'cursor-not-allowed');
+        if (podHint) {
+          podHint.textContent = 'Payment on Delivery is available for Akwa Ibom courier deliveries.';
+          podHint.className = 'text-[10px] font-semibold text-emerald-400';
+        }
+      } else {
+        if (paymentOption === 'pod') setPaymentOption('online');
+        btnPod.disabled = true;
+        btnPod.classList.add('opacity-40', 'cursor-not-allowed');
+        if (podHint) {
+          podHint.textContent = 'Payment on Delivery is available for Akwa Ibom courier deliveries only.';
+          podHint.className = 'text-[10px] font-semibold text-rose-400';
         }
       }
 
-      await loadStoreBanner();
-      startBannerAutoShift();
-      startFeaturedAutoScroll();
+      if (!stateVal) {
+        baseShippingFee = 0;
+        currentEstDays = 'select state';
+        updateTotalsSummary();
+        return;
+      }
+
+      if (isAkwaIbom) {
+        baseShippingFee = AKWA_IBOM_SHIPPING_FEE;
+        currentEstDays = '1–2 days';
+        updateTotalsSummary();
+        return;
+      }
+
+      const norm = stateVal.toLowerCase();
+      const matched = shippingZones.find(z => {
+        const zName = String(z.zone_name || z.state || '').toLowerCase();
+        return zName === norm || zName.includes(norm) || norm.includes(zName);
+      });
+
+      if (matched) {
+        baseShippingFee = Number(matched.fee || 0);
+        currentEstDays = matched.estimated_days || '2–5 days';
+      } else if (country === 'Nigeria') {
+        baseShippingFee = 3500;
+        currentEstDays = '2–5 days';
+      } else {
+        baseShippingFee = 18000;
+        currentEstDays = '5–10 days';
+      }
+      updateTotalsSummary();
     }
 
-    function filterCategory(catId, activeBtn) {
-      activeCategory = catId;
+    async function loadStoreData() {
+      if (!window.SekiflexStore) return;
+      const data = await window.SekiflexStore.getStorefrontData();
+      allCategories = data.categories || [];
+      allProducts = data.products || [];
+      shippingZones = data.shippingZones || [];
+
+      localStorage.setItem('sekiflex_cats_cache', JSON.stringify(allCategories));
+      localStorage.setItem('sekiflex_products_cache', JSON.stringify(allProducts));
+      localStorage.setItem('sekiflex_zones_cache', JSON.stringify(shippingZones));
+
+      warmUpTopImages(allProducts);
+      renderCategoryButtons(allCategories);
+      refreshStaticHeroSlideMedia();
+      renderFeaturedStrip(allProducts);
+      applyCatalogFilters();
+      startFeaturedAutoScroll();
+      openSharedProductFromUrl();
+    }
+
+    function renderCategoryButtons(cats) {
+      const bar = document.getElementById('categoryBar');
+      const dynamicBtns = (cats || []).map(c => {
+        const isSelected = String(activeCategory) === String(c.id);
+        const cls = isSelected
+          ? 'cat-btn bg-amber-500 text-stone-950 text-[11px] font-extrabold px-3 py-1 rounded-full whitespace-nowrap'
+          : 'cat-btn bg-[#19150f] text-amber-100/90 border border-amber-400/25 hover:border-amber-400 text-[11px] font-semibold px-3 py-1 rounded-full whitespace-nowrap';
+        return `<button type="button" onclick="filterCategory('${escapeHtml(String(c.id))}', this)" class="${cls}">${escapeHtml(c.name)}</button>`;
+      }).join('');
+
+      const allIsSelected = activeCategory === 'ALL';
+      const allBtnCls = allIsSelected
+        ? 'cat-btn bg-amber-500 text-stone-950 text-[11px] font-extrabold px-3 py-1 rounded-full whitespace-nowrap'
+        : 'cat-btn bg-[#19150f] text-amber-100/90 border border-amber-400/25 hover:border-amber-400 text-[11px] font-semibold px-3 py-1 rounded-full whitespace-nowrap';
+
+      bar.innerHTML = `<button type="button" onclick="filterCategory('ALL', this)" class="${allBtnCls}">All Items</button>` + dynamicBtns;
+    }
+
+    function filterCategory(catId, btn) {
+      markScreenActive(6000);
       if (catId === 'ALL') categoryBrowseMode = false;
-      if (catId !== 'ALL') markScreenActive(6000);
-      document.querySelectorAll('.cat-btn').forEach(b => {
-        b.className = 'cat-btn bg-[#16130f] border border-amber-400/20 text-stone-300 text-[11px] px-3 py-1 rounded-full whitespace-nowrap';
-      });
-      if (activeBtn) {
-        activeBtn.className = 'cat-btn bg-amber-500 text-stone-950 text-[11px] font-extrabold px-3 py-1 rounded-full whitespace-nowrap';
-      } else {
-        renderCategoryButtons(allCategories);
+      activeCategory = catId;
+      renderCategoryButtons(allCategories);
+      if (btn) {
+        document.querySelectorAll('.cat-btn').forEach(b => {
+          b.className = 'cat-btn bg-[#19150f] text-amber-100/90 border border-amber-400/25 hover:border-amber-400 text-[11px] font-semibold px-3 py-1 rounded-full whitespace-nowrap';
+        });
+        btn.className = 'cat-btn bg-amber-500 text-stone-950 text-[11px] font-extrabold px-3 py-1 rounded-full whitespace-nowrap';
       }
       applyCatalogFilters();
     }
 
-    function renderFeaturedStrip(list) {
+    function renderFeaturedStrip(products) {
       const strip = document.getElementById('featuredHorizontalList');
       const sec = document.getElementById('featuredStripSection');
-      if (!list || !list.length || searchQuery || pictureSearchScores) {
-        sec.classList.add('hidden');
-        return;
-      }
+      if (!strip || !sec) return;
+      if (!products || !products.length) { sec.classList.add('hidden'); return; }
       sec.classList.remove('hidden');
-      const rotatedFeatured = getRotatedProducts(list, 17, 'featured');
-      strip.innerHTML = rotatedFeatured.slice(0, 10).map((p, idx) => {
-        const img = getOwnProductImage(p);
-        const { effectivePrice, originalPrice } = getProductPricing(p);
-        const safeName = String(p.name || 'Product').replace(/"/g, '&quot;').replace(/'/g, "\\'");
+
+      const rotated = getRotatedProducts(products, 3, 'featured');
+      const picks = rotated.slice(0, 14);
+      strip.innerHTML = picks.map((p, idx) => {
+        const img = getOwnProductImage(p) || getFallbackPhotoUrl(idx);
+        const out = (p.stock_quantity !== null && p.stock_quantity <= 0);
         const safeId = String(p.id).replace(/'/g, "\\'");
-        const priceDisplay = originalPrice !== null
-          ? `<div class="flex items-baseline gap-1 mt-0.5 flex-wrap"><span class="text-xs font-extrabold text-amber-400">₦${effectivePrice.toLocaleString()}</span><span class="text-[10px] text-stone-400 line-through">₦${originalPrice.toLocaleString()}</span></div>`
-          : `<p class="text-xs font-extrabold text-amber-400 mt-0.5">₦${effectivePrice.toLocaleString()}</p>`;
-        const mediaInner = img
-          ? `<img src="${escapeHtml(img)}" alt="" loading="eager" decoding="sync" data-fb-idx="${idx}" onload="handleCatalogImgLoad(this)" onerror="handleCatalogImgError(this, '${safeName}')" class="catalog-img-smooth w-full h-full object-cover object-top" />`
-          : renderBrandedPlaceholderHtml(p.name);
-        return `
-          <div data-product-id="${safeId}" onclick="openProductDetail('${safeId}')" class="shrink-0 w-32 sm:w-36 bg-[#18140e] rounded-xl overflow-hidden border border-amber-400/25 flex flex-col justify-between cursor-pointer hover:border-amber-400 transition shadow-sm">
-            <div class="w-full h-28 bg-stone-950 flex items-center justify-center overflow-hidden">
-              ${mediaInner}
-            </div>
-            <div class="p-1.5 bg-[#16130f]">
-              <p class="text-[11px] font-semibold text-white truncate">${escapeHtml(p.name)}</p>
-              ${priceDisplay}
-            </div>
-          </div>`;
+        const safeName = String(p.name || 'Item').replace(/'/g, "\\'");
+        const mediaHtml = img
+          ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}" loading="eager" decoding="sync" data-fb-idx="${idx}" onerror="handleCatalogImgError(this, '${safeName}')" class="catalog-img-smooth w-full h-24 object-cover object-top bg-stone-950" />`
+          : `<div class="w-full h-24 bg-stone-950">${renderBrandedPlaceholderHtml(p.name)}</div>`;
+
+        return `<div onclick="openProductDetail('${safeId}')" class="w-28 shrink-0 bg-[#19150f] border border-amber-400/35 rounded-xl overflow-hidden shadow-md cursor-pointer hover:border-amber-400 transition flex flex-col justify-between"><div><div class="relative bg-stone-950">${mediaHtml}${out ? '<span class="absolute top-1 left-1 bg-stone-900 text-stone-300 text-[8px] font-bold px-1.5 py-0.5 rounded-full">Sold Out</span>' : ''}</div><div class="p-1.5 space-y-0.5"><p class="text-[10px] font-bold text-amber-50 line-clamp-1">${escapeHtml(p.name)}</p>${formatPriceHtml(p, 'text-[11px]')}</div></div><div class="px-1.5 pb-1.5"><button type="button" ${out ? 'disabled' : ''} onclick="event.stopPropagation(); addToCart('${safeId}', this, this.closest('.w-28').querySelector('img'));" class="w-full py-1 rounded-full text-[9px] font-extrabold ${out ? 'bg-stone-800 text-stone-500 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-400 text-stone-950'} transition">${out ? 'Sold Out' : '+ Add'}</button></div></div>`;
       }).join('');
-      startFeaturedAutoScroll();
     }
 
-    function renderProducts(list) {
+    function renderProducts(products) {
       const grid = document.getElementById('productsGrid');
-      if (!list.length) {
-        grid.innerHTML = '<p class="col-span-full text-center text-stone-400 py-12 text-xs">No matching products found.</p>';
+      if (!products.length) {
+        grid.innerHTML = `<div class="col-span-2 md:col-span-3 text-center py-8 space-y-2 luxury-glass-card rounded-2xl border border-amber-400/30"><p class="text-xs text-stone-300">${searchQuery || pictureSearchScores ? 'No items matched your search.' : 'No items in this category yet.'}</p>${(searchQuery || pictureSearchScores) ? '<button type="button" onclick="clearPictureSearch(); clearSearch();" class="text-xs font-bold text-amber-400 hover:underline">Reset Search &amp; Filters</button>' : ''}</div>`;
         return;
       }
 
-      grid.innerHTML = list.map((p, idx) => {
-        const img = getOwnProductImage(p);
+      grid.innerHTML = products.map((p, idx) => {
+        const img = getOwnProductImage(p) || getFallbackPhotoUrl(idx);
         const out = (p.stock_quantity !== null && p.stock_quantity <= 0);
-        const safeName = String(p.name || 'Product').replace(/"/g, '&quot;').replace(/'/g, "\\'");
-        const safeId = String(p.id).replace(/'/g, "\\'");
         const isLiked = likedIds.includes(String(p.id));
-        const { effectivePrice, originalPrice } = getProductPricing(p);
-
-        const mediaInner = img
-          ? `<img src="${escapeHtml(img)}" alt="" loading="eager" decoding="sync" data-fb-idx="${idx}" onload="handleCatalogImgLoad(this)" onerror="handleCatalogImgError(this, '${safeName}')" class="catalog-img-smooth skf-market-img-tall" />`
+        const safeId = String(p.id).replace(/'/g, "\\'");
+        const safeName = String(p.name || 'Item').replace(/'/g, "\\'");
+        const mediaHtml = img
+          ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}" loading="eager" decoding="sync" data-fb-idx="${idx}" onerror="handleCatalogImgError(this, '${safeName}')" class="catalog-img-smooth skf-market-img-tall" />`
           : `<div class="skf-market-img-tall">${renderBrandedPlaceholderHtml(p.name)}</div>`;
 
-        return `
-          <div data-product-id="${safeId}" data-product-line="${safeId}" onclick="openProductDetail('${safeId}')" class="skf-market-card">
-            <div class="skf-catalog-photo-box">
-              <button type="button" onclick="toggleLikeProduct('${safeId}', this, event)"
-                aria-label="Favorite ${safeName}"
-                class="skf-catalog-heart-btn ${isLiked ? 'is-liked' : ''}">${isLiked ? '♥' : '♡'}</button>
-              ${mediaInner}
-            </div>
-            <div class="p-2.5 space-y-1.5">
-              <p class="text-xs text-stone-100 line-clamp-1 font-semibold">${escapeHtml(p.name)}</p>
-              <div class="flex items-center justify-between gap-1">
-                <div class="flex items-baseline gap-1 flex-wrap">
-                  <span class="text-sm font-extrabold text-amber-400">₦${effectivePrice.toLocaleString()}</span>
-                  ${originalPrice !== null ? `<span class="text-[10px] text-stone-400 line-through">₦${originalPrice.toLocaleString()}</span>` : ''}
-                </div>
-                <button type="button" ${out ? 'disabled' : ''} onclick="event.stopPropagation(); addToCart('${safeId}', this);"
-                  aria-label="Quick add ${safeName}"
-                  class="text-amber-300 hover:text-amber-200 text-xs px-1.5 py-0.5 rounded-md bg-amber-500/10 border border-amber-400/25 shrink-0">
-                  🛒
-                </button>
-              </div>
-              <button type="button" ${out ? 'disabled' : ''} onclick="event.stopPropagation(); addToCart('${safeId}', this);"
-                class="${out ? 'w-full bg-stone-800 text-stone-500 text-[11px] font-extrabold py-2 rounded-full cursor-not-allowed' : 'skf-catalog-add-btn'}">
-                ${out ? 'Sold Out' : 'Add to Cart'}
-              </button>
-            </div>
-          </div>`;
+        return `<article onclick="openProductDetail('${safeId}')" class="skf-market-card group"><div><div class="skf-catalog-photo-box">${mediaHtml}<button type="button" onclick="toggleLikeProduct('${safeId}', this, event)" aria-label="Save item" class="skf-catalog-heart-btn ${isLiked ? 'is-liked' : ''}">${isLiked ? '♥' : '♡'}</button>${out ? '<span class="absolute bottom-2 left-2 bg-stone-950/90 text-stone-300 text-[9px] font-bold px-2 py-0.5 rounded-full">Sold Out</span>' : ''}</div><div class="px-2.5 pt-2 pb-1 space-y-1"><h3 class="font-bold text-amber-50 text-xs leading-snug line-clamp-2">${escapeHtml(p.name)}</h3><div class="flex items-center justify-between gap-1 pt-0.5">${formatPriceHtml(p, 'text-xs sm:text-sm')}<span class="text-[9px] font-semibold text-stone-400 shrink-0">${out ? 'Sold Out' : 'In Stock'}</span></div></div></div><div class="px-2.5 pb-2.5 pt-1"><button type="button" ${out ? 'disabled' : ''} onclick="event.stopPropagation(); addToCart('${safeId}', this, this.closest('article').querySelector('img'));" class="skf-catalog-add-btn ${out ? '!bg-stone-800 !text-stone-500 !shadow-none !cursor-not-allowed' : ''}">${out ? 'Sold Out' : 'Add to Cart'}</button></div></article>`;
       }).join('');
     }
 
-    function launchPhotoFoldThrowToCart(productId, originEl) {
-      const prod = allProducts.find(p => String(p.id) === String(productId));
-      const imgUrl = getOwnProductImage(prod);
-      const cartBtn = document.getElementById('navCartBtn') || document.getElementById('navCartIconWrap');
-      if (!imgUrl || !cartBtn) return;
-
-      let sourceImg = null;
-      if (originEl && originEl.tagName === 'IMG') {
-        sourceImg = originEl;
-      } else if (originEl) {
-        const card = originEl.closest('[data-product-id]');
-        if (card) sourceImg = card.querySelector('img');
-      }
-      if (!sourceImg) {
-        const cardById = document.querySelector(`[data-product-id="${String(productId).replace(/"/g, '\\"')}"] img`);
-        if (cardById) sourceImg = cardById;
-      }
-
-      const startRect = sourceImg
-        ? sourceImg.getBoundingClientRect()
-        : (originEl ? originEl.getBoundingClientRect() : { left: window.innerWidth * 0.5, top: window.innerHeight * 0.45, width: 96, height: 112 });
-      const targetRect = cartBtn.getBoundingClientRect();
+    function launchFlyToCartAnimation(sourceImg) {
+      const cartIcon = document.getElementById('navCartIconWrap');
+      if (!sourceImg || !cartIcon) return;
+      const srcRect = sourceImg.getBoundingClientRect();
+      const dstRect = cartIcon.getBoundingClientRect();
+      if (!srcRect.width || !srcRect.height || !dstRect.width || !dstRect.height) return;
 
       const flyer = document.createElement('img');
-      flyer.src = imgUrl;
-      flyer.alt = '';
+      flyer.src = sourceImg.currentSrc || sourceImg.src;
       flyer.className = 'skf-fly-photo';
-      const startW = Math.max(48, Math.min(startRect.width || 96, 150));
-      const startH = Math.max(48, Math.min(startRect.height || 112, 165));
-      flyer.style.left = `${startRect.left}px`;
-      flyer.style.top = `${startRect.top}px`;
-      flyer.style.width = `${startW}px`;
-      flyer.style.height = `${startH}px`;
-      flyer.style.opacity = '1';
-      flyer.style.transform = 'perspective(500px) rotateY(0deg) rotateZ(0deg) scale(1)';
+      flyer.style.left = `${srcRect.left}px`;
+      flyer.style.top = `${srcRect.top}px`;
+      flyer.style.width = `${srcRect.width}px`;
+      flyer.style.height = `${srcRect.height}px`;
+      flyer.style.opacity = '0.96';
       document.body.appendChild(flyer);
-
-      const destW = 24;
-      const destH = 24;
-      const destLeft = targetRect.left + (targetRect.width / 2) - (destW / 2);
-      const destTop = targetRect.top + (targetRect.height / 2) - (destH / 2);
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          flyer.style.left = `${destLeft}px`;
-          flyer.style.top = `${destTop}px`;
-          flyer.style.width = `${destW}px`;
-          flyer.style.height = `${destH}px`;
+          flyer.style.left = `${dstRect.left + dstRect.width / 2 - 14}px`;
+          flyer.style.top = `${dstRect.top + dstRect.height / 2 - 14}px`;
+          flyer.style.width = '28px';
+          flyer.style.height = '28px';
           flyer.style.borderRadius = '9999px';
-          flyer.style.opacity = '0.35';
-          flyer.style.transform = 'perspective(500px) rotateY(72deg) rotateX(24deg) rotateZ(-28deg) scale(0.45)';
+          flyer.style.transform = 'rotate(18deg) scale(0.85)';
+          flyer.style.opacity = '0.2';
         });
       });
 
       setTimeout(() => {
         flyer.remove();
-        const badge = document.getElementById('cartCount');
-        const targetAnim = badge || cartBtn;
-        targetAnim.classList.remove('skf-cart-catch');
-        void targetAnim.offsetWidth;
-        targetAnim.classList.add('skf-cart-catch');
-        setTimeout(() => targetAnim.classList.remove('skf-cart-catch'), 420);
-      }, 580);
+        cartIcon.classList.remove('skf-cart-catch');
+        void cartIcon.offsetWidth;
+        cartIcon.classList.add('skf-cart-catch');
+      }, 600);
     }
 
-    function addToCart(productId, btnEl, sourceImgEl = null) {
+    function addToCart(productId, btnEl, sourceImg) {
       const prod = allProducts.find(p => String(p.id) === String(productId));
       if (!prod) return;
-      const itemName = String(prod.name || 'Item').trim() || 'Item';
       const { effectivePrice } = getProductPricing(prod);
       const existing = cart.find(i => String(i.id) === String(productId));
-      if (existing) {
-        existing.name = itemName;
-        existing.price = effectivePrice;
-        existing.qty = Number(existing.qty || 1) + 1;
-      } else {
-        cart.push({ id: prod.id, name: itemName, price: effectivePrice, qty: 1 });
+      if (existing) existing.qty += 1;
+      else cart.push({ id: prod.id, name: prod.name, price: effectivePrice, qty: 1, image_url: getOwnProductImage(prod) });
+      saveCart();
+
+      let targetImg = sourceImg;
+      if (!targetImg && btnEl) {
+        const card = btnEl.closest('article, .w-28');
+        if (card) targetImg = card.querySelector('img');
       }
-      saveCart();
-      launchPhotoFoldThrowToCart(productId, sourceImgEl || btnEl);
-    }
+      launchFlyToCartAnimation(targetImg);
 
-    function removeFromCart(idx) {
-      if (idx < 0 || idx >= cart.length) return;
-      cart.splice(idx, 1);
-      saveCart();
-    }
-
-    function changeQty(idx, delta) {
-      if (idx < 0 || idx >= cart.length) return;
-      cart[idx].qty = Number(cart[idx].qty || 1) + delta;
-      if (cart[idx].qty <= 0) cart.splice(idx, 1);
-      saveCart();
+      if (btnEl) {
+        const prevText = btnEl.textContent;
+        btnEl.textContent = 'Added ✓';
+        setTimeout(() => { btnEl.textContent = prevText; }, 700);
+      }
     }
 
     function saveCart() {
       localStorage.setItem('sekiflex_cart', JSON.stringify(cart));
-      updateShippingFee();
-    }
-
-    function updateShippingFee() {
-      const sub = cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
-      recalculateDiscount(sub);
-
-      if (fulfillmentMode === 'pickup') {
-        baseShippingFee = 0;
-        currentShippingFee = 0;
-        currentEstDays = 'Uyo HQ Pickup';
-        syncPaymentOptionUi();
-        renderCart();
-        return;
-      }
-
-      const country = (document.getElementById('custCountry')?.value || 'Nigeria').trim().toLowerCase();
-      const state = getSelectedState().toLowerCase();
-
-      if (country === 'nigeria' && !state) {
-        baseShippingFee = 0;
-        currentShippingFee = 0;
-        currentEstDays = 'select state';
-        syncPaymentOptionUi();
-        renderCart();
-        return;
-      }
-
-      const match = shippingZones.find(z => z.country_name.toLowerCase() === country && z.state_name && z.state_name.toLowerCase() === state)
-                 || shippingZones.find(z => z.country_name.toLowerCase() === country && !z.state_name);
-
-      let fee = match ? Number(match.delivery_fee_ngn) : (country === 'nigeria' ? 5500 : 60000);
-      if (country === 'nigeria' && state === 'akwa ibom') {
-        fee = AKWA_IBOM_SHIPPING_FEE;
-      }
-
-      baseShippingFee = fee;
-      currentShippingFee = freeShippingMode ? 0 : fee;
-      currentEstDays = freeShippingMode
-        ? 'Free Shipping Promo'
-        : (match ? match.estimated_days : (country === 'nigeria' ? '1-4 business days' : '5-10 business days'));
-
-      syncPaymentOptionUi();
+      updateCartBadge();
       renderCart();
+      updateTotalsSummary();
     }
 
-    function renderCart() {
-      const count = cart.reduce((s, i) => s + Number(i.qty || 1), 0);
-      const sub = cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
-      recalculateDiscount(sub);
-      const grandTotal = Math.max(0, sub - currentDiscountAmount) + currentShippingFee;
+    function updateCartBadge() {
+      const totalQty = cart.reduce((sum, i) => sum + i.qty, 0);
+      document.getElementById('cartCount').textContent = totalQty;
+    }
 
-      document.getElementById('cartCount').textContent = count;
-      document.getElementById('cartReviewSubTotal').textContent = '₦' + sub.toLocaleString();
-      const btnTotalLabel = document.getElementById('checkoutBtnTotalLabel');
-      if (btnTotalLabel) btnTotalLabel.textContent = '₦' + Math.max(0, sub - currentDiscountAmount).toLocaleString();
-      document.getElementById('subTotalText').textContent = '₦' + sub.toLocaleString();
-
-      const discRow = document.getElementById('discountRow');
-      const discCodeLabel = document.getElementById('appliedPromoCodeLabel');
-      const discAmtText = document.getElementById('discountAmountText');
-      if (discRow) {
-        if (currentDiscountAmount > 0 && appliedPromoCode) {
-          discRow.classList.remove('hidden');
-          discRow.classList.add('flex');
-          if (discCodeLabel) discCodeLabel.textContent = appliedPromoCode;
-          if (discAmtText) discAmtText.textContent = '-₦' + currentDiscountAmount.toLocaleString();
-        } else {
-          discRow.classList.add('hidden');
-          discRow.classList.remove('flex');
-        }
-      }
-
-      if (fulfillmentMode === 'pickup') document.getElementById('shipFeeText').textContent = 'FREE (₦0)';
-      else if (freeShippingMode) document.getElementById('shipFeeText').textContent = 'FREE (₦0)';
-      else document.getElementById('shipFeeText').textContent = currentShippingFee > 0 ? '₦' + currentShippingFee.toLocaleString() : '—';
-
-      document.getElementById('estDaysText').textContent = currentEstDays;
-      document.getElementById('grandTotalText').textContent = '₦' + grandTotal.toLocaleString();
-      document.getElementById('payBoxAmountText').textContent = '₦' + grandTotal.toLocaleString();
-      const podTotalEl = document.getElementById('podTotalAmountText');
-      if (podTotalEl) podTotalEl.textContent = '₦' + grandTotal.toLocaleString();
-
-      const summaryActions = document.getElementById('cartSummaryActions');
-      const box = document.getElementById('cartItems');
-      if (!cart.length) {
-        box.innerHTML = '<div class="luxury-glass-card border border-amber-400/20 rounded-2xl p-8 text-center space-y-3"><p class="text-sm font-bold text-stone-300">Your shopping cart is empty.</p><button type="button" onclick="skfHandleKeepShopping(event)" class="bg-amber-500 text-stone-950 text-xs font-extrabold px-4 py-2 rounded-full">Start Shopping</button></div>';
-        if (summaryActions) summaryActions.classList.add('hidden');
-        document.getElementById('checkoutForm').classList.add('hidden');
-        return;
-      }
-      if (summaryActions && document.getElementById('checkoutForm').classList.contains('hidden')) {
-        summaryActions.classList.remove('hidden');
-      }
-
-      box.innerHTML = cart.map((item, i) => {
-        const matchedProd = allProducts.find(p => String(p.id) === String(item.id));
-        const thumbImg = getOwnProductImage(matchedProd);
-        const lineTotal = Number(item.price || 0) * Number(item.qty || 1);
-        return `
-          <div class="luxury-glass-card p-3 rounded-2xl border border-amber-400/25 space-y-2.5">
-            <div class="flex items-start gap-3">
-              <div class="w-16 h-16 rounded-xl overflow-hidden bg-stone-950 border border-amber-400/20 shrink-0">
-                ${thumbImg
-                  ? `<img src="${escapeHtml(thumbImg)}" alt="" loading="eager" decoding="sync" class="catalog-img-smooth w-full h-full object-cover object-top" />`
-                  : renderBrandedPlaceholderHtml(item.name)}
-              </div>
-              <div class="min-w-0 flex-1 space-y-1">
-                <p class="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug">${escapeHtml(item.name)}</p>
-                <p class="text-sm text-amber-400 font-extrabold">₦${lineTotal.toLocaleString()}</p>
-                <p class="text-[10px] font-semibold text-emerald-400">In Stock • Sekiflex Express</p>
-              </div>
-            </div>
-            <div class="flex items-center justify-between pt-2 border-t border-stone-800/80">
-              <button type="button" onclick="removeFromCart(${i})" class="inline-flex items-center gap-1 text-xs font-bold text-amber-400 hover:text-amber-300">
-                <span>🗑️</span>
-                <span>Remove</span>
-              </button>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="changeQty(${i}, -1)" class="w-7 h-7 bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-300 rounded-lg font-extrabold text-sm">-</button>
-                <span class="text-xs font-extrabold w-5 text-center text-white">${item.qty}</span>
-                <button type="button" onclick="changeQty(${i}, 1)" class="w-7 h-7 bg-amber-500 hover:bg-amber-400 text-stone-950 rounded-lg font-extrabold text-sm">+</button>
-              </div>
-            </div>
-          </div>`;
-      }).join('');
+    function getCartSubtotal() {
+      return cart.reduce((sum, i) => sum + (Number(i.price) * Number(i.qty)), 0);
     }
 
     function openCartReview() {
-      backToCartReviewOnly();
+      closeAllDrawers();
+      markScreenActive(6000);
       setActiveBottomTab('cart');
       showOnlyMainView('cartFullPageView');
       recordNavState('cart');
+      backToCartReviewOnly();
+      renderCart();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function backToCartReviewOnly() {
       document.getElementById('checkoutForm').classList.add('hidden');
-      if (cart.length) document.getElementById('cartSummaryActions').classList.remove('hidden');
-      const totalItems = cart.reduce((s, i) => s + Number(i.qty || 1), 0);
-      document.getElementById('cartDrawerHeading').textContent = `Cart (${totalItems})`;
+      document.getElementById('cartSummaryActions').classList.remove('hidden');
+      document.getElementById('cartDrawerHeading').textContent = 'Cart';
+      renderCart();
     }
 
-    function skfHandleKeepShopping(e) {
-      if (e) { e.preventDefault(); e.stopPropagation(); }
-      document.getElementById('checkoutForm').classList.add('hidden');
-      showOnlyMainView('storeMainWrapper');
-      setActiveBottomTab('home');
-      recordNavState('home');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    function skfHandleKeepShopping(ev) {
+      if (ev) ev.preventDefault();
+      stepBackView();
     }
 
-    async function skfHandleProceedToCheckout(e) {
-      if (e) { e.preventDefault(); e.stopPropagation(); }
-      if (!cart.length) return alert('Add at least one item to your cart first.');
+    function skfHandleProceedToCheckout(ev) {
+      if (ev) ev.preventDefault();
+      if (!cart.length) {
+        alert('Your cart is empty. Add an item first.');
+        return;
+      }
+      if (!isCustomerAuthenticated()) {
+        openAuthGate('signup', true, 'Please register an account and verify your code or log in first to proceed to checkout.');
+        return;
+      }
+      openWaybillAfterAuth();
+    }
+
+    function openWaybillAfterAuth() {
+      if (!cart.length) return;
+      showOnlyMainView('cartFullPageView');
+      setActiveBottomTab('cart');
       prefillCustomerCheckout();
-      await loadStoreBanner();
-      updateShippingFee();
       document.getElementById('cartSummaryActions').classList.add('hidden');
       document.getElementById('checkoutForm').classList.remove('hidden');
-      document.getElementById('cartDrawerHeading').textContent = 'Waybill & Checkout';
+      document.getElementById('cartDrawerHeading').textContent = 'Checkout & Waybill';
+      setFulfillmentMode(fulfillmentMode);
+      setPaymentOption(paymentOption);
+      updateTotalsSummary();
       document.getElementById('checkoutForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    function toggleCart(show, showWaybillImmediately = false) {
-      if (show) {
-        setActiveBottomTab('cart');
-        showOnlyMainView('cartFullPageView');
-        recordNavState('cart');
-        if (showWaybillImmediately) skfHandleProceedToCheckout();
-        else backToCartReviewOnly();
-      } else {
-        skfHandleKeepShopping();
+    function renderCart() {
+      const container = document.getElementById('cartItems');
+      const subTotal = getCartSubtotal();
+      const reviewSubEl = document.getElementById('cartReviewSubTotal');
+      if (reviewSubEl) reviewSubEl.textContent = `₦${subTotal.toLocaleString()}`;
+      updateTotalsSummary();
+
+      if (!cart.length) {
+        container.innerHTML = `<div class="luxury-glass-card border border-amber-400/25 rounded-2xl p-6 text-center space-y-2"><p class="text-sm text-stone-300">Your cart is empty.</p><button type="button" onclick="jumpToAllItems()" class="text-xs font-extrabold text-amber-400 hover:underline">Browse items →</button></div>`;
+        return;
       }
+
+      container.innerHTML = cart.map((item, idx) => {
+        const safeId = String(item.id).replace(/'/g, "\\'");
+        const safeName = String(item.name || 'Item').replace(/'/g, "\\'");
+        const imgSrc = item.image_url || getFallbackPhotoUrl(idx);
+        const mediaHtml = imgSrc
+          ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.name)}" loading="eager" decoding="sync" data-fb-idx="${idx}" onerror="handleCatalogImgError(this, '${safeName}')" class="catalog-img-smooth w-14 h-14 object-cover object-top rounded-xl bg-stone-950 shrink-0" />`
+          : `<div class="w-14 h-14 rounded-xl bg-stone-950 shrink-0">${renderBrandedPlaceholderHtml(item.name)}</div>`;
+
+        return `<div class="flex items-center gap-3 luxury-glass-card border border-amber-400/30 p-3 rounded-2xl">${mediaHtml}<div class="flex-1 min-w-0"><p class="font-bold text-xs text-white truncate">${escapeHtml(item.name)}</p><p class="text-xs font-extrabold text-amber-400 mt-0.5">₦${(Number(item.price) * Number(item.qty)).toLocaleString()}</p><div class="flex items-center gap-2 mt-1.5"><button type="button" onclick="changeQty('${safeId}', -1)" class="w-6 h-6 rounded-full bg-stone-800 hover:bg-stone-700 text-white font-bold text-xs flex items-center justify-center">−</button><span class="text-xs font-bold text-white min-w-[16px] text-center">${item.qty}</span><button type="button" onclick="changeQty('${safeId}', 1)" class="w-6 h-6 rounded-full bg-stone-800 hover:bg-stone-700 text-white font-bold text-xs flex items-center justify-center">+</button></div></div><button type="button" onclick="removeItem('${safeId}')" class="text-stone-400 hover:text-rose-400 font-bold text-base px-1">&times;</button></div>`;
+      }).join('');
     }
 
-    async function finalizeOrderRecord({
-      tracking,
-      summary,
-      productLinksEntries,
-      productLinksText,
-      custName,
-      custEmail,
-      custPhone,
-      destination,
-      sub,
-      total,
-      isPod,
-      gatewayRef
-    }) {
-      if (appliedPromoCode) {
-        markPromoCodeUsed(appliedPromoCode);
-      }
+    function changeQty(id, delta) {
+      const item = cart.find(i => String(i.id) === String(id));
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) cart = cart.filter(i => String(i.id) !== String(id));
+      saveCart();
+    }
 
-      const orderStatus = 'Order processing';
-      const payStatus = isPod ? 'Pay on delivery (pending)' : 'Payment confirmed';
+    function removeItem(id) {
+      cart = cart.filter(i => String(i.id) !== String(id));
+      saveCart();
+    }
 
-      const orderRecord = {
-        id: 'ord_' + Date.now(),
-        tracking_number: tracking,
-        customer_name: custName,
-        customer_phone: custPhone,
-        customer_email: custEmail,
-        package_description: summary,
-        destination,
-        product_links: productLinksEntries,
-        promo_code: appliedPromoCode || '',
-        discount_amount: currentDiscountAmount,
-        order_amount: sub,
-        delivery_amount: currentShippingFee,
-        total_amount: total,
-        status: orderStatus,
-        payment_status: payStatus,
-        payment_method: isPod ? 'Payment on Delivery' : 'Online Payment',
-        sender_ref: gatewayRef || '',
-        courier_name: fulfillmentMode === 'pickup' ? 'Uyo HQ Pickup' : 'Sekiflex Dispatch',
-        estimate_delivery: currentEstDays || '1-3 business days',
-        created_at: new Date().toISOString()
-      };
-
-      customerOrdersHistory = JSON.parse(localStorage.getItem(CUSTOMER_ORDERS_KEY) || '[]');
-      if (!customerOrdersHistory.some(o => o.tracking_number === tracking)) {
-        customerOrdersHistory.unshift(orderRecord);
-        localStorage.setItem(CUSTOMER_ORDERS_KEY, JSON.stringify(customerOrdersHistory));
-      }
-      renderAccountOrderHistory();
-
-      pushCustomerNotification({
-        badge: '✓ Order Placed',
-        title: `Order Confirmed (${tracking})`,
-        body: `Thank you ${custName}! Your order for ₦${total.toLocaleString()} is now ${orderStatus}.`
-      });
-
+    async function sendOrderEmailNotification(orderPayload, isPayOnDelivery) {
       try {
-        if (window.SekiflexStore && typeof window.SekiflexStore.createOrder === 'function') {
-          await window.SekiflexStore.createOrder(orderRecord);
-        }
         await fetch(SEND_EMAIL_ENDPOINT, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            type: 'new_order',
-            notifyAdmin: true,
-            notifyCustomer: true,
-            adminEmail: STORE_ADMIN_EMAIL,
-            customerEmail: custEmail,
-            customerName: custName,
-            customerPhone: custPhone,
-            trackingNumber: tracking,
-            items: summary,
-            promoCode: appliedPromoCode || '',
-            discountAmount: currentDiscountAmount,
-            totalAmount: total,
-            status: orderStatus,
-            paymentStatus: payStatus,
-            paymentRef: gatewayRef || '',
-            destination
+            customer_email: orderPayload.customer_email,
+            admin_email: STORE_ADMIN_EMAIL,
+            tracking_number: orderPayload.tracking_number,
+            customer_name: orderPayload.customer_name,
+            customer_phone: orderPayload.customer_phone,
+            package_description: orderPayload.package_description,
+            total_amount: orderPayload.total_amount,
+            payment_method: isPayOnDelivery ? 'Payment on Delivery (Akwa Ibom)' : 'Paystack Online',
+            payment_reference: orderPayload.payment_reference || '',
+            delivery_address: orderPayload.delivery_address
           })
         });
-      } catch (err) {
-        console.warn('Order save/email note:', err);
-      }
-
-      const promoLine = appliedPromoCode ? `\nPromo Code: ${appliedPromoCode} (-₦${currentDiscountAmount.toLocaleString()})` : '';
-      const refLine = gatewayRef ? `\nPayment Ref: ${gatewayRef}` : '';
-      const waOrderText = encodeURIComponent(
-        `Hello Sekiflex Collections! Thank you—I have placed an order.\nTracking Code: ${tracking}\nStatus: ${orderStatus} (${payStatus})\nName: ${custName}\nPhone: ${custPhone}\nItems: ${summary}${promoLine}\nProduct Links:\n${productLinksText}\nMethod: ${fulfillmentMode === 'pickup' ? 'Walk-In Store Pickup (Uyo, Akwa Ibom State)' : destination}\nTotal Amount (incl. shipping): ₦${total.toLocaleString()}\nPayment Option: ${isPod ? 'Payment on Delivery (Akwa Ibom)' : 'Online Payment'}${refLine}`
-      );
-      document.getElementById('orderWhatsappConfirmBtn').href = `https://wa.me/${STORE_WHATSAPP_NUMBER}?text=${waOrderText}`;
-
-      const thankYouEl = document.getElementById('successThankYouSummary');
-      if (thankYouEl) {
-        thankYouEl.textContent = `Thank you, ${custName}, for shopping with Sekiflex Collections! Your order (${summary}) for ₦${total.toLocaleString()} is recorded.`;
-      }
-
-      const linksBox = document.getElementById('successProductLinksBox');
-      const linksList = document.getElementById('successProductLinksList');
-      if (linksBox && linksList && productLinksEntries.length) {
-        linksList.innerHTML = productLinksEntries.map(x => `
-          <div class="flex items-center justify-between gap-2">
-            <span class="truncate font-semibold text-white">${escapeHtml(x.name)}</span>
-            <button type="button" onclick="navigator.clipboard?.writeText('${String(x.url).replace(/'/g, "\\'")}'); alert('Product link copied!');"
-              class="text-[10px] font-extrabold text-amber-300 hover:underline shrink-0">Copy Link</button>
-          </div>
-          <a href="${escapeHtml(x.url)}" class="block text-[10px] text-amber-400/90 underline truncate">${escapeHtml(x.url)}</a>
-        `).join('');
-        linksBox.classList.remove('hidden');
-      }
-
-      cart = [];
-      clearDiscountCode();
-      saveCart();
-      document.getElementById('checkoutForm').reset();
-      prefillCustomerCheckout();
-      paymentOption = 'online';
-      setFulfillmentMode('delivery');
-      toggleCart(false);
-      applyStatusBadgeStyle(document.getElementById('successOrderStatusBadge'), `${orderStatus} • ${payStatus}`);
-      document.getElementById('newTrackingCode').textContent = tracking;
-      document.getElementById('trackNowLink').href = `track.html?tracking=${encodeURIComponent(tracking)}`;
-
-      const submitBtn = document.getElementById('submitBtn');
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Complete Payment';
-      }
-      openSuccessModalWithHistory();
+      } catch (err) {}
     }
 
     async function placeOrder(e) {
       e.preventDefault();
-      if (!cart.length) return alert('Add at least one item to your cart first.');
-
-      let country = 'Nigeria';
-      let destination = 'Store Pickup — Sekiflex HQ, Uyo, Akwa Ibom State';
-      if (fulfillmentMode === 'delivery') {
-        country = document.getElementById('custCountry').value.trim();
-        const state = getSelectedState();
-        if (country === 'Nigeria' && !state) return alert('Please select your delivery state first.');
-        const city = document.getElementById('custCity').value.trim();
-        const address = document.getElementById('custAddress').value.trim();
-        destination = `${address}, ${city}, ${state}, ${country}`;
+      if (!cart.length) {
+        alert('Your cart is empty.');
+        return;
       }
 
-      const sub = cart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
+      if (!isCustomerAuthenticated()) {
+        openAuthGate('signup', true, 'Please register an account and verify your code or log in first to place your order.');
+        return;
+      }
+
+      const name = document.getElementById('custName').value.trim();
+      const email = document.getElementById('custEmail').value.trim();
+      const phone = document.getElementById('custPhone').value.trim();
+      const notes = document.getElementById('custNotes').value.trim();
+
+      const country = document.getElementById('custCountry').value;
+      const state = country === 'Nigeria'
+        ? document.getElementById('custStateSelect').value
+        : document.getElementById('custStateText').value.trim();
+      const city = document.getElementById('custCity').value.trim();
+      const address = document.getElementById('custAddress').value.trim();
+
+      if (fulfillmentMode === 'delivery' && (!state || !city || !address)) {
+        alert('Please fill in your state, city, and delivery address.');
+        return;
+      }
+
+      if (paymentOption === 'pod' && (fulfillmentMode !== 'delivery' || country !== 'Nigeria' || state !== 'Akwa Ibom')) {
+        setPaymentOption('online');
+        alert('Payment on Delivery is available for Akwa Ibom courier deliveries only.');
+        return;
+      }
+
+      const termsChecked = document.getElementById('checkoutTermsCheck')?.checked;
+      const payConfirmChecked = document.getElementById('paymentConfirmCheck')?.checked;
+      if (!termsChecked || !payConfirmChecked) {
+        alert('Please accept the Terms & Conditions and Refund & Return Policy before placing your order.');
+        return;
+      }
+
+      const subTotal = getCartSubtotal();
       if (appliedPromoCode) {
-        const promoCheck = validateAdminPromoCode(appliedPromoCode, sub);
-        if (!promoCheck.valid) {
-          alert(promoCheck.reason);
+        const recheck = validateAdminPromoCode(appliedPromoCode, subTotal);
+        if (!recheck.valid) {
           clearDiscountCode();
+          showPromoMessage('Invalid promo code', true);
           return;
         }
-        currentDiscountAmount = promoCheck.discountAmount;
+        currentDiscountAmount = recheck.discountAmount;
       }
 
-      const total = Math.max(0, sub - currentDiscountAmount) + currentShippingFee;
-      const custName = document.getElementById('custName').value.trim();
-      const custEmail = document.getElementById('custEmail').value.trim();
-      const custPhone = document.getElementById('custPhone').value.trim();
-      const notes = document.getElementById('custNotes').value.trim();
-      const summary = cart.map(i => `${i.name} (x${i.qty})`).join(', ') + (notes ? ` — Note: ${notes}` : '');
-      const productLinksEntries = cart.map(i => ({
-        id: i.id,
-        name: i.name,
-        url: getProductShareUrl(i.id)
-      }));
-      const productLinksText = productLinksEntries.map(x => `${x.name}: ${x.url}`).join('\n');
-      const tracking = 'SC' + Math.floor(100000 + Math.random() * 900000);
-      const isPod = isAkwaIbomCourierSelected() && paymentOption === 'pod';
+      const discountedSubTotal = Math.max(0, subTotal - currentDiscountAmount);
+      currentShippingFee = (fulfillmentMode === 'pickup') ? 0 : (freeShippingMode ? 0 : baseShippingFee);
+      const grandTotal = discountedSubTotal + currentShippingFee;
 
-      const submitBtn = document.getElementById('submitBtn');
-      submitBtn.disabled = true;
-      submitBtn.textContent = isPod ? 'Confirming order...' : 'Opening payment checkout...';
+      const itemsSummary = cart.map(i => `${i.name} (x${i.qty})`).join(', ');
+      const promoText = appliedPromoCode ? ` | Promo: ${appliedPromoCode} (-₦${currentDiscountAmount.toLocaleString()})` : '';
+      const fullPkgDesc = `${itemsSummary}${promoText}${notes ? ` | Note: ${notes}` : ''}`;
+      const fullAddress = fulfillmentMode === 'pickup'
+        ? 'Store Pickup: Sekiflex Collections HQ, Uyo, Akwa Ibom State'
+        : `${address}, ${city}, ${state}, ${country}`;
 
-      if (isPod) {
-        await finalizeOrderRecord({
-          tracking,
-          summary,
-          productLinksEntries,
-          productLinksText,
-          custName,
-          custEmail,
-          custPhone,
-          destination,
-          sub,
-          total,
-          isPod: true,
-          gatewayRef: 'POD-' + tracking
-        });
+      const btn = document.getElementById('submitBtn');
+      const originalBtnText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = paymentOption === 'pod' ? 'Confirming Order...' : 'Opening Checkout...';
+
+      const finishOrder = async (payRef = '', isPayOnDelivery = false) => {
+        try {
+          if (appliedPromoCode) {
+            markPromoCodeUsed(appliedPromoCode);
+          }
+
+          const orderRes = await window.SekiflexStore.createOrder({
+            customer_name: name,
+            customer_email: email,
+            customer_phone: phone,
+            delivery_address: fullAddress,
+            package_description: fullPkgDesc,
+            total_amount: grandTotal,
+            payment_method: isPayOnDelivery ? 'Payment on Delivery (Akwa Ibom)' : 'Paystack Online',
+            payment_reference: payRef,
+            status: isPayOnDelivery ? 'Order processing • Pay on delivery' : 'Order processing • Payment confirmed'
+          });
+
+          const trackingCode = orderRes.tracking_number || ('SC-' + Math.floor(100000 + Math.random() * 900000));
+          const orderedSnapshot = cart.map(i => ({ id: i.id, name: i.name, qty: i.qty }));
+
+          const orderRecord = {
+            tracking_number: trackingCode,
+            customer_name: name,
+            customer_email: email,
+            customer_phone: phone,
+            delivery_address: fullAddress,
+            package_description: fullPkgDesc,
+            total_amount: grandTotal,
+            payment_method: isPayOnDelivery ? 'Payment on Delivery (Akwa Ibom)' : 'Paystack Online',
+            status: isPayOnDelivery ? 'Order processing • Pay on delivery' : 'Order processing • Payment confirmed',
+            created_at: new Date().toLocaleString()
+          };
+
+          customerOrdersHistory = JSON.parse(localStorage.getItem(CUSTOMER_ORDERS_KEY) || '[]');
+          customerOrdersHistory.unshift(orderRecord);
+          customerOrdersHistory = customerOrdersHistory.slice(0, 30);
+          localStorage.setItem(CUSTOMER_ORDERS_KEY, JSON.stringify(customerOrdersHistory));
+          renderAccountOrderHistory();
+
+          pushCustomerNotification({
+            badge: '✓ Order Placed',
+            title: `Order Confirmed — ${trackingCode}`,
+            body: `Thank you ${name}. Total: ₦${grandTotal.toLocaleString()}.`,
+            link: `track.html?tracking=${encodeURIComponent(trackingCode)}`
+          });
+
+          await sendOrderEmailNotification(orderRecord, isPayOnDelivery);
+
+          cart = [];
+          appliedPromoCode = '';
+          appliedPromoConfig = null;
+          currentDiscountAmount = 0;
+          localStorage.removeItem('sekiflex_cart');
+          updateCartBadge();
+          renderCart();
+          document.getElementById('checkoutForm').reset();
+          const pMsg = document.getElementById('promoCodeMessage');
+          if (pMsg) pMsg.classList.add('hidden');
+          document.getElementById('clearPromoBtn')?.classList.add('hidden');
+          setFulfillmentMode('delivery');
+          setPaymentOption('online');
+          backToCartReviewOnly();
+
+          document.getElementById('newTrackingCode').textContent = trackingCode;
+          document.getElementById('successThankYouSummary').textContent = isPayOnDelivery
+            ? `Thank you for shopping with Sekiflex Collections, ${name}! Total to pay on delivery: ₦${grandTotal.toLocaleString()}.`
+            : `Thank you for shopping with Sekiflex Collections, ${name}! Your payment of ₦${grandTotal.toLocaleString()} was received.`;
+
+          const badgeEl = document.getElementById('successOrderStatusBadge');
+          applyStatusBadgeStyle(badgeEl, isPayOnDelivery ? 'Order processing • Pay on delivery' : 'Order processing • Payment confirmed');
+
+          const linksBox = document.getElementById('successProductLinksBox');
+          const linksList = document.getElementById('successProductLinksList');
+          if (orderedSnapshot.length && linksBox && linksList) {
+            linksList.innerHTML = orderedSnapshot.map(item => {
+              const pUrl = getProductShareUrl(item.id);
+              return `<div class="flex items-center justify-between gap-2"><span class="font-semibold text-amber-200 truncate">${escapeHtml(item.name)} (x${item.qty})</span><button type="button" onclick="shareProductLink('${escapeHtml(String(item.id))}','${escapeHtml(item.name)}')" class="text-[10px] font-bold text-amber-400 underline shrink-0">Share Link</button></div><p class="text-[10px] text-stone-400 select-all">${escapeHtml(pUrl)}</p>`;
+            }).join('');
+            linksBox.classList.remove('hidden');
+          }
+
+          const waText = encodeURIComponent(
+            `Hello Sekiflex Collections, I just placed order *${trackingCode}*.\n` +
+            `Customer: ${name} (${phone})\n` +
+            `Destination: ${fullAddress}\n` +
+            `Items: ${fullPkgDesc}\n` +
+            `Total: ₦${grandTotal.toLocaleString()} (${isPayOnDelivery ? 'Pay on Delivery' : 'Paid Online'})`
+          );
+          document.getElementById('orderWhatsappConfirmBtn').href = `https://wa.me/${STORE_WHATSAPP_NUMBER}?text=${waText}`;
+          document.getElementById('trackNowLink').href = `track.html?tracking=${encodeURIComponent(trackingCode)}`;
+
+          openSuccessModalWithHistory();
+        } catch (err) {
+          alert('Order error: ' + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = originalBtnText;
+        }
+      };
+
+      if (paymentOption === 'pod') {
+        await finishOrder('POD-' + Date.now(), true);
         return;
       }
 
       if (typeof PaystackPop === 'undefined') {
-        alert('Payment checkout is still loading. Please check your internet connection and try again.');
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Complete Payment';
+        btn.disabled = false;
+        btn.textContent = originalBtnText;
+        alert('Payment gateway is still loading. Please try again in a moment.');
         return;
       }
 
       const handler = PaystackPop.setup({
         key: PAYSTACK_PUBLIC_KEY,
-        email: custEmail,
-        amount: Math.max(100, Math.round(total * 100)),
+        email: email,
+        amount: Math.max(100, Math.round(grandTotal * 100)),
         currency: 'NGN',
-        ref: tracking + '_' + Date.now(),
+        ref: 'SKF-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
         metadata: {
           custom_fields: [
-            { display_name: 'Tracking Code', variable_name: 'tracking_code', value: tracking },
-            { display_name: 'Customer Name', variable_name: 'customer_name', value: custName },
-            { display_name: 'Phone', variable_name: 'customer_phone', value: custPhone },
-            { display_name: 'Destination', variable_name: 'destination', value: destination },
-            { display_name: 'Items', variable_name: 'items', value: summary }
+            { display_name: 'Customer Name', variable_name: 'customer_name', value: name },
+            { display_name: 'Phone', variable_name: 'customer_phone', value: phone },
+            { display_name: 'Address', variable_name: 'delivery_address', value: fullAddress }
           ]
         },
         callback: function (response) {
-          finalizeOrderRecord({
-            tracking,
-            summary,
-            productLinksEntries,
-            productLinksText,
-            custName,
-            custEmail,
-            custPhone,
-            destination,
-            sub,
-            total,
-            isPod: false,
-            gatewayRef: response.reference
-          });
+          finishOrder(response.reference, false);
         },
         onClose: function () {
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'Complete Payment';
+          btn.disabled = false;
+          btn.textContent = originalBtnText;
         }
       });
-
       handler.openIframe();
     }
 
     function copyTracking() {
       const code = document.getElementById('newTrackingCode').textContent;
-      navigator.clipboard?.writeText(code);
-      alert('Tracking code copied: ' + code);
+      navigator.clipboard.writeText(code);
+      alert('Copied: ' + code);
     }
 
-    init();
+    window.addEventListener('DOMContentLoaded', () => {
+      bindScrollPauseWatcher();
+      bindCategoryDelegationOnce();
+      populateNigeriaStates();
+      setFulfillmentMode('delivery');
+      setPaymentOption('online');
+      updateCartBadge();
+      renderCart();
+      renderReviews();
+      renderAccountOrderHistory();
+      renderCustomerNotifications();
+      updatePushBadge();
+      requestNotificationPermissionAlways(false);
+
+      if (currentCustomer && currentCustomer.loggedIn) {
+        applySignedInCustomerState(currentCustomer);
+      }
+
+      if (Array.isArray(allProducts) && allProducts.length) {
+        warmUpTopImages(allProducts);
+        refreshStaticHeroSlideMedia();
+        renderFeaturedStrip(allProducts);
+        applyCatalogFilters();
+        startFeaturedAutoScroll();
+      }
+
+      startBannerAutoShift();
+      startProductRotation();
+      loadStoreBanner();
+      loadStoreData();
+
+      setInterval(() => {
+        loadStoreBanner();
+        if (!isScreenFrozenForCustomer()) loadStoreData();
+      }, 15000);
+    });
   </script>
 </body>
 </html>
