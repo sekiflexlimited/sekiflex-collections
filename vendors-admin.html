@@ -140,14 +140,45 @@
     const CACHE_PRODUCTS_KEY = 'sekiflex_admin_vendor_products_cache_v1';
     const LOCAL_VENDORS_KEY = 'sekiflex_local_vendors_v1';
     const LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_local_vendor_products_v1';
+    const PAUSE_RECEIVE_EMAIL_KEY = 'sekiflex_pause_receive_email_v1';
+    const PAUSE_VENDOR_EMAILS_KEY = 'sekiflex_pause_vendor_emails_v1';
     const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
     const SUPPORT_EMAIL = 'Sekiflexcollections@gmail.com';
     const SUPPORT_WHATSAPP_URL = 'https://wa.me/2349069037617';
     let allVendorsList = [];
     let allVendorProductsList = [];
+    let isEmailPausedByToggle = false;
     const expandedVendorIds = new Set();
     const docPreviewRegistry = new Map();
     let activeBlobUrl = '';
+
+    function isVendorEmailPaused() {
+      try {
+        return (
+          localStorage.getItem(PAUSE_VENDOR_EMAILS_KEY) === '1' ||
+          localStorage.getItem(PAUSE_RECEIVE_EMAIL_KEY) === '1' ||
+          isEmailPausedByToggle === true
+        );
+      } catch {
+        return Boolean(isEmailPausedByToggle);
+      }
+    }
+
+    async function syncEmailPauseFromStoreConfig() {
+      if (!window.SekiflexStore || typeof window.SekiflexStore.getConfig !== 'function') return;
+      try {
+        const cfg = await window.SekiflexStore.getConfig();
+        const pref = Array.isArray(cfg?.store_settings)
+          ? cfg.store_settings.find(s => s && s.id === 'email_preferences')
+          : null;
+        if (pref && (typeof pref.vendor_emails_paused === 'boolean' || typeof pref.receive_emails_paused === 'boolean')) {
+          const pausedVal = Boolean(pref.vendor_emails_paused ?? pref.receive_emails_paused);
+          isEmailPausedByToggle = pausedVal;
+          localStorage.setItem(PAUSE_VENDOR_EMAILS_KEY, pausedVal ? '1' : '0');
+          localStorage.setItem(PAUSE_RECEIVE_EMAIL_KEY, pausedVal ? '1' : '0');
+        }
+      } catch {}
+    }
 
     function readJsonArray(storage, key) {
       try {
@@ -416,6 +447,10 @@
     }
 
     async function sendVendorDecisionEmail(vendor, decision) {
+      if (isVendorEmailPaused()) {
+        return { accepted: false, paused: true, detail: 'receive email is paused' };
+      }
+
       const email = String(vendor?.email || '').trim();
       if (!email) {
         return { accepted: false, detail: 'missing vendor email' };
@@ -505,6 +540,10 @@
     }
 
     async function sendVendorProductStatusEmail(product, nextStatus) {
+      if (isVendorEmailPaused()) {
+        return { accepted: false, paused: true, detail: 'receive email is paused' };
+      }
+
       const vendorMatch = allVendorsList.find(
         v => String(v.id) === String(product?.vendor_id)
           || String(v.email || '').toLowerCase() === String(product?.vendor_email || '').toLowerCase()
@@ -517,16 +556,17 @@
       }
 
       const normalized = String(nextStatus || '').toLowerCase();
+      const isApproved = normalized === 'approved';
       const badge = getStatusBadgeMeta(normalized, 'product');
       const productName = String(product?.name || 'Your Product').trim();
       const storeName = String(product?.vendor_store_name || vendorMatch?.store_name || 'Your Store').trim();
       const contactLine = ` Questions or concerns? Reach us on WhatsApp (${SUPPORT_WHATSAPP_URL}) or email (${SUPPORT_EMAIL}).`;
 
-      const message = normalized === 'approved'
+      const message = isApproved
         ? `Hello ${storeName}, your product "${productName}" has been APPROVED and published on Sekiflex Collections.${contactLine}`
         : `Hello ${storeName}, your product "${productName}" status is now ${badge.label}. Please contact Sekiflex Collections support if you have questions or need clarification.${contactLine}`;
 
-      const subject = normalized === 'approved'
+      const subject = isApproved
         ? `Sekiflex Collections: Product Approved — ${productName}`
         : `Sekiflex Collections: Product Status (${badge.label}) — ${productName}`;
 
@@ -550,7 +590,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            type: `vendor_product_${normalized}`,
+            type: isApproved ? 'vendor_product_approved' : 'vendor_product_rejected',
             template: `vendor_product_${normalized}`,
             emailKind: `vendor_product_${normalized}`,
             status: normalized,
@@ -597,10 +637,13 @@
           is_declined: isDeclined
         };
 
+        let storeSyncFailed = '';
         if (window.SekiflexStore && typeof window.SekiflexStore.updateVendor === 'function') {
           try {
             await window.SekiflexStore.updateVendor(vendorId, patch);
-          } catch {}
+          } catch (syncErr) {
+            storeSyncFailed = syncErr?.message || 'store sync warning';
+          }
         }
 
         syncLocalVendorStatus(vendorId, patch);
@@ -613,14 +656,21 @@
         saveCachedAdminState();
 
         let bannerMsg = `Vendor status updated to "${nextStatus}".`;
-        let bannerErr = false;
+        let bannerErr = Boolean(storeSyncFailed);
 
         if (targetVendor) {
           const emailRes = await sendVendorDecisionEmail(targetVendor, nextStatus);
-          bannerMsg = emailRes.accepted
-            ? `Vendor "${targetVendor.store_name || vendorId}" marked ${nextStatus} and email sent to ${targetVendor.email}.`
-            : `Vendor "${targetVendor.store_name || vendorId}" marked ${nextStatus}, but email could not be sent (${emailRes.detail || 'check mail service'}).`;
-          bannerErr = !emailRes.accepted;
+          if (emailRes.paused) {
+            bannerMsg = `Vendor "${targetVendor.store_name || vendorId}" marked ${nextStatus}. Email paused by your toggle.`;
+          } else if (emailRes.accepted) {
+            bannerMsg = `Vendor "${targetVendor.store_name || vendorId}" marked ${nextStatus} and email sent to ${targetVendor.email}.`;
+          } else {
+            bannerMsg = `Vendor "${targetVendor.store_name || vendorId}" marked ${nextStatus}, but email notice: ${emailRes.detail || 'check mail service'}.`;
+            bannerErr = true;
+          }
+          if (storeSyncFailed) {
+            bannerMsg += ` (Store sync: ${storeSyncFailed})`;
+          }
         }
 
         showAdminBanner(bannerMsg, bannerErr);
@@ -636,15 +686,20 @@
         const isApproved = nextStatus === 'approved';
         const patch = {
           status: nextStatus,
+          approval_status: isApproved ? 'approved' : nextStatus,
           is_approved: isApproved,
+          is_active: isApproved,
           published: isApproved,
           in_stock: isApproved ? true : targetProd?.in_stock
         };
 
+        let storeSyncFailed = '';
         if (window.SekiflexStore && typeof window.SekiflexStore.updateVendorProduct === 'function') {
           try {
             await window.SekiflexStore.updateVendorProduct(productId, patch);
-          } catch {}
+          } catch (syncErr) {
+            storeSyncFailed = syncErr?.message || 'store sync warning';
+          }
         }
 
         syncLocalProductStatus(productId, patch);
@@ -656,14 +711,23 @@
         });
         saveCachedAdminState();
 
-        let bannerMsg = `Vendor product ${nextStatus}.`;
-        let bannerErr = false;
+        const liveStateText = isApproved ? 'live on shop.html' : 'hidden from shop.html';
+        let bannerMsg = `Vendor product ${nextStatus} (${liveStateText}).`;
+        let bannerErr = Boolean(storeSyncFailed);
+
         if (targetProd) {
           const mailRes = await sendVendorProductStatusEmail(targetProd, nextStatus);
-          bannerMsg = mailRes.accepted
-            ? `Product "${targetProd.name}" ${nextStatus} and vendor notified by email.`
-            : `Product "${targetProd.name}" ${nextStatus} (email notice: ${mailRes.detail || 'pending/check mail service'}).`;
-          bannerErr = !mailRes.accepted;
+          if (mailRes.paused) {
+            bannerMsg = `Product "${targetProd.name}" ${nextStatus} (${liveStateText}). Email paused by your toggle.`;
+          } else if (mailRes.accepted) {
+            bannerMsg = `Product "${targetProd.name}" ${nextStatus} (${liveStateText}) and vendor notified by email.`;
+          } else {
+            bannerMsg = `Product "${targetProd.name}" ${nextStatus} (${liveStateText}), but email notice: ${mailRes.detail || 'check mail service'}.`;
+            bannerErr = true;
+          }
+          if (storeSyncFailed) {
+            bannerMsg += ` (Store sync: ${storeSyncFailed})`;
+          }
         }
 
         showAdminBanner(bannerMsg, bannerErr);
@@ -755,11 +819,11 @@
       const reviewedBox = document.getElementById('reviewedVendorProductsList');
 
       const pending = productsSource.filter(
-        p => !(p.is_approved === true && String(p.status || '').toLowerCase() === 'approved')
+        p => !(p.is_approved === true || String(p.status || '').toLowerCase() === 'approved')
           && String(p.status || 'pending').toLowerCase() !== 'rejected'
       );
       const reviewed = productsSource.filter(
-        p => (p.is_approved === true && String(p.status || '').toLowerCase() === 'approved')
+        p => (p.is_approved === true || String(p.status || '').toLowerCase() === 'approved')
           || String(p.status || '').toLowerCase() === 'rejected'
       );
 
@@ -801,13 +865,13 @@
         reviewedBox.innerHTML = '<p class="text-xs text-stone-400">No approved or rejected vendor products yet.</p>';
       } else {
         reviewedBox.innerHTML = reviewed.map(p => {
-          const isApp = p.is_approved === true && String(p.status || '').toLowerCase() === 'approved';
+          const isApp = p.is_approved === true || String(p.status || '').toLowerCase() === 'approved';
           const safeId = encodeURIComponent(String(p.id));
           return `
             <div class="bg-stone-950 border border-stone-800 rounded-2xl p-3 flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <p class="text-xs font-bold text-white truncate">${escapeHtml(p.name)} <span class="text-stone-400 font-normal">(${escapeHtml(p.vendor_store_name || '')})</span></p>
-                <p class="text-[11px] text-amber-400 font-bold">₦${Number(p.base_price || 0).toLocaleString()} • Status: ${escapeHtml(p.status || 'pending')}</p>
+                <p class="text-[11px] text-amber-400 font-bold">₦${Number(p.base_price || 0).toLocaleString()} • Status: ${escapeHtml(p.status || (isApp ? 'approved' : 'pending'))}</p>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 ${!isApp ? `<button type="button" onclick="setVendorProductStatus(decodeURIComponent('${safeId}'), 'approved')" class="bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg">Approve</button>` : ''}
@@ -830,7 +894,7 @@
 
       box.innerHTML = vendorsSource.map((v, idx) => {
         const st = String(v.status || 'pending').toLowerCase();
-        const isApp = v.is_approved === true && st === 'approved';
+        const isApp = v.is_approved === true || st === 'approved';
         const badgeCls = isApp
           ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
           : (st === 'declined' || st === 'suspended')
@@ -955,6 +1019,7 @@
 
     async function refreshAllAdminData(showSpinner = false) {
       loadCachedAdminState();
+      await syncEmailPauseFromStoreConfig();
       const refreshBtn = document.getElementById('refreshAdminBtn');
       if (showSpinner && refreshBtn) {
         refreshBtn.disabled = true;
@@ -997,14 +1062,14 @@
       }
 
       const pendingVendors = allVendorsList.filter(
-        v => !(v.is_approved === true && String(v.status || '').toLowerCase() === 'approved')
+        v => !(v.is_approved === true || String(v.status || '').toLowerCase() === 'approved')
           && String(v.status || '').toLowerCase() !== 'declined'
       );
       const approvedProds = allVendorProductsList.filter(
-        p => p.is_approved === true && String(p.status || '').toLowerCase() === 'approved'
+        p => p.is_approved === true || String(p.status || '').toLowerCase() === 'approved'
       );
       const pendingProds = allVendorProductsList.filter(
-        p => !(p.is_approved === true && String(p.status || '').toLowerCase() === 'approved')
+        p => !(p.is_approved === true || String(p.status || '').toLowerCase() === 'approved')
           && String(p.status || 'pending').toLowerCase() !== 'rejected'
       );
 
