@@ -86,7 +86,7 @@
             <h2 class="text-base font-extrabold text-amber-300">Pending Vendor Products</h2>
             <p class="text-xs text-stone-400">Approve items to publish them to the live storefront, or reject them.</p>
           </div>
-          <button type="button" onclick="refreshAllAdminData()" class="bg-stone-800 hover:bg-stone-700 text-xs font-bold px-3 py-1.5 rounded-xl">
+          <button id="refreshAdminBtn" type="button" onclick="refreshAllAdminData(true)" class="bg-stone-800 hover:bg-stone-700 text-xs font-bold px-3 py-1.5 rounded-xl">
             Refresh
           </button>
         </div>
@@ -136,12 +136,40 @@
   <script>
     const EXPECTED_ADMIN_PASS = '1465884925Ab!';
     const SESSION_KEY = 'sekiflex_vendors_admin_unlocked';
+    const CACHE_VENDORS_KEY = 'sekiflex_admin_vendors_cache_v1';
+    const CACHE_PRODUCTS_KEY = 'sekiflex_admin_vendor_products_cache_v1';
     const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
+    const SUPPORT_EMAIL = 'Sekiflexcollections@gmail.com';
+    const SUPPORT_WHATSAPP_URL = 'https://wa.me/2349069037617';
     let allVendorsList = [];
     let allVendorProductsList = [];
     const expandedVendorIds = new Set();
     const docPreviewRegistry = new Map();
     let activeBlobUrl = '';
+
+    function loadCachedAdminState() {
+      try {
+        const cachedV = JSON.parse(sessionStorage.getItem(CACHE_VENDORS_KEY) || 'null');
+        const cachedP = JSON.parse(sessionStorage.getItem(CACHE_PRODUCTS_KEY) || 'null');
+        if (Array.isArray(cachedV) && cachedV.length && !allVendorsList.length) {
+          allVendorsList = cachedV;
+        }
+        if (Array.isArray(cachedP) && cachedP.length && !allVendorProductsList.length) {
+          allVendorProductsList = cachedP;
+        }
+      } catch {}
+    }
+
+    function saveCachedAdminState() {
+      try {
+        if (Array.isArray(allVendorsList) && allVendorsList.length) {
+          sessionStorage.setItem(CACHE_VENDORS_KEY, JSON.stringify(allVendorsList));
+        }
+        if (Array.isArray(allVendorProductsList) && allVendorProductsList.length) {
+          sessionStorage.setItem(CACHE_PRODUCTS_KEY, JSON.stringify(allVendorProductsList));
+        }
+      } catch {}
+    }
 
     function escapeHtml(val) {
       return String(val ?? '')
@@ -286,7 +314,7 @@
       msg.classList.add('hidden');
       sessionStorage.setItem(SESSION_KEY, '1');
       unlockWorkspaceUi();
-      refreshAllAdminData();
+      refreshAllAdminData(true);
     }
 
     function toggleVendorDetails(vendorKey) {
@@ -299,6 +327,34 @@
       applyFiltersAndRender();
     }
 
+    function getStatusBadgeMeta(statusKey, kind = 'vendor') {
+      const st = String(statusKey || '').toLowerCase();
+      if (st === 'approved') {
+        return {
+          label: kind === 'product' ? 'PRODUCT APPROVED' : 'APPLICATION APPROVED',
+          colorHex: '#16a34a',
+          bgHex: '#dcfce7',
+          textHex: '#14532d'
+        };
+      }
+      if (st === 'declined' || st === 'rejected' || st === 'suspended') {
+        const prefix = kind === 'product' ? 'PRODUCT' : 'APPLICATION';
+        const word = st === 'suspended' ? 'SUSPENDED' : st === 'rejected' ? 'REJECTED' : 'DECLINED';
+        return {
+          label: `${prefix} ${word}`,
+          colorHex: '#dc2626',
+          bgHex: '#fee2e2',
+          textHex: '#7f1d1d'
+        };
+      }
+      return {
+        label: st === 'paused' ? 'ACCOUNT PAUSED' : 'STATUS UPDATED',
+        colorHex: '#d97706',
+        bgHex: '#fef3c7',
+        textHex: '#78350f'
+      };
+    }
+
     async function sendVendorDecisionEmail(vendor, decision) {
       const email = String(vendor?.email || '').trim();
       if (!email) {
@@ -307,27 +363,53 @@
 
       const ownerName = String(vendor?.owner_name || vendor?.store_name || 'Vendor').trim();
       const storeName = String(vendor?.store_name || 'Your Store').trim();
-      const isApproved = decision === 'approved';
+      const normalized = String(decision || '').toLowerCase();
+      const isApproved = normalized === 'approved';
+      const isNegative = normalized === 'declined' || normalized === 'suspended' || normalized === 'rejected';
+      const badge = getStatusBadgeMeta(normalized, 'vendor');
       const pickupNote = vendor?.uyo_pickup_address
         ? ` Registered Uyo pickup address: ${vendor.uyo_pickup_address}.`
         : '';
 
       const subject = isApproved
         ? `Sekiflex Collections: Your Vendor Application Is Approved — ${storeName}`
-        : `Sekiflex Collections: Vendor Application Update — ${storeName}`;
+        : `Sekiflex Collections: Vendor Account Status (${badge.label}) — ${storeName}`;
+
+      const contactLine = ` Need help or have questions about your status? Chat on WhatsApp: ${SUPPORT_WHATSAPP_URL} or email ${SUPPORT_EMAIL}.`;
 
       const message = isApproved
-        ? `Hello ${ownerName}, your vendor application for "${storeName}" on Sekiflex Collections has been approved. You can now sign in to the Vendor Portal, submit eligible non-fashion products for approval, and follow our seller terms and marketplace guidelines.${pickupNote}`
-        : `Hello ${ownerName}, thank you for applying to sell on Sekiflex Collections with "${storeName}". After reviewing your application, we are unable to approve your vendor account at this time. Please contact Sekiflex Collections support if you have questions or need clarification.`;
+        ? `Hello ${ownerName}, your vendor application for "${storeName}" on Sekiflex Collections has been APPROVED. You can now sign in to the Vendor Portal, submit eligible non-fashion products for approval, and follow our seller terms and marketplace guidelines.${pickupNote}${contactLine}`
+        : isNegative
+        ? `Hello ${ownerName}, your vendor account/application status for "${storeName}" on Sekiflex Collections is now ${badge.label}. Please contact Sekiflex Collections support immediately if you have questions, need clarification, or wish to appeal.${contactLine}`
+        : `Hello ${ownerName}, your vendor account status for "${storeName}" on Sekiflex Collections has been updated to ${badge.label}.${contactLine}`;
+
+      const htmlBody = `
+        <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;background:#14110c;color:#f5f5f4;border:1px solid rgba(251,191,36,0.35);border-radius:16px;padding:20px;">
+          <h2 style="margin:0 0 6px;color:#fbbf24;">Sekiflex Collections</h2>
+          <div style="display:inline-block;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;background:${badge.bgHex};color:${badge.textHex};border:1px solid ${badge.colorHex};margin-bottom:14px;">
+            ${escapeHtml(badge.label)}
+          </div>
+          <p style="font-size:14px;line-height:1.6;color:#e7e5e4;margin:0 0 16px;">${escapeHtml(message)}</p>
+          <div style="padding-top:14px;border-top:1px solid #292524;font-size:13px;color:#d6d3d1;">
+            <p style="margin:0 0 10px;font-weight:700;color:#fbbf24;">Contact Sekiflex Collections Support:</p>
+            <a href="${SUPPORT_WHATSAPP_URL}" style="display:inline-block;padding:9px 14px;border-radius:10px;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:700;margin-right:8px;">WhatsApp Support</a>
+            <a href="mailto:${SUPPORT_EMAIL}" style="display:inline-block;padding:9px 14px;border-radius:10px;background:#f59e0b;color:#0c0a09;text-decoration:none;font-weight:700;">Email Support</a>
+          </div>
+        </div>
+      `;
 
       try {
         const res = await fetch(SEND_EMAIL_ENDPOINT, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            type: isApproved ? 'vendor_application_approved' : 'vendor_application_declined',
-            template: isApproved ? 'vendor_approved' : 'vendor_declined',
-            emailKind: isApproved ? 'vendor_approved' : 'vendor_declined',
+            type: isApproved ? 'vendor_application_approved' : `vendor_application_${normalized}`,
+            template: isApproved ? 'vendor_approved' : `vendor_${normalized}`,
+            emailKind: isApproved ? 'vendor_approved' : `vendor_${normalized}`,
+            status: normalized,
+            statusLabel: badge.label,
+            badgeText: badge.label,
+            badgeColor: badge.colorHex,
             isOrder: false,
             is_order: false,
             to: email,
@@ -340,13 +422,98 @@
             notifyAdmin: false,
             vendorId: vendor.id || '',
             storeName,
-            vendorStatus: decision,
+            vendorStatus: normalized,
             uyoPickupAddress: vendor.uyo_pickup_address || '',
+            whatsappUrl: SUPPORT_WHATSAPP_URL,
+            supportEmail: SUPPORT_EMAIL,
             subject,
             emailSubject: subject,
             text: message,
             bodyText: message,
-            message
+            message,
+            html: htmlBody
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        return {
+          accepted: Boolean(res.ok && data?.ok !== false && !data?.error),
+          detail: data?.message || data?.error || ''
+        };
+      } catch (err) {
+        return { accepted: false, detail: err?.message || 'network error' };
+      }
+    }
+
+    async function sendVendorProductStatusEmail(product, nextStatus) {
+      const vendorMatch = allVendorsList.find(
+        v => String(v.id) === String(product?.vendor_id)
+          || String(v.email || '').toLowerCase() === String(product?.vendor_email || '').toLowerCase()
+          || String(v.store_name || '').toLowerCase() === String(product?.vendor_store_name || '').toLowerCase()
+      ) || null;
+
+      const email = String(product?.vendor_email || vendorMatch?.email || '').trim();
+      if (!email) {
+        return { accepted: false, detail: 'vendor email not found' };
+      }
+
+      const normalized = String(nextStatus || '').toLowerCase();
+      const badge = getStatusBadgeMeta(normalized, 'product');
+      const productName = String(product?.name || 'Your Product').trim();
+      const storeName = String(product?.vendor_store_name || vendorMatch?.store_name || 'Your Store').trim();
+      const contactLine = ` Questions or concerns? Reach us on WhatsApp (${SUPPORT_WHATSAPP_URL}) or email (${SUPPORT_EMAIL}).`;
+
+      const message = normalized === 'approved'
+        ? `Hello ${storeName}, your product "${productName}" has been APPROVED and published on Sekiflex Collections.${contactLine}`
+        : `Hello ${storeName}, your product "${productName}" status is now ${badge.label}. Please contact Sekiflex Collections support if you have questions or need clarification.${contactLine}`;
+
+      const subject = normalized === 'approved'
+        ? `Sekiflex Collections: Product Approved — ${productName}`
+        : `Sekiflex Collections: Product Status (${badge.label}) — ${productName}`;
+
+      const htmlBody = `
+        <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;background:#14110c;color:#f5f5f4;border:1px solid rgba(251,191,36,0.35);border-radius:16px;padding:20px;">
+          <h2 style="margin:0 0 6px;color:#fbbf24;">Sekiflex Collections</h2>
+          <div style="display:inline-block;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;background:${badge.bgHex};color:${badge.textHex};border:1px solid ${badge.colorHex};margin-bottom:14px;">
+            ${escapeHtml(badge.label)}
+          </div>
+          <p style="font-size:14px;line-height:1.6;color:#e7e5e4;margin:0 0 16px;">${escapeHtml(message)}</p>
+          <div style="padding-top:14px;border-top:1px solid #292524;font-size:13px;color:#d6d3d1;">
+            <p style="margin:0 0 10px;font-weight:700;color:#fbbf24;">Contact Sekiflex Collections Support:</p>
+            <a href="${SUPPORT_WHATSAPP_URL}" style="display:inline-block;padding:9px 14px;border-radius:10px;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:700;margin-right:8px;">WhatsApp Support</a>
+            <a href="mailto:${SUPPORT_EMAIL}" style="display:inline-block;padding:9px 14px;border-radius:10px;background:#f59e0b;color:#0c0a09;text-decoration:none;font-weight:700;">Email Support</a>
+          </div>
+        </div>
+      `;
+
+      try {
+        const res = await fetch(SEND_EMAIL_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: `vendor_product_${normalized}`,
+            template: `vendor_product_${normalized}`,
+            emailKind: `vendor_product_${normalized}`,
+            status: normalized,
+            statusLabel: badge.label,
+            badgeText: badge.label,
+            badgeColor: badge.colorHex,
+            isOrder: false,
+            is_order: false,
+            to: email,
+            recipientEmail: email,
+            email,
+            vendorEmail: email,
+            storeName,
+            productName,
+            productId: product?.id || '',
+            whatsappUrl: SUPPORT_WHATSAPP_URL,
+            supportEmail: SUPPORT_EMAIL,
+            subject,
+            emailSubject: subject,
+            text: message,
+            bodyText: message,
+            message,
+            html: htmlBody
           })
         });
         const data = await res.json().catch(() => ({}));
@@ -371,20 +538,27 @@
           is_declined: isDeclined
         });
 
+        allVendorsList = allVendorsList.map(v => {
+          if (String(v.id) === String(vendorId) || String(v.email) === String(vendorId)) {
+            return { ...v, status: nextStatus, is_approved: isApproved, is_declined: isDeclined };
+          }
+          return v;
+        });
+        saveCachedAdminState();
+
         let bannerMsg = `Vendor status updated to "${nextStatus}".`;
         let bannerErr = false;
 
-        if ((isApproved || isDeclined) && targetVendor) {
-          const decision = isApproved ? 'approved' : 'declined';
-          const emailRes = await sendVendorDecisionEmail(targetVendor, decision);
+        if (targetVendor) {
+          const emailRes = await sendVendorDecisionEmail(targetVendor, nextStatus);
           bannerMsg = emailRes.accepted
-            ? `Vendor "${targetVendor.store_name || vendorId}" ${decision} and notification email sent to ${targetVendor.email}.`
-            : `Vendor "${targetVendor.store_name || vendorId}" ${decision}, but email could not be sent (${emailRes.detail || 'check mail service'}).`;
+            ? `Vendor "${targetVendor.store_name || vendorId}" marked ${nextStatus} and email sent to ${targetVendor.email}.`
+            : `Vendor "${targetVendor.store_name || vendorId}" marked ${nextStatus}, but email could not be sent (${emailRes.detail || 'check mail service'}).`;
           bannerErr = !emailRes.accepted;
         }
 
         showAdminBanner(bannerMsg, bannerErr);
-        await refreshAllAdminData();
+        await refreshAllAdminData(false);
       } catch (err) {
         showAdminBanner(err?.message || 'Could not update vendor status.', true);
       }
@@ -392,13 +566,35 @@
 
     async function setVendorProductStatus(productId, nextStatus) {
       try {
+        const targetProd = allVendorProductsList.find(p => String(p.id) === String(productId)) || null;
         const isApproved = nextStatus === 'approved';
         await window.SekiflexStore.updateVendorProduct(productId, {
           status: nextStatus,
-          is_approved: isApproved
+          is_approved: isApproved,
+          published: isApproved,
+          in_stock: isApproved ? true : targetProd?.in_stock
         });
-        showAdminBanner(`Vendor product ${nextStatus}.`);
-        await refreshAllAdminData();
+
+        allVendorProductsList = allVendorProductsList.map(p => {
+          if (String(p.id) === String(productId)) {
+            return { ...p, status: nextStatus, is_approved: isApproved, published: isApproved };
+          }
+          return p;
+        });
+        saveCachedAdminState();
+
+        let bannerMsg = `Vendor product ${nextStatus}.`;
+        let bannerErr = false;
+        if (targetProd) {
+          const mailRes = await sendVendorProductStatusEmail(targetProd, nextStatus);
+          bannerMsg = mailRes.accepted
+            ? `Product "${targetProd.name}" ${nextStatus} and vendor notified by email.`
+            : `Product "${targetProd.name}" ${nextStatus} (email notice: ${mailRes.detail || 'pending/check mail service'}).`;
+          bannerErr = !mailRes.accepted;
+        }
+
+        showAdminBanner(bannerMsg, bannerErr);
+        await refreshAllAdminData(false);
       } catch (err) {
         showAdminBanner(err?.message || 'Could not update product status.', true);
       }
@@ -468,7 +664,7 @@
         const st = String(v.status || 'pending').toLowerCase();
         if (statusFilter !== 'all' && st !== statusFilter) return false;
         if (!q) return true;
-        const hay = `${v.store_name || ''} ${v.owner_name || ''} ${v.email || ''} ${v.phone || ''} ${v.city || ''}`.toLowerCase();
+        const hay = `${v.store_name || ''} ${v.owner_name || ''} ${v.email || ''} ${v.phone || ''} ${v.city || ''} ${v.state || ''} ${v.address || ''}`.toLowerCase();
         return hay.includes(q);
       });
 
@@ -564,7 +760,7 @@
         const isApp = v.is_approved === true && st === 'approved';
         const badgeCls = isApp
           ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-          : st === 'declined'
+          : (st === 'declined' || st === 'suspended')
           ? 'bg-rose-500/25 text-rose-300 border-rose-500/45'
           : st === 'paused'
           ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
@@ -575,19 +771,26 @@
         const safeKey = encodeURIComponent(vendorKey);
         const cats = Array.isArray(v.allowed_categories) && v.allowed_categories.length
           ? v.allowed_categories.map(c => escapeHtml(c)).join(', ')
-          : 'None specified';
+          : (v.category || v.categories || 'None specified');
 
-        const idDocObj = v.uploaded_documents?.idDoc || null;
-        const proofDocObj = v.uploaded_documents?.proofOfAddressDoc || null;
-        const logoDocObj = v.uploaded_documents?.storeOrCacDoc || null;
+        const idDocObj = v.uploaded_documents?.idDoc || v.documents?.idDoc || null;
+        const proofDocObj = v.uploaded_documents?.proofOfAddressDoc || v.documents?.proofOfAddressDoc || null;
+        const logoDocObj = v.uploaded_documents?.storeOrCacDoc || v.documents?.storeOrCacDoc || null;
 
-        const idUrl = v.id_document_url || idDocObj?.previewUrl || idDocObj?.url || v.id_url || '';
-        const proofUrl = v.proof_of_address_url || proofDocObj?.previewUrl || proofDocObj?.url || v.proof_url || v.proof_file_url || '';
-        const logoUrl = v.logo_url || logoDocObj?.previewUrl || logoDocObj?.url || v.cac_url || v.store_logo_url || '';
+        const idUrl = v.id_document_url || idDocObj?.previewUrl || idDocObj?.url || idDocObj?.dataUrl || v.id_url || '';
+        const proofUrl = v.proof_of_address_url || proofDocObj?.previewUrl || proofDocObj?.url || proofDocObj?.dataUrl || v.proof_url || v.proof_file_url || '';
+        const logoUrl = v.logo_url || logoDocObj?.previewUrl || logoDocObj?.url || logoDocObj?.dataUrl || v.cac_url || v.store_logo_url || '';
 
         const idFileName = v.id_file_name || idDocObj?.name || '';
         const proofFileName = v.proof_file_name || proofDocObj?.name || '';
         const logoFileName = v.logo_file_name || logoDocObj?.name || '';
+
+        const fullAddress = v.address || v.business_address || v.street_address || '';
+        const stateText = v.state || '';
+        const countryText = v.country || '';
+        const regNumber = v.cac_number || v.registration_number || v.business_reg_no || '';
+        const notesText = v.notes || v.bio || v.description || v.about || '';
+        const createdAtText = v.created_at || v.submitted_at || v.createdAt || '';
 
         return `
           <div class="bg-stone-950 border border-stone-800 rounded-2xl p-3.5 space-y-3">
@@ -631,8 +834,14 @@
                   <p><span class="text-stone-400">Phone:</span> ${escapeHtml(v.phone || '—')}</p>
                   <p><span class="text-stone-400">Email:</span> ${escapeHtml(v.email || '—')}</p>
                   <p><span class="text-stone-400">City:</span> ${escapeHtml(v.city || '—')}</p>
+                  ${stateText ? `<p><span class="text-stone-400">State:</span> ${escapeHtml(stateText)}</p>` : ''}
+                  ${countryText ? `<p><span class="text-stone-400">Country:</span> ${escapeHtml(countryText)}</p>` : ''}
+                  ${fullAddress ? `<p class="sm:col-span-2"><span class="text-stone-400">Address:</span> ${escapeHtml(fullAddress)}</p>` : ''}
+                  ${regNumber ? `<p class="sm:col-span-2"><span class="text-stone-400">Registration / CAC No.:</span> ${escapeHtml(regNumber)}</p>` : ''}
                   <p class="sm:col-span-2"><span class="text-stone-400">Allowed Categories:</span> ${cats}</p>
                   ${v.uyo_pickup_address ? `<p class="sm:col-span-2 text-amber-200/90"><span class="text-stone-400">Uyo Pickup:</span> ${escapeHtml(v.uyo_pickup_address)}</p>` : ''}
+                  ${notesText ? `<p class="sm:col-span-2"><span class="text-stone-400">Details / Notes:</span> ${escapeHtml(notesText)}</p>` : ''}
+                  ${createdAtText ? `<p class="sm:col-span-2 text-[11px] text-stone-400"><span class="text-stone-500">Submitted:</span> ${escapeHtml(createdAtText)}</p>` : ''}
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -653,42 +862,66 @@
       renderVendorsList(filteredVendors);
     }
 
-    async function refreshAllAdminData() {
+    async function refreshAllAdminData(showSpinner = false) {
+      loadCachedAdminState();
+      const refreshBtn = document.getElementById('refreshAdminBtn');
+      if (showSpinner && refreshBtn) {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = 'Refreshing...';
+      }
+
       try {
         const [vendors, vendorProds] = await Promise.all([
           window.SekiflexStore.getVendors(),
           window.SekiflexStore.getVendorProducts()
         ]);
-        allVendorsList = Array.isArray(vendors) ? vendors : [];
-        allVendorProductsList = Array.isArray(vendorProds) ? vendorProds : [];
 
-        const pendingVendors = allVendorsList.filter(
-          v => !(v.is_approved === true && String(v.status || '').toLowerCase() === 'approved')
-            && String(v.status || '').toLowerCase() !== 'declined'
-        );
-        const approvedProds = allVendorProductsList.filter(
-          p => p.is_approved === true && String(p.status || '').toLowerCase() === 'approved'
-        );
-        const pendingProds = allVendorProductsList.filter(
-          p => !(p.is_approved === true && String(p.status || '').toLowerCase() === 'approved')
-            && String(p.status || 'pending').toLowerCase() !== 'rejected'
-        );
-
-        document.getElementById('statTotalVendors').textContent = allVendorsList.length;
-        document.getElementById('statPendingVendors').textContent = pendingVendors.length;
-        document.getElementById('statPendingProducts').textContent = pendingProds.length;
-        document.getElementById('statApprovedProducts').textContent = approvedProds.length;
-
-        applyFiltersAndRender();
+        if (Array.isArray(vendors)) {
+          if (vendors.length > 0 || !allVendorsList.length) {
+            allVendorsList = vendors;
+          }
+        }
+        if (Array.isArray(vendorProds)) {
+          if (vendorProds.length > 0 || !allVendorProductsList.length) {
+            allVendorProductsList = vendorProds;
+          }
+        }
+        saveCachedAdminState();
       } catch (err) {
-        showAdminBanner(err?.message || 'Failed to load vendor data.', true);
+        loadCachedAdminState();
+        showAdminBanner(err?.message || 'Failed to refresh live vendor data; showing saved records.', true);
+      } finally {
+        if (refreshBtn) {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = 'Refresh';
+        }
       }
+
+      const pendingVendors = allVendorsList.filter(
+        v => !(v.is_approved === true && String(v.status || '').toLowerCase() === 'approved')
+          && String(v.status || '').toLowerCase() !== 'declined'
+      );
+      const approvedProds = allVendorProductsList.filter(
+        p => p.is_approved === true && String(p.status || '').toLowerCase() === 'approved'
+      );
+      const pendingProds = allVendorProductsList.filter(
+        p => !(p.is_approved === true && String(p.status || '').toLowerCase() === 'approved')
+          && String(p.status || 'pending').toLowerCase() !== 'rejected'
+      );
+
+      document.getElementById('statTotalVendors').textContent = allVendorsList.length;
+      document.getElementById('statPendingVendors').textContent = pendingVendors.length;
+      document.getElementById('statPendingProducts').textContent = pendingProds.length;
+      document.getElementById('statApprovedProducts').textContent = approvedProds.length;
+
+      applyFiltersAndRender();
     }
 
     if (sessionStorage.getItem(SESSION_KEY) === '1') {
       unlockWorkspaceUi();
-      refreshAllAdminData();
+      refreshAllAdminData(true);
     }
   </script>
+  <script src="skf-ui-guard.js"></script>
 </body>
 </html>
