@@ -79,8 +79,8 @@
             Login Portal
           </span>
           <div>
-            <h2 class="font-editorial text-xl sm:text-2xl font-bold text-amber-200 leading-tight">Vendor Sign In</h2>
-            <p class="text-[11px] text-stone-300">Enter your registered email &amp; password, then verify your 6-digit code.</p>
+            <h2 class="font-editorial text-xl sm:text-2xl font-bold text-amber-200 leading-tight">Approved Vendor Sign In</h2>
+            <p class="text-[11px] text-stone-300">Only approved vendors can access the vendor workspace.</p>
           </div>
         </div>
         <button type="button" onclick="showPortalView('signup')"
@@ -95,7 +95,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="space-y-1">
             <label for="loginVendorEmail" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
-              Registered Vendor Email *
+              Approved Vendor Email *
             </label>
             <input id="loginVendorEmail" type="email" required autocomplete="off" placeholder="vendor@example.com"
               class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
@@ -130,42 +130,6 @@
         </div>
         <p id="loginCodeHintText" class="text-[11px] text-stone-400"></p>
       </form>
-
-      <div id="loggedInVendorCard" class="hidden bg-[#0c0905] border border-emerald-500/35 rounded-2xl p-4 space-y-4 text-xs">
-        <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-800 pb-3">
-          <div>
-            <p id="loggedInVendorTitle" class="font-extrabold text-sm text-emerald-300"></p>
-            <p id="loggedInVendorMeta" class="text-[11px] text-stone-300 mt-0.5"></p>
-          </div>
-          <button type="button" onclick="handleVendorPortalLogout()"
-            class="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-rose-950 border border-stone-700 text-stone-200 text-[11px] font-bold">
-            Sign Out
-          </button>
-        </div>
-
-        <form id="vendorProductSubmitForm" onsubmit="handleVendorProductFormSubmit(event)" class="space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h3 class="font-extrabold uppercase tracking-wider text-amber-300">Submit Non-Fashion Product for Approval</h3>
-            <span class="text-[10px] text-stone-400">Appears on store after admin approval</span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input id="vprodName" type="text" required placeholder="Product Name *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-            <input id="vprodPrice" type="number" min="1" step="any" required placeholder="Price in Naira (₦) *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-            <input id="vprodStock" type="number" min="1" value="10" required placeholder="Stock Quantity *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-            <input id="vprodImageUrl" type="url" placeholder="Product Image URL (https://...) or upload below" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-          </div>
-          <label class="block bg-[#0e0b07] border border-amber-500/25 rounded-xl p-2.5 cursor-pointer">
-            <span class="block text-[11px] font-bold text-amber-200 mb-1">Upload Product Photo (Optional, max 1.5 MB)</span>
-            <input id="vprodImageFile" type="file" accept="image/*" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 file:font-bold" />
-          </label>
-          <textarea id="vprodDesc" rows="2" required placeholder="Describe item condition, specs, and what is included *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs"></textarea>
-          <button id="vprodSubmitBtn" type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-xs transition">
-            Submit Product for Admin Approval
-          </button>
-        </form>
-
-        <div id="vendorMyProductsList" class="space-y-2 pt-2 border-t border-stone-800/80"></div>
-      </div>
     </section>
 
     <!-- DEDICATED SEPARATE SIGN-UP / REGISTRATION VIEW -->
@@ -184,7 +148,7 @@
           Register as a Sekiflex Marketplace Vendor
         </h2>
         <p class="text-xs text-stone-300 mt-1 leading-relaxed">
-          Complete your details, verify your email code (locks once verified), and submit. Fashion/apparel is exclusive to Sekiflex Collections; product listings happen after onboarding.
+          Complete your details, verify your email code (locks once verified), and submit. Fashion/apparel is exclusive to Sekiflex Collections; product listings happen after approval.
         </p>
       </div>
 
@@ -705,6 +669,7 @@
     const LOCAL_VENDOR_SESSION_KEY = 'sekiflex_logged_in_vendor_v1';
     const LOCAL_ADMIN_ALERTS_KEY = 'sekiflex_admin_notifications_v1';
     const LOCAL_OTP_LOG_KEY = 'sekiflex_otp_debug_log_v1';
+    const VENDOR_WORKSPACE_PAGE = 'vendor-dashboard.html';
     const TERMS_VERSION = 'v1.0-2026';
     const FORBIDDEN_PATTERN = /(fashion|apparel|clothing|wear|gown|dress|shirt|trouser|jean|skirt|suit|ankara|senator)/i;
 
@@ -754,25 +719,13 @@
 
     let loginCode = '';
     let loginCodeEmail = '';
-    let activeVendorSession = null;
-
-    function escapeHtml(val) {
-      return String(val ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
 
     function clearActiveVendorSessionState() {
-      activeVendorSession = null;
       try {
         localStorage.removeItem(LOCAL_VENDOR_SESSION_KEY);
       } catch {}
       loginCode = '';
       loginCodeEmail = '';
-      renderLoggedInVendor(null);
       document.getElementById('vendorLoginForm')?.reset();
       const hintEl = document.getElementById('loginCodeHintText');
       if (hintEl) hintEl.textContent = '';
@@ -903,24 +856,19 @@
       });
     }
 
-    async function notifyAdminOfVendorEvent(eventType, details = {}) {
-      const subject = eventType === 'product_submitted'
-        ? `New Vendor Product Pending Approval: ${details.productName || 'Item'} (${details.storeName || 'Vendor'})`
-        : `New Vendor Registration Pending Approval: ${details.storeName || 'Vendor'}`;
-
-      const message = eventType === 'product_submitted'
-        ? `Vendor "${details.storeName || 'Vendor'}" submitted a new product "${details.productName || 'Item'}" (₦${Number(details.price || 0).toLocaleString()}) for approval on Sekiflex Collections.`
-        : `New vendor "${details.storeName || 'Vendor'}" (${details.ownerName || ''}, ${details.vendorEmail || ''}, ${details.phone || ''}) registered with Uyo pickup "${details.uyoPickupAddress || ''}". Review and approve in Vendor Admin.`;
+    async function notifyAdminOfVendorRegistration(details = {}) {
+      const subject = `New Vendor Registration Pending Approval: ${details.storeName || 'Vendor'}`;
+      const message = `New vendor "${details.storeName || 'Vendor'}" (${details.ownerName || ''}, ${details.vendorEmail || ''}, ${details.phone || ''}) registered with Uyo pickup "${details.uyoPickupAddress || ''}". Review and approve in Vendor Admin.`;
 
       recordLocalAdminAlert({
-        type: eventType,
+        type: 'vendor_registered',
         subject,
         message,
         ...details
       });
 
       return await postEmailApi({
-        type: eventType,
+        type: 'vendor_registered',
         to: ADMIN_ALERT_EMAIL,
         email: ADMIN_ALERT_EMAIL,
         adminEmail: ADMIN_ALERT_EMAIL,
@@ -936,7 +884,6 @@
     async function readImageFileAsDataUrl(file) {
       if (!file || !String(file.type || '').startsWith('image/')) return '';
       if (file.size > 1.5 * 1024 * 1024) {
-        showLoginNotice('Image exceeds 1.5 MB; please upload a smaller image or provide an image URL.', false);
         return '';
       }
       return await new Promise(resolve => {
@@ -965,160 +912,13 @@
       return combined.find(v => String(v?.email || '').trim().toLowerCase() === target) || null;
     }
 
-    window.submitVendorProductForApproval = async function (productData = {}) {
-      let savedRecord = null;
-      if (window.SekiflexStore && typeof window.SekiflexStore.createVendorProduct === 'function') {
-        try {
-          savedRecord = await window.SekiflexStore.createVendorProduct({
-            ...productData,
-            is_vendor_product: true,
-            is_active: false,
-            approval_status: 'pending_approval'
-          });
-        } catch {}
+    function isVendorApproved(vendor) {
+      if (!vendor) return false;
+      const status = String(vendor.status || vendor.approval_status || '').trim().toLowerCase();
+      if (vendor.is_blocked === true || vendor.is_suspended === true || status === 'suspended' || status === 'declined' || status === 'rejected') {
+        return false;
       }
-
-      const prodRecord = savedRecord || {
-        id: 'VPROD-' + Date.now(),
-        is_vendor_product: true,
-        is_approved: false,
-        is_active: false,
-        status: 'pending',
-        approval_status: 'pending_approval',
-        created_at: new Date().toISOString(),
-        ...productData
-      };
-
-      try {
-        const list = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
-        const arr = Array.isArray(list) ? list.filter(x => String(x?.id) !== String(prodRecord.id)) : [];
-        arr.unshift(prodRecord);
-        localStorage.setItem(LOCAL_VENDOR_PRODUCTS_KEY, JSON.stringify(arr));
-      } catch {}
-
-      await notifyAdminOfVendorEvent('product_submitted', {
-        productId: prodRecord.id,
-        productName: prodRecord.name || 'Vendor Product',
-        price: prodRecord.base_price || 0,
-        storeName: prodRecord.vendor_store_name || 'Vendor',
-        vendorEmail: prodRecord.vendor_email || ''
-      });
-
-      return prodRecord;
-    };
-
-    window.getApprovedVendorProducts = function () {
-      try {
-        const list = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
-        if (!Array.isArray(list)) return [];
-        return list.filter(item => {
-          const st = String(item?.status || item?.approval_status || '').toLowerCase();
-          const approved = item?.is_approved === true || st === 'approved' || st === 'active';
-          const active = item?.is_active !== false && item?.is_blocked !== true && st !== 'rejected' && st !== 'pending_approval' && st !== 'pending';
-          return approved && active;
-        });
-      } catch {
-        return [];
-      }
-    };
-
-    async function renderVendorProductQueue(vendor) {
-      const box = document.getElementById('vendorMyProductsList');
-      if (!box) return;
-      if (!vendor) {
-        box.innerHTML = '';
-        return;
-      }
-
-      let items = [];
-      if (window.SekiflexStore && typeof window.SekiflexStore.getVendorProducts === 'function') {
-        try {
-          items = await window.SekiflexStore.getVendorProducts({ vendorId: vendor.id });
-        } catch {}
-      }
-      if (!items.length) {
-        try {
-          const localList = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
-          items = (Array.isArray(localList) ? localList : []).filter(
-            p => String(p?.vendor_id || '') === String(vendor.id) || String(p?.vendor_email || '').toLowerCase() === String(vendor.email || '').toLowerCase()
-          );
-        } catch {}
-      }
-
-      if (!items.length) {
-        box.innerHTML = '<p class="text-[11px] text-stone-400">No products submitted yet.</p>';
-        return;
-      }
-
-      box.innerHTML = items.map(p => {
-        const st = String(p?.status || p?.approval_status || 'pending').toLowerCase();
-        const isLive = p?.is_approved === true && st === 'approved';
-        const label = isLive ? 'APPROVED (LIVE)' : (st === 'rejected' ? 'REJECTED' : 'PENDING APPROVAL');
-        return `
-          <div class="bg-[#120e08] border border-stone-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <p class="font-bold text-white truncate">${escapeHtml(p.name || 'Product')}</p>
-              <p class="text-[11px] text-amber-400 font-semibold">₦${Number(p.base_price || 0).toLocaleString()} • Stock: ${Number(p.stock_quantity ?? 0)}</p>
-            </div>
-            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
-              isLive
-                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                : st === 'rejected'
-                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-            }">${label}</span>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function handleVendorProductFormSubmit(event) {
-      event.preventDefault();
-      if (!activeVendorSession) {
-        return showLoginNotice('Please sign in first before submitting a product.', false);
-      }
-
-      const name = (document.getElementById('vprodName')?.value || '').trim();
-      if (FORBIDDEN_PATTERN.test(name)) {
-        return showLoginNotice('Fashion and apparel items are exclusive to Sekiflex Collections and cannot be submitted as vendor products.', false);
-      }
-
-      const btn = document.getElementById('vprodSubmitBtn');
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Submitting...';
-      }
-
-      try {
-        const price = Number(document.getElementById('vprodPrice')?.value || 0);
-        const stock = Number(document.getElementById('vprodStock')?.value || 1);
-        const desc = (document.getElementById('vprodDesc')?.value || '').trim();
-        const fileInput = document.getElementById('vprodImageFile');
-        const fileObj = fileInput?.files?.[0] || null;
-        const dataUrl = fileObj ? await readImageFileAsDataUrl(fileObj) : '';
-        const imageUrl = (document.getElementById('vprodImageUrl')?.value || '').trim() || dataUrl;
-
-        await window.submitVendorProductForApproval({
-          vendor_id: activeVendorSession.id,
-          vendor_store_name: activeVendorSession.store_name || 'Vendor',
-          vendor_email: activeVendorSession.email || '',
-          name,
-          base_price: price,
-          stock_quantity: stock,
-          description: desc,
-          image_url: imageUrl,
-          images: imageUrl ? [imageUrl] : []
-        });
-
-        document.getElementById('vendorProductSubmitForm')?.reset();
-        await renderVendorProductQueue(activeVendorSession);
-        showLoginNotice(`"${name}" submitted and is now Pending Approval by admin.`, true);
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = 'Submit Product for Admin Approval';
-        }
-      }
+      return vendor.is_approved === true || status === 'approved' || status === 'active';
     }
 
     async function sendSignupEmailCode() {
@@ -1151,12 +951,12 @@
       }
 
       if (statusEl) {
-        statusEl.textContent = `Verification code requested for ${email} (check Inbox & Spam). Enter the 6-digit code below.`;
+        statusEl.textContent = `Verification code sent to ${email} (check Inbox & Spam). Enter the 6-digit code below.`;
       }
       showVendorBanner(
         result.accepted
-          ? `Verification code requested for ${email}. Check your email inbox or spam folder and confirm below to lock your email.`
-          : `Could not reach mail service (${result.detail || 'check server'}). Check your email service settings.`,
+          ? `A 6-digit verification code was sent to ${email}. Check your inbox or spam folder and confirm below to lock your email.`
+          : 'Unable to send verification code right now. Please try again in a moment.',
         result.accepted
       );
     }
@@ -1168,7 +968,7 @@
       const entered = (document.getElementById('regSignupCodeInput')?.value || '').trim();
 
       if (!signupCode || email !== signupCodeEmail) {
-        return showVendorBanner('Tap "Verify Email" first so a verification code is generated for this email.', false);
+        return showVendorBanner('Tap "Verify Email" first so a verification code is sent to this email.', false);
       }
       if (!entered || entered !== signupCode) {
         return showVendorBanner('Incorrect 6-digit verification code. Please check and enter the exact code.', false);
@@ -1197,10 +997,22 @@
       const btn = document.getElementById('sendLoginCodeBtn');
 
       if (!email || !email.includes('@')) {
-        return showLoginNotice('Enter your registered vendor email first, then tap "Send Login Code".', false);
+        return showLoginNotice('Enter your approved vendor email first, then tap "Send Login Code".', false);
       }
 
       const matched = await lookupAllVendors(email);
+      if (!matched) {
+        return showLoginNotice('This email is not registered as an approved vendor account.', false);
+      }
+      if (!isVendorApproved(matched)) {
+        const currentSt = String(matched.status || 'pending').toLowerCase();
+        return showLoginNotice(
+          currentSt === 'declined' || currentSt === 'rejected'
+            ? 'This vendor application was not approved.'
+            : 'Your vendor account is still pending approval. Login is enabled once approved.',
+          false
+        );
+      }
 
       loginCode = String(Math.floor(100000 + Math.random() * 900000));
       loginCodeEmail = email;
@@ -1218,29 +1030,14 @@
       }
 
       if (hintEl) {
-        hintEl.textContent = `Login code requested for ${email} (check Inbox & Spam).`;
+        hintEl.textContent = `Login code sent to ${email} (check Inbox & Spam).`;
       }
       showLoginNotice(
         result.accepted
-          ? `Sign-in code requested for ${email}. Check your email inbox or spam folder, enter the 6-digit code, and click "Verify & Sign In →".`
-          : `Could not reach mail service (${result.detail || 'check server'}). Check your email service settings.`,
+          ? `A 6-digit login code was sent to ${email}. Check your inbox or spam folder, enter the code, and click "Verify & Sign In →".`
+          : 'Unable to send login code right now. Please try again in a moment.',
         result.accepted
       );
-    }
-
-    function renderLoggedInVendor(vendor) {
-      const card = document.getElementById('loggedInVendorCard');
-      if (!card) return;
-      if (!vendor) {
-        card.classList.add('hidden');
-        return;
-      }
-      card.classList.remove('hidden');
-      document.getElementById('loggedInVendorTitle').textContent =
-        `${vendor.store_name || 'Vendor Store'} — Status: ${String(vendor.status || 'pending').toUpperCase()}`;
-      document.getElementById('loggedInVendorMeta').textContent =
-        `Owner: ${vendor.owner_name || ''} • Email: ${vendor.email || ''} • Pickup: ${vendor.uyo_pickup_address || ''}`;
-      renderVendorProductQueue(vendor);
     }
 
     async function handleVendorPortalLogin(event) {
@@ -1252,7 +1049,17 @@
       const matched = await lookupAllVendors(email);
 
       if (!matched) {
-        return showLoginNotice('No vendor account found with that email. Switch to Vendor Sign Up first.', false);
+        return showLoginNotice('This email is not registered as an approved vendor account.', false);
+      }
+
+      if (!isVendorApproved(matched)) {
+        const currentSt = String(matched.status || 'pending').toLowerCase();
+        return showLoginNotice(
+          currentSt === 'declined' || currentSt === 'rejected'
+            ? 'Access denied: this vendor application was not approved.'
+            : 'Access denied: your vendor registration is still pending approval.',
+          false
+        );
       }
 
       if (matched.portal_password && matched.portal_password !== pass) {
@@ -1269,18 +1076,25 @@
 
       loginCode = '';
       loginCodeEmail = '';
-      activeVendorSession = matched;
-      localStorage.setItem(LOCAL_VENDOR_SESSION_KEY, JSON.stringify(matched));
-      renderLoggedInVendor(matched);
-      showLoginNotice(`Verified & signed in to ${matched.store_name} (${String(matched.status || 'pending').toUpperCase()}).`, true);
-    }
+      const sessionPayload = {
+        ...matched,
+        status: 'approved',
+        is_approved: true,
+        signed_in_at: new Date().toISOString()
+      };
+      localStorage.setItem(LOCAL_VENDOR_SESSION_KEY, JSON.stringify(sessionPayload));
+      showLoginNotice(`Sign-in verified for ${matched.store_name}. Opening your vendor portal...`, true);
 
-    function handleVendorPortalLogout() {
-      clearActiveVendorSessionState();
-      document.getElementById('vendorLoginNotice')?.classList.add('hidden');
-    }
+      try {
+        const probe = await fetch(VENDOR_WORKSPACE_PAGE, { method: 'HEAD' }).catch(() => null);
+        if (probe && probe.ok) {
+          window.location.href = `${VENDOR_WORKSPACE_PAGE}?vendor=${encodeURIComponent(matched.id || matched.email)}`;
+          return;
+        }
+      } catch {}
 
-    window.addEventListener('pagehide', clearActiveVendorSessionState);
+      window.location.href = `${VENDOR_WORKSPACE_PAGE}?vendor=${encodeURIComponent(matched.id || matched.email)}`;
+    }
 
     function initStateDropdown(defaultState = 'Akwa Ibom') {
       const stateSel = document.getElementById('regState');
@@ -1555,17 +1369,10 @@
           created_at: nowIso
         };
 
-        let savedToGithub = false;
-        let githubNote = '';
-
         if (window.SekiflexStore && typeof window.SekiflexStore.saveVendor === 'function') {
           try {
-            const savedResp = await window.SekiflexStore.saveVendor(vendorRecord);
-            savedToGithub = Boolean(savedResp?._githubSynced);
-            githubNote = savedResp?._githubError || '';
-          } catch (err) {
-            githubNote = err?.message || String(err);
-          }
+            await window.SekiflexStore.saveVendor(vendorRecord);
+          } catch {}
         }
 
         try {
@@ -1585,11 +1392,11 @@
           notifyAdmin: false,
           storeName: vendorRecord.store_name,
           uyoPickupAddress: vendorRecord.uyo_pickup_address,
-          subject: `Sekiflex Collections Vendor Application Received: ${vendorRecord.store_name}`,
-          message: `Hello ${vendorRecord.owner_name}, your vendor application for "${vendorRecord.store_name}" has been received and is Pending Approval.`
+          subject: `Sekiflex Collections Vendor Registration Received: ${vendorRecord.store_name}`,
+          message: `Hello ${vendorRecord.owner_name}, your vendor registration for "${vendorRecord.store_name}" has been successful and is pending approval.`
         });
 
-        await notifyAdminOfVendorEvent('vendor_registered', {
+        await notifyAdminOfVendorRegistration({
           vendorId: vendorRecord.id,
           storeName: vendorRecord.store_name,
           ownerName: vendorRecord.owner_name,
@@ -1632,10 +1439,8 @@
         initStateDropdown('Akwa Ibom');
 
         showVendorBanner(
-          savedToGithub
-            ? `Application submitted for "${vendorRecord.store_name}" and synced to shared store. Pending approval, and alert queued/sent for ${ADMIN_ALERT_EMAIL}.`
-            : `Application submitted locally for "${vendorRecord.store_name}" (GitHub sync note: ${githubNote || 'check data/vendors.json & /api/github'}). Alert queued/sent for ${ADMIN_ALERT_EMAIL}.`,
-          savedToGithub
+          `Your registration for "${vendorRecord.store_name}" has been successful and is pending approval.`,
+          true
         );
       } finally {
         if (submitBtn) {
