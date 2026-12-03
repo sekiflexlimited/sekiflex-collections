@@ -30,7 +30,7 @@
 </head>
 <body class="text-stone-100 min-h-screen pb-20">
 
-  <!-- ON-SCREEN POPUP NOTIFICATION FOR NEW ORDERS, PRODUCTS & BANNERS -->
+  <!-- ON-SCREEN POPUP NOTIFICATION FOR NEW ORDERS & STATUS UPDATES -->
   <div id="skfAdminLivePopup" class="hidden fixed top-20 inset-x-3 z-50 max-w-md mx-auto bg-[#14110c] border-2 border-amber-400 rounded-2xl p-3.5 shadow-2xl space-y-1.5">
     <div class="flex items-start justify-between gap-2">
       <span id="skfAdminPopupBadge" class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
@@ -83,7 +83,7 @@
       </div>
 
       <div class="bg-amber-500/10 border border-amber-400/30 rounded-xl px-3.5 py-2 text-xs text-amber-200 flex items-center justify-between gap-2 flex-wrap">
-        <span>✦ Categories auto-create and link from product details without duplicates.</span>
+        <span>✦ Categories auto-detect from product details without duplicates.</span>
         <span id="detectedCategoryPreview" class="font-mono text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500 text-stone-950">
           Auto Category: Ready on upload
         </span>
@@ -158,7 +158,7 @@
       </form>
     </section>
 
-    <!-- 2. PROMO CODE GENERATOR & MANAGER -->
+    <!-- 2. PROMO CODE GENERATOR & MANAGER (PLACED AFTER ADD PRODUCT) -->
     <section id="skfPromoAdminSection" class="bg-[#12100c] border border-amber-400/35 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
       <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-800 pb-3">
         <div>
@@ -248,6 +248,72 @@
       </div>
     </section>
 
+    <!-- ORDER STATUS & CUSTOMER EMAIL UPDATE (CUSTOMER ONLY ON STATUS CHANGE) -->
+    <section id="skfOrderStatusEmailSection" class="bg-[#12100c] border border-amber-400/35 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-xl">
+      <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-800 pb-3">
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">CUSTOMER ORDER NOTIFICATIONS</p>
+          <h2 class="font-editorial text-lg font-bold text-white">Update Order Status &amp; Notify Customer</h2>
+        </div>
+        <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+          Emails Customer Only
+        </span>
+      </div>
+
+      <form onsubmit="handleAdminOrderStatusUpdate(event)" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="statusUpdateTracking" class="block text-xs font-bold text-amber-300 mb-1">Tracking Number</label>
+            <input id="statusUpdateTracking" type="text" required placeholder="e.g. SC-2026-C9I1AB"
+              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs font-mono text-white placeholder:text-stone-500 focus:outline-none" />
+          </div>
+          <div>
+            <label for="statusUpdateCustomerEmail" class="block text-xs font-bold text-amber-300 mb-1">Customer Email</label>
+            <input id="statusUpdateCustomerEmail" type="email" required placeholder="customer@example.com"
+              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-stone-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="statusUpdateCustomerName" class="block text-xs font-bold text-amber-300 mb-1">Customer Name</label>
+            <input id="statusUpdateCustomerName" type="text" placeholder="Valued Customer"
+              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-stone-500 focus:outline-none" />
+          </div>
+          <div>
+            <label for="statusUpdateNewStatus" class="block text-xs font-bold text-amber-300 mb-1">New Order Status</label>
+            <select id="statusUpdateNewStatus"
+              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none">
+              <option value="Order confirmed">Order confirmed</option>
+              <option value="Packed & preparing dispatch">Packed &amp; preparing dispatch</option>
+              <option value="In transit">In transit</option>
+              <option value="Out for delivery">Out for delivery</option>
+              <option value="Ready for collection">Ready for collection</option>
+              <option value="Delivered">Delivered</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div>
+            <label for="statusUpdatePaymentStatus" class="block text-xs font-bold text-amber-300 mb-1">Payment Status</label>
+            <input id="statusUpdatePaymentStatus" type="text" placeholder="e.g. Paid / Payment confirmed"
+              class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-stone-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label for="statusUpdateNote" class="block text-xs font-bold text-amber-300 mb-1">Dispatch Note (Optional)</label>
+          <input id="statusUpdateNote" type="text" placeholder="Optional delivery rider or pickup note..."
+            class="w-full bg-[#1a1610] border border-amber-400/30 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-stone-500 focus:outline-none" />
+        </div>
+
+        <p id="statusUpdateFeedback" class="hidden text-xs font-semibold p-2.5 rounded-xl"></p>
+
+        <button type="submit" id="sendStatusUpdateBtn"
+          class="w-full bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 font-extrabold py-2.5 rounded-xl text-xs transition shadow">
+          Update Status &amp; Email Customer →
+        </button>
+      </form>
+    </section>
     <!-- 3. COLLAPSIBLE BANNERS, HERO VIDEO & FREE SHIPPING -->
     <section class="bg-[#12100c] border border-amber-400/35 rounded-2xl overflow-hidden shadow-xl">
       <div class="px-4 py-3.5 flex items-center justify-between gap-2 flex-wrap">
@@ -390,6 +456,7 @@
   <script>
     const GH_PROXY_URL = 'https://sekiflex-collections.vercel.app/api/github';
     const SEND_EMAIL_URL = 'https://sekiflex-collections.vercel.app/api/send-email';
+    const STORE_ADMIN_EMAIL = 'Sekiflexcollections@gmail.com';
     const STORE_ADMIN_PASS = '1465884925Ab!';
     const PRODUCTS_FILE = 'data/products.json';
     const CONFIG_FILE = 'data/store-config.json';
@@ -435,31 +502,82 @@
       box.classList.remove('hidden');
     }
 
-    async function dispatchStoreUpdateToCustomers({ subject, headline, message, productLink }) {
-      let knownEmail = '';
-      try {
-        const cust = JSON.parse(localStorage.getItem('sekiflex_local_customer_v1') || 'null');
-        if (cust?.email && String(cust.email).includes('@')) {
-          knownEmail = String(cust.email).trim();
-        }
-      } catch {}
+    function showStatusUpdateFeedback(msg, isOk = true) {
+      const el = document.getElementById('statusUpdateFeedback');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `text-xs font-semibold p-2.5 rounded-xl ${
+        isOk
+          ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-500/35'
+          : 'bg-rose-950/80 text-rose-300 border border-rose-500/35'
+      }`;
+      el.classList.remove('hidden');
+    }
+
+    async function handleAdminOrderStatusUpdate(e) {
+      e.preventDefault();
+      const btn = document.getElementById('sendStatusUpdateBtn');
+      const tracking = String(document.getElementById('statusUpdateTracking')?.value || '').trim();
+      const custEmail = String(document.getElementById('statusUpdateCustomerEmail')?.value || '').trim();
+      const custName = String(document.getElementById('statusUpdateCustomerName')?.value || '').trim() || 'Valued Customer';
+      const newStatus = String(document.getElementById('statusUpdateNewStatus')?.value || 'Order confirmed').trim();
+      const payStatus = String(document.getElementById('statusUpdatePaymentStatus')?.value || '').trim();
+      const note = String(document.getElementById('statusUpdateNote')?.value || '').trim();
+
+      if (!tracking || !custEmail || !custEmail.includes('@')) {
+        return showStatusUpdateFeedback('Please enter a valid tracking number and customer email.', false);
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Updating & Emailing Customer...';
+      }
 
       try {
-        await fetch(SEND_EMAIL_URL, {
+        if (window.SekiflexStore && typeof window.SekiflexStore.updateOrder === 'function') {
+          await window.SekiflexStore.updateOrder(tracking, {
+            status: newStatus,
+            ...(payStatus ? { payment_status: payStatus } : {}),
+            ...(note ? { custom_note: note } : {})
+          });
+        }
+
+        const resp = await fetch(SEND_EMAIL_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            type: 'store_alert',
+            type: 'order_status_update',
             notifyCustomer: true,
             notifyAdmin: false,
-            customerEmail: knownEmail,
-            subject: subject || 'Sekiflex Collections Update',
-            headline: headline || 'New Store Update',
-            message: message || '',
-            productLink: productLink || 'https://sekiflexcollections.com'
+            adminEmail: STORE_ADMIN_EMAIL,
+            customerEmail: custEmail,
+            customerName: custName,
+            trackingNumber: tracking,
+            status: newStatus,
+            paymentStatus: payStatus,
+            customNote: note,
+            note
           })
         });
-      } catch {}
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || data.ok === false) {
+          throw new Error(data.message || 'Customer email could not be sent.');
+        }
+
+        showAdminLivePopup(
+          '📦 Status Updated',
+          `${tracking} → ${newStatus}`,
+          `Customer email sent to ${custEmail} (admin email skipped for status update).`
+        );
+        showStatusUpdateFeedback(`Updated ${tracking} to "${newStatus}" and emailed ${custEmail}.`, true);
+      } catch (err) {
+        showStatusUpdateFeedback(err.message || 'Status update failed.', false);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Update Status & Email Customer →';
+        }
+      }
     }
 
     function toggleSectionPanel(panelId, btnId) {
@@ -586,20 +704,14 @@
           if (!p?.code) return;
           const k = String(p.code).trim().toUpperCase();
           const prev = merged.get(k);
-          const maxUses = Math.max(1, Number(p.maxUses ?? p.max_uses ?? prev?.maxUses ?? 1));
-          const usedCount = Math.max(Number(p.usedCount ?? p.used_count ?? 0), Number(prev?.usedCount ?? prev?.used_count ?? 0));
-          const isSingle = Boolean(p.singleUse ?? p.single_use ?? (maxUses === 1));
+          const maxUses = Math.max(1, Number(p.maxUses ?? prev?.maxUses ?? 1));
+          const usedCount = Math.max(Number(p.usedCount || 0), Number(prev?.usedCount || 0));
           merged.set(k, {
             ...(prev || {}),
             ...p,
             code: k,
-            singleUse: isSingle,
-            single_use: isSingle,
-            usage_limit: isSingle ? 'single' : 'multi',
             maxUses,
-            max_uses: maxUses,
             usedCount,
-            used_count: usedCount,
             active: (p.active !== false) && (usedCount < maxUses)
           });
         });
@@ -636,25 +748,16 @@
         return skfShowPromoStatus(`Code "${cleanCode}" already exists. Click Generate for a unique code or enter another.`, false);
       }
 
-      const isSingle = usageMode === 'single';
-      const maxUses = isSingle ? 1 : Math.max(2, maxUsesInput);
+      const maxUses = usageMode === 'single' ? 1 : Math.max(2, maxUsesInput);
       const newPromo = {
         code: cleanCode,
-        singleUse: isSingle,
-        single_use: isSingle,
-        usage_limit: isSingle ? 'single' : 'multi',
+        singleUse: usageMode === 'single',
         maxUses,
-        max_uses: maxUses,
         usedCount: 0,
-        used_count: 0,
         discountType,
-        discount_type: discountType,
         discountValue,
-        discount_value: discountValue,
         minPurchase,
-        min_purchase: minPurchase,
         expiresAt,
-        expiry_date: expiresAt,
         active: true,
         createdAt: new Date().toISOString()
       };
@@ -665,7 +768,7 @@
       await skfSyncPromoCodesToGithub(nextList);
 
       skfShowPromoStatus(
-        `Created ${cleanCode} (${isSingle ? 'Single Use / 1 time' : `${maxUses} uses`}, min spend ₦${minPurchase.toLocaleString()}).`,
+        `Created ${cleanCode} (${usageMode === 'single' ? 'Single Use / 1 time' : `${maxUses} uses`}, min spend ₦${minPurchase.toLocaleString()}).`,
         true
       );
       if (codeInput) codeInput.value = '';
@@ -700,24 +803,18 @@
       box.innerHTML = list.map(p => {
         const code = String(p.code || '').trim().toUpperCase();
         const safeCode = code.replace(/'/g, "\\'");
-        const used = Number(p.usedCount ?? p.used_count ?? 0);
-        const max = Math.max(1, Number(p.maxUses ?? p.max_uses ?? 1));
-        const isSingle = Boolean(p.singleUse ?? p.single_use ?? (max === 1));
-        const discType = p.discountType ?? p.discount_type ?? 'percent';
-        const discVal = Number(p.discountValue ?? p.discount_value ?? 0);
-        const minSpend = Number(p.minPurchase ?? p.min_purchase ?? 0);
-        const expDate = p.expiresAt ?? p.expiry_date ?? '';
-
+        const used = Number(p.usedCount || 0);
+        const max = Math.max(1, Number(p.maxUses || 1));
         const isUsedUp = used >= max || p.active === false;
-        const isExpired = Boolean(expDate) && nowMs > new Date(`${expDate}T23:59:59`).getTime();
-        const discLabel = discType === 'percent'
-          ? `${discVal}% Off`
-          : `₦${discVal.toLocaleString()} Off`;
-        const minLabel = minSpend > 0
-          ? `Min order: ₦${minSpend.toLocaleString()}`
+        const isExpired = Boolean(p.expiresAt) && nowMs > new Date(`${p.expiresAt}T23:59:59`).getTime();
+        const discLabel = p.discountType === 'percent'
+          ? `${Number(p.discountValue || 0)}% Off`
+          : `₦${Number(p.discountValue || 0).toLocaleString()} Off`;
+        const minLabel = Number(p.minPurchase || 0) > 0
+          ? `Min order: ₦${Number(p.minPurchase).toLocaleString()}`
           : 'No min order';
-        const usageLabel = isSingle ? `Single Use (${used}/${max})` : `Multi Use (${used}/${max})`;
-        const expLabel = expDate ? `Expires: ${expDate}` : 'No expiry';
+        const usageLabel = p.singleUse ? `Single Use (${used}/${max})` : `Multi Use (${used}/${max})`;
+        const expLabel = p.expiresAt ? `Expires: ${p.expiresAt}` : 'No expiry';
 
         let badge = '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">Active</span>';
         if (isExpired) {
@@ -1018,19 +1115,6 @@
       try {
         await saveConfigSnapshot(`Toggle free shipping ${freeShippingEnabled ? 'ON' : 'OFF'}`);
         if (statusEl) statusEl.textContent = `Free Shipping is now ${freeShippingEnabled ? 'ON' : 'OFF'}.`;
-        showAdminLivePopup(
-          '✦ Store Promo Updated',
-          `Free Shipping is now ${freeShippingEnabled ? 'ON' : 'OFF'}`,
-          'Customers visiting the store will see the updated shipping status.'
-        );
-        await dispatchStoreUpdateToCustomers({
-          subject: `Sekiflex Collections: Free Shipping ${freeShippingEnabled ? 'Is Now LIVE' : 'Update'}`,
-          headline: `Free Shipping ${freeShippingEnabled ? 'Active' : 'Updated'}`,
-          message: freeShippingEnabled
-            ? 'Free shipping is active now on Sekiflex Collections!'
-            : 'Store shipping settings have been updated.',
-          productLink: 'https://sekiflexcollections.com'
-        });
       } catch (err) {
         if (statusEl) statusEl.textContent = 'Saved locally; sync note: ' + (err.message || err);
       }
@@ -1045,14 +1129,10 @@
       }
       if (statusEl) statusEl.textContent = 'Saving promo banners and hero video...';
 
-      const mainText = (document.getElementById('mainBannerText')?.value || '').trim();
-      const secondText = (document.getElementById('secondBannerText')?.value || '').trim();
-      const heroActive = Boolean(document.getElementById('heroVideoActive')?.checked);
-
       upsertSettingRow({
         id: 'main',
         banner_active: Boolean(document.getElementById('mainBannerActive')?.checked),
-        banner_text: mainText,
+        banner_text: (document.getElementById('mainBannerText')?.value || '').trim(),
         banner_image_url: (document.getElementById('mainBannerImg')?.value || '').trim(),
         banner_color: 'gold'
       });
@@ -1060,14 +1140,14 @@
       upsertSettingRow({
         id: 'second',
         banner_active: Boolean(document.getElementById('secondBannerActive')?.checked),
-        banner_text: secondText,
+        banner_text: (document.getElementById('secondBannerText')?.value || '').trim(),
         banner_image_url: (document.getElementById('secondBannerImg')?.value || '').trim(),
         banner_color: 'gold'
       });
 
       upsertSettingRow({
         id: 'hero_video',
-        hero_video_active: heroActive,
+        hero_video_active: Boolean(document.getElementById('heroVideoActive')?.checked),
         hero_video_url: (document.getElementById('heroVideoUrl')?.value || '').trim()
       });
 
@@ -1080,18 +1160,6 @@
       try {
         await saveConfigSnapshot('Update store banners, hero video & free shipping');
         if (statusEl) statusEl.textContent = 'Banners & hero video settings saved!';
-        const summaryMsg = secondText || mainText || (heroActive ? 'New hero video banner is live.' : 'Store banner settings updated.');
-        showAdminLivePopup(
-          '✦ Banner Saved',
-          'Storefront Banners & Media Updated',
-          summaryMsg
-        );
-        await dispatchStoreUpdateToCustomers({
-          subject: 'New Announcement from Sekiflex Collections',
-          headline: 'Store Banner & Promo Update',
-          message: summaryMsg,
-          productLink: 'https://sekiflexcollections.com'
-        });
       } catch (err) {
         if (statusEl) statusEl.textContent = 'Saved locally; sync note: ' + (err.message || err);
       } finally {
@@ -1463,23 +1531,6 @@
         );
         if (statusEl) {
           statusEl.textContent = `Saved "${name}" under "${categoryObj.name}" with ${currentProductImages.length} photo(s).`;
-        }
-        if (!exists) {
-          const activePrice = (discountPrice !== null && discountPrice > 0 && discountPrice < basePrice)
-            ? discountPrice
-            : basePrice;
-          const prodUrl = `https://sekiflexcollections.com/?product=${encodeURIComponent(productRecord.id)}`;
-          showAdminLivePopup(
-            '✦ New Product Published',
-            `${name} — ₦${Number(activePrice || 0).toLocaleString()}`,
-            `Added to ${categoryObj.name} with ${currentProductImages.length} photo(s).`
-          );
-          await dispatchStoreUpdateToCustomers({
-            subject: `New Arrival at Sekiflex Collections: ${name}`,
-            headline: `New Product: ${name}`,
-            message: `Now available in ${categoryObj.name} for ₦${Number(activePrice || 0).toLocaleString()}.`,
-            productLink: prodUrl
-          });
         }
         resetProductForm();
       } catch (err) {
