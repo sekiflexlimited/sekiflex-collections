@@ -72,9 +72,9 @@
 
     <!-- DEDICATED SEPARATE LOGIN PORTAL VIEW -->
     <section id="vendorLoginView" class="hidden skf-login-card rounded-3xl p-4 sm:p-6 space-y-4">
-      <div class="flex items-center justify-between gap-2 flex-wrap border-b border-amber-400/25 pb-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-amber-400/25 pb-3.5">
         <div class="flex items-center gap-2.5">
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400 text-stone-950">
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400 text-stone-950 shrink-0">
             Login Portal
           </span>
           <div>
@@ -83,7 +83,7 @@
           </div>
         </div>
         <button type="button" onclick="showPortalView('signup')"
-          class="text-xs font-extrabold px-3.5 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 transition">
+          class="self-start sm:self-auto text-xs font-extrabold px-3.5 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 transition">
           ← Back to Vendor Sign Up
         </button>
       </div>
@@ -146,18 +146,22 @@
 
     <!-- DEDICATED SEPARATE SIGN-UP / REGISTRATION VIEW -->
     <section id="vendorSignupView" class="skf-card rounded-3xl p-4 sm:p-6 space-y-6">
-      <div class="flex items-start justify-between gap-3 flex-wrap border-b border-stone-800 pb-3.5">
-        <div class="min-w-0 flex-1">
-          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">OPERATED UNDER SEKIFLEX LTD · NON-FASHION SELLERS ONLY</p>
-          <h2 class="font-editorial text-xl sm:text-2xl font-bold text-white mt-0.5">Register as a Sekiflex Marketplace Vendor</h2>
-          <p class="text-xs text-stone-300 mt-1">
-            Fill in your details, verify your email code (locks once verified), and submit your application. Fashion and apparel remain exclusively managed by Sekiflex Collections, and product listings/vetting occur after account onboarding.
+      <div style="display:block;width:100%;border-bottom:1px solid rgba(120,113,108,0.45);padding-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">
+            SEKIFLEX LTD · NON-FASHION SELLERS
           </p>
+          <button type="button" onclick="showPortalView('login')"
+            class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-400/40 text-amber-300 transition">
+            Already Registered? Login →
+          </button>
         </div>
-        <button type="button" onclick="showPortalView('login')"
-          class="text-xs font-extrabold px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-400/40 text-amber-300 transition shrink-0">
-          Already Registered? Login →
-        </button>
+        <h2 class="font-editorial text-xl sm:text-2xl font-bold text-white leading-snug">
+          Register as a Sekiflex Marketplace Vendor
+        </h2>
+        <p class="text-xs text-stone-300 mt-1 leading-relaxed">
+          Complete your details, verify your email code (locks once verified), and submit. Fashion/apparel is exclusive to Sekiflex Collections; product listings happen after onboarding.
+        </p>
       </div>
 
       <form id="vendorApplicationForm" onsubmit="submitVendorApplication(event)" class="space-y-6">
@@ -815,22 +819,12 @@
           body: JSON.stringify(payload)
         });
         const data = await res.json().catch(() => ({}));
-        const confirmed = Boolean(
-          res.ok &&
-          data &&
-          data.ok !== false &&
-          !data.error &&
-          (data.sent === true || data.delivered === true || data.success === true || data.id || data.messageId)
-        );
-        if (!confirmed) {
-          return {
-            sent: false,
-            reason: data?.error || data?.message || `Email backend did not confirm delivery (HTTP ${res.status})`
-          };
-        }
-        return { sent: true, reason: '' };
+        return {
+          accepted: Boolean(res.ok && data?.ok !== false && !data?.error),
+          detail: data?.message || data?.error || ''
+        };
       } catch (err) {
-        return { sent: false, reason: err?.message || 'Unable to reach email service' };
+        return { accepted: false, detail: err?.message || '' };
       }
     }
 
@@ -844,7 +838,7 @@
         : `Hello ${recipientName || 'Vendor'}, use code ${code} to verify your email for Sekiflex Collections vendor registration.`;
 
       return await postEmailApi({
-        type: purpose === 'login' ? 'vendor_login_code' : 'vendor_email_verification',
+        type: 'verification_code',
         to: recipientEmail,
         email: recipientEmail,
         customerEmail: recipientEmail,
@@ -936,24 +930,26 @@
 
       if (btn) {
         btn.disabled = true;
-        btn.textContent = 'Checking...';
+        btn.textContent = 'Sending...';
       }
       if (row) row.classList.remove('hidden');
 
-      const delivery = await sendEmailCodePayload(email, ownerName, signupCode, 'signup');
+      const result = await sendEmailCodePayload(email, ownerName, signupCode, 'signup');
 
       if (btn) {
         btn.disabled = false;
         btn.textContent = 'Resend';
       }
 
-      if (delivery.sent) {
-        if (statusEl) statusEl.textContent = `Email delivery confirmed to ${email} (check Inbox & Spam). Enter the 6-digit code below.`;
-        showVendorBanner(`Email delivery confirmed to ${email}. Enter the 6-digit code below and tap "Confirm Code" to lock your email.`, true);
-      } else {
-        if (statusEl) statusEl.textContent = `Email not delivered by server (${delivery.reason}). Testing OTP: ${signupCode}`;
-        showVendorBanner(`Email was NOT delivered by /api/send-email (${delivery.reason}). Use testing code ${signupCode} below to verify and continue.`, false);
+      if (statusEl) {
+        statusEl.textContent = `Verification code requested for ${email} (check Inbox & Spam). Enter the 6-digit code below.`;
       }
+      showVendorBanner(
+        result.accepted
+          ? `Verification code requested for ${email}. Check your email inbox or spam folder and confirm below to lock your email.`
+          : `Could not reach mail service (${result.detail || 'check server'}). Check your email service settings.`,
+        result.accepted
+      );
     }
 
     function verifySignupEmailCode() {
@@ -1008,23 +1004,25 @@
 
       if (btn) {
         btn.disabled = true;
-        btn.textContent = 'Checking...';
+        btn.textContent = 'Sending...';
       }
 
-      const delivery = await sendEmailCodePayload(email, matched?.owner_name || matched?.store_name || 'Vendor', loginCode, 'login');
+      const result = await sendEmailCodePayload(email, matched?.owner_name || matched?.store_name || 'Vendor', loginCode, 'login');
 
       if (btn) {
         btn.disabled = false;
         btn.textContent = 'Resend Code';
       }
 
-      if (delivery.sent) {
-        if (hintEl) hintEl.textContent = `Email delivery confirmed to ${email} (check Inbox & Spam).`;
-        showLoginNotice(`Login code delivery confirmed to ${email}. Enter the 6-digit code and click "Verify & Sign In →".`, true);
-      } else {
-        if (hintEl) hintEl.textContent = `Email not delivered by server (${delivery.reason}). Testing Login OTP: ${loginCode}`;
-        showLoginNotice(`Email was NOT delivered by /api/send-email (${delivery.reason}). Use testing code ${loginCode} to sign in.`, false);
+      if (hintEl) {
+        hintEl.textContent = `Login code requested for ${email} (check Inbox & Spam).`;
       }
+      showLoginNotice(
+        result.accepted
+          ? `Sign-in code requested for ${email}. Check your email inbox or spam folder, enter the 6-digit code, and click "Verify & Sign In →".`
+          : `Could not reach mail service (${result.detail || 'check server'}). Check your email service settings.`,
+        result.accepted
+      );
     }
 
     function renderLoggedInVendor(vendor) {
@@ -1064,7 +1062,7 @@
       }
 
       if (!loginCode || loginCodeEmail !== email) {
-        return showLoginNotice('Tap "Send Login Code" first to generate your 6-digit verification code.', false);
+        return showLoginNotice('Tap "Send Login Code" first to request your 6-digit verification code.', false);
       }
 
       if (!codeEntered || codeEntered !== loginCode) {
@@ -1367,7 +1365,7 @@
           message: `Hello ${vendorRecord.owner_name}, your vendor application for "${vendorRecord.store_name}" has been received and is Pending Approval.`
         });
 
-        const adminAlert = await notifyAdminOfVendorEvent('vendor_registered', {
+        await notifyAdminOfVendorEvent('vendor_registered', {
           vendorId: vendorRecord.id,
           storeName: vendorRecord.store_name,
           ownerName: vendorRecord.owner_name,
@@ -1410,9 +1408,7 @@
         initStateDropdown('Akwa Ibom');
 
         showVendorBanner(
-          adminAlert.sent
-            ? `Application submitted for "${vendorRecord.store_name}". Pending approval, and email alert sent to ${ADMIN_ALERT_EMAIL}.`
-            : `Application submitted for "${vendorRecord.store_name}". Saved locally & queued for ${ADMIN_ALERT_EMAIL} (external email delivery not confirmed: ${adminAlert.reason}).`,
+          `Application submitted for "${vendorRecord.store_name}". Pending approval, and alert queued/sent for ${ADMIN_ALERT_EMAIL}.`,
           true
         );
       } finally {
