@@ -116,7 +116,7 @@
           <h3 id="docInspectTitle" class="text-sm font-extrabold text-white truncate">Uploaded File</h3>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <a id="docInspectExternalLink" href="#" target="_blank" rel="noopener"
+          <a id="docInspectExternalLink" href="#" target="_blank" rel="noopener noreferrer"
             class="text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40">
             Open Full ↗
           </a>
@@ -137,6 +137,7 @@
     let allVendorsList = [];
     let allVendorProductsList = [];
     const docPreviewRegistry = new Map();
+    let activeBlobUrl = '';
 
     function escapeHtml(val) {
       return String(val ?? '')
@@ -164,21 +165,69 @@
       return combined.includes('.pdf') || combined.startsWith('data:application/pdf');
     }
 
+    function revokeActiveBlobUrl() {
+      if (activeBlobUrl) {
+        try {
+          URL.revokeObjectURL(activeBlobUrl);
+        } catch {}
+        activeBlobUrl = '';
+      }
+    }
+
+    function toViewableUrl(url, fileName) {
+      const raw = String(url || '').trim();
+      if (!isSafeUrl(raw)) return '';
+      if (raw.startsWith('data:application/pdf') || (isLikelyPdf(raw, fileName) && raw.startsWith('data:'))) {
+        try {
+          const commaIdx = raw.indexOf(',');
+          if (commaIdx !== -1) {
+            const base64 = raw.slice(commaIdx + 1);
+            const binary = atob(base64);
+            const len = binary.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+              bytes[i] = binary.charCodeAt(i);
+            }
+            revokeActiveBlobUrl();
+            const blob = new Blob([bytes], { type: 'application/pdf' });
+            activeBlobUrl = URL.createObjectURL(blob);
+            return activeBlobUrl;
+          }
+        } catch {}
+      }
+      return raw;
+    }
+
+    function openPdfDirectly(key) {
+      const item = docPreviewRegistry.get(key);
+      if (!item || !isSafeUrl(item.url)) return;
+      const viewable = toViewableUrl(item.url, item.fileName);
+      if (!viewable) return;
+      window.open(viewable, '_blank', 'noopener,noreferrer');
+    }
+
     function openDocInspector(key) {
       const item = docPreviewRegistry.get(key);
       if (!item || !isSafeUrl(item.url)) return;
 
+      const viewableUrl = toViewableUrl(item.url, item.fileName);
       document.getElementById('docInspectLabel').textContent = item.label || 'Uploaded File';
       document.getElementById('docInspectTitle').textContent = item.fileName || 'Document Preview';
       const extLink = document.getElementById('docInspectExternalLink');
-      extLink.href = item.url;
+      extLink.href = viewableUrl || item.url;
 
       const body = document.getElementById('docInspectBody');
       if (isLikelyPdf(item.url, item.fileName)) {
         body.innerHTML = `
           <div class="w-full h-[65vh] flex flex-col items-center justify-center gap-3 text-center">
-            <iframe src="${escapeHtml(item.url)}" title="${escapeHtml(item.fileName || 'PDF')}" class="w-full flex-1 rounded-xl border border-stone-800 bg-white"></iframe>
-            <p class="text-[11px] text-stone-400">If the PDF does not display inside this frame, click <strong class="text-amber-300">Open Full ↗</strong> above.</p>
+            <iframe src="${escapeHtml(viewableUrl)}" title="${escapeHtml(item.fileName || 'PDF')}" class="w-full flex-1 rounded-xl border border-stone-800 bg-white"></iframe>
+            <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] text-stone-400">
+              <span>If your browser blocks embedded PDFs, tap</span>
+              <a href="${escapeHtml(viewableUrl)}" target="_blank" rel="noopener noreferrer" class="font-extrabold text-amber-300 underline">
+                Open Full ↗
+              </a>
+              <span>above.</span>
+            </div>
           </div>
         `;
       } else {
@@ -192,6 +241,7 @@
       document.getElementById('docInspectModal')?.classList.add('hidden');
       const body = document.getElementById('docInspectBody');
       if (body) body.innerHTML = '';
+      revokeActiveBlobUrl();
     }
 
     function showAdminBanner(msg, isErr = false) {
@@ -345,26 +395,26 @@
 
       if (isSafeUrl(url)) {
         docPreviewRegistry.set(docKey, { label, url, fileName: fileName || '' });
-        const safeUrl = escapeHtml(url);
         const safeKey = encodeURIComponent(docKey);
 
         if (isLikelyPdf(url, fileName)) {
           return `
             <div class="bg-stone-900 border border-stone-800 rounded-xl p-2.5 space-y-2">
               <span class="text-[10px] font-bold text-amber-300 block">${safeLabel}</span>
-              <div class="w-full h-24 rounded-lg bg-stone-950 border border-stone-800 flex flex-col items-center justify-center gap-1 px-2 text-center">
+              <button type="button" onclick="openDocInspector(decodeURIComponent('${safeKey}'))"
+                class="w-full h-24 rounded-lg bg-stone-950 hover:bg-stone-900 border border-stone-800 hover:border-amber-400/50 transition flex flex-col items-center justify-center gap-1 px-2 text-center">
                 <span class="text-xs font-extrabold text-amber-400">PDF Document</span>
                 <span class="text-[10px] text-stone-400 truncate w-full">${safeName}</span>
-              </div>
+              </button>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="openDocInspector(decodeURIComponent('${safeKey}'))"
                   class="flex-1 text-[10px] font-extrabold py-1.5 px-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-200">
                   Preview
                 </button>
-                <a href="${safeUrl}" target="_blank" rel="noopener"
+                <button type="button" onclick="openPdfDirectly(decodeURIComponent('${safeKey}'))"
                   class="flex-1 text-center text-[10px] font-extrabold py-1.5 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/35">
                   Open PDF ↗
-                </a>
+                </button>
               </div>
             </div>
           `;
@@ -380,7 +430,7 @@
               </button>
             </div>
             <button type="button" onclick="openDocInspector(decodeURIComponent('${safeKey}'))" class="block w-full text-left">
-              <img src="${safeUrl}" alt="${safeLabel}" class="w-full h-28 object-cover rounded-lg border border-stone-800 hover:border-amber-400/50 transition" />
+              <img src="${escapeHtml(url)}" alt="${safeLabel}" class="w-full h-28 object-cover rounded-lg border border-stone-800 hover:border-amber-400/50 transition" />
             </button>
             <span class="text-[10px] text-stone-400 truncate block">${safeName}</span>
           </div>
@@ -390,7 +440,7 @@
       return `
         <div class="bg-stone-900 border border-stone-800 rounded-xl p-2.5 space-y-1">
           <span class="text-[10px] font-bold text-stone-400 block">${safeLabel}</span>
-          <span class="text-[11px] text-stone-500 block">${escapeHtml(fileName || 'No preview available')}</span>
+          <span class="text-[11px] text-stone-500 block">${escapeHtml(fileName || 'No file data stored (check store-client.js or file size)')}</span>
         </div>
       `;
     }
@@ -509,13 +559,17 @@
           ? v.allowed_categories.map(c => escapeHtml(c)).join(', ')
           : 'None specified';
 
-        const idUrl = v.id_document_url || v.uploaded_documents?.idDoc?.previewUrl || '';
-        const proofUrl = v.proof_of_address_url || v.uploaded_documents?.proofOfAddressDoc?.previewUrl || '';
-        const logoUrl = v.logo_url || v.uploaded_documents?.storeOrCacDoc?.previewUrl || '';
+        const idDocObj = v.uploaded_documents?.idDoc || null;
+        const proofDocObj = v.uploaded_documents?.proofOfAddressDoc || null;
+        const logoDocObj = v.uploaded_documents?.storeOrCacDoc || null;
 
-        const idFileName = v.id_file_name || v.uploaded_documents?.idDoc?.name || '';
-        const proofFileName = v.proof_file_name || v.uploaded_documents?.proofOfAddressDoc?.name || '';
-        const logoFileName = v.logo_file_name || v.uploaded_documents?.storeOrCacDoc?.name || '';
+        const idUrl = v.id_document_url || idDocObj?.previewUrl || idDocObj?.url || v.id_url || '';
+        const proofUrl = v.proof_of_address_url || proofDocObj?.previewUrl || proofDocObj?.url || v.proof_url || v.proof_file_url || '';
+        const logoUrl = v.logo_url || logoDocObj?.previewUrl || logoDocObj?.url || v.cac_url || v.store_logo_url || '';
+
+        const idFileName = v.id_file_name || idDocObj?.name || '';
+        const proofFileName = v.proof_file_name || proofDocObj?.name || '';
+        const logoFileName = v.logo_file_name || logoDocObj?.name || '';
 
         return `
           <div class="bg-stone-950 border border-stone-800 rounded-2xl p-4 space-y-3">
