@@ -43,6 +43,7 @@ export default async function handler(req, res) {
     note = '',
     verificationCode = '',
     otp = '',
+    otpCode = '',
     storeName = '',
     action = '',
     subject: incomingSubject = '',
@@ -78,17 +79,25 @@ export default async function handler(req, res) {
     return { ok: resp.ok, status: resp.status, data };
   };
 
-  // 1. 6-DIGIT VERIFICATION CODE (SIGNUP, LOGIN & GENERAL)
-  if (
-    type === 'verification_code' ||
-    type === 'vendor_email_verification' ||
-    type === 'vendor_login_code'
-  ) {
+  // 1. 6-DIGIT VERIFICATION CODE (SIGNUP, LOGIN, RESET & GENERAL)
+  const isOtpRequest = [
+    'verification_code',
+    'vendor_email_verification',
+    'vendor_login_code',
+    'vendor_login_otp',
+    'vendor_signin_code',
+    'signup_verification_code',
+    'password_reset_code'
+  ].includes(String(type || '').trim());
+
+  if (isOtpRequest) {
     const verifyEmail = String(customerEmail || '').trim();
-    const verifyCode = String(verificationCode || otp || '').trim();
+    const verifyCode = String(verificationCode || otp || otpCode || '').trim();
     const verifyName = String(customerName || 'Valued Member').trim();
-    const purposeLabel = type === 'vendor_login_code'
+    const purposeLabel = String(type).includes('login') || String(type).includes('signin')
       ? 'Vendor Portal Sign-In Verification'
+      : type === 'password_reset_code'
+      ? 'Account Password Reset Verification'
       : 'Account Email Verification';
 
     if (!verifyEmail || !verifyCode) {
@@ -297,13 +306,13 @@ export default async function handler(req, res) {
     const defaultSubject = isApproved
       ? `Your Sekiflex Collections Vendor Application Is Approved — ${vStore}`
       : isDeclined
-      ? `Sekiflex Collections Vendor Application Update — ${vStore}`
+      ? `Sekiflex Collections Vendor Application Declined — ${vStore}`
       : `Vendor Account Update (${inferredAction.toUpperCase()}) — ${vStore}`;
 
     const defaultBodyText = isApproved
-      ? `Hello ${vOwner}, congratulations! Your vendor registration for "${vStore}" on Sekiflex Collections has been approved. You can now sign in to your vendor portal, start uploading eligible non-fashion products for review, and follow our Vendor Terms & Conditions and Seller Agreement.`
+      ? `Hello ${vOwner}, congratulations! Your vendor application for "${vStore}" on Sekiflex Collections has been approved. You can now sign in to your vendor portal, submit eligible non-fashion products for review, and follow our Vendor Terms & Conditions and Seller Agreement.`
       : isDeclined
-      ? `Hello ${vOwner}, thank you for applying to become a vendor on Sekiflex Collections with "${vStore}". After reviewing your application, we regret to inform you that your application has been declined at this time.`
+      ? `Hello ${vOwner}, thank you for applying to become a vendor on Sekiflex Collections with "${vStore}". After reviewing your application, we regret to inform you that your vendor application has been declined at this time.`
       : `Hello ${vOwner}, your vendor store "${vStore}" status has been updated to ${inferredAction.toUpperCase()}.`;
 
     const vSubject = String(incomingSubject || '').trim() || defaultSubject;
@@ -328,7 +337,7 @@ export default async function handler(req, res) {
           <div style="padding:22px;">
             <div style="margin-bottom:14px;">
               <span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;background:${badgeBg};color:${badgeText};border:1px solid ${badgeBorder};">
-                Status: ${escapeHtml(inferredAction)}
+                Application ${escapeHtml(inferredAction)}
               </span>
             </div>
             <p style="margin:0 0 12px;font-size:14px;line-height:1.65;color:#f5f5f4;">
@@ -337,7 +346,7 @@ export default async function handler(req, res) {
             <div style="background:#0f0c08;border:1px solid rgba(251,191,36,0.25);border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.7;">
               <div><strong style="color:#fbbf24;">Store Name:</strong> ${escapeHtml(vStore)}</div>
               <div><strong style="color:#fbbf24;">Applicant:</strong> ${escapeHtml(vOwner)}</div>
-              <div><strong style="color:#fbbf24;">Account Status:</strong> ${escapeHtml(inferredAction.toUpperCase())}</div>
+              <div><strong style="color:#fbbf24;">Application Status:</strong> ${escapeHtml(inferredAction.toUpperCase())}</div>
               ${uyoPickupAddress ? `<div><strong style="color:#fbbf24;">Uyo Pickup Address:</strong> ${escapeHtml(uyoPickupAddress)}</div>` : ''}
               ${vNote ? `<div><strong style="color:#fbbf24;">Admin Note:</strong> <span style="color:#fde68a;">${escapeHtml(vNote)}</span></div>` : ''}
             </div>
