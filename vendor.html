@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./data/store-client.js"></script>
   <style>
     body {
       background-color: #090704;
@@ -59,7 +60,7 @@
           class="hidden sm:inline-block bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-200 text-xs font-bold px-3 py-1.5 rounded-full transition">
           Seller Terms
         </button>
-        <a href="index.html"
+        <a href="shop.html"
           class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3 py-1.5 rounded-full transition">
           Store ↗
         </a>
@@ -130,8 +131,8 @@
         <p id="loginCodeHintText" class="text-[11px] text-stone-400"></p>
       </form>
 
-      <div id="loggedInVendorCard" class="hidden bg-[#0c0905] border border-emerald-500/35 rounded-2xl p-4 space-y-2 text-xs">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
+      <div id="loggedInVendorCard" class="hidden bg-[#0c0905] border border-emerald-500/35 rounded-2xl p-4 space-y-4 text-xs">
+        <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-800 pb-3">
           <div>
             <p id="loggedInVendorTitle" class="font-extrabold text-sm text-emerald-300"></p>
             <p id="loggedInVendorMeta" class="text-[11px] text-stone-300 mt-0.5"></p>
@@ -141,6 +142,29 @@
             Sign Out
           </button>
         </div>
+
+        <form id="vendorProductSubmitForm" onsubmit="handleVendorProductFormSubmit(event)" class="space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 class="font-extrabold uppercase tracking-wider text-amber-300">Submit Non-Fashion Product for Approval</h3>
+            <span class="text-[10px] text-stone-400">Appears on store after admin approval</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="vprodName" type="text" required placeholder="Product Name *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            <input id="vprodPrice" type="number" min="1" step="any" required placeholder="Price in Naira (₦) *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            <input id="vprodStock" type="number" min="1" value="10" required placeholder="Stock Quantity *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            <input id="vprodImageUrl" type="url" placeholder="Product Image URL (https://...) or upload below" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+          </div>
+          <label class="block bg-[#0e0b07] border border-amber-500/25 rounded-xl p-2.5 cursor-pointer">
+            <span class="block text-[11px] font-bold text-amber-200 mb-1">Upload Product Photo (Optional)</span>
+            <input id="vprodImageFile" type="file" accept="image/*" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 file:font-bold" />
+          </label>
+          <textarea id="vprodDesc" rows="2" required placeholder="Describe item condition, specs, and what is included *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs"></textarea>
+          <button id="vprodSubmitBtn" type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-xs transition">
+            Submit Product for Admin Approval
+          </button>
+        </form>
+
+        <div id="vendorMyProductsList" class="space-y-2 pt-2 border-t border-stone-800/80"></div>
       </div>
     </section>
 
@@ -730,8 +754,10 @@
 
     let loginCode = '';
     let loginCodeEmail = '';
+    let activeVendorSession = null;
 
     function clearActiveVendorSessionState() {
+      activeVendorSession = null;
       try {
         localStorage.removeItem(LOCAL_VENDOR_SESSION_KEY);
       } catch {}
@@ -898,12 +924,54 @@
       });
     }
 
+    async function readImageFileAsDataUrl(file) {
+      if (!file || !String(file.type || '').startsWith('image/')) return '';
+      if (file.size > 1.5 * 1024 * 1024) return '';
+      return await new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function lookupAllVendors(emailFilter = '') {
+      let combined = [];
+      if (window.SekiflexStore && typeof window.SekiflexStore.getVendors === 'function') {
+        try {
+          const storeList = await window.SekiflexStore.getVendors();
+          if (Array.isArray(storeList)) combined = combined.concat(storeList);
+        } catch {}
+      }
+      try {
+        const localList = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
+        if (Array.isArray(localList)) combined = combined.concat(localList);
+      } catch {}
+
+      if (!emailFilter) return combined;
+      const target = String(emailFilter).trim().toLowerCase();
+      return combined.find(v => String(v?.email || '').trim().toLowerCase() === target) || null;
+    }
+
     window.submitVendorProductForApproval = async function (productData = {}) {
-      const prodRecord = {
+      let savedRecord = null;
+      if (window.SekiflexStore && typeof window.SekiflexStore.createVendorProduct === 'function') {
+        try {
+          savedRecord = await window.SekiflexStore.createVendorProduct({
+            ...productData,
+            is_vendor_product: true,
+            is_active: false,
+            approval_status: 'pending_approval'
+          });
+        } catch {}
+      }
+
+      const prodRecord = savedRecord || {
         id: 'VPROD-' + Date.now(),
         is_vendor_product: true,
         is_approved: false,
         is_active: false,
+        status: 'pending',
         approval_status: 'pending_approval',
         created_at: new Date().toISOString(),
         ...productData
@@ -911,7 +979,7 @@
 
       try {
         const list = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
-        const arr = Array.isArray(list) ? list : [];
+        const arr = Array.isArray(list) ? list.filter(x => String(x?.id) !== String(prodRecord.id)) : [];
         arr.unshift(prodRecord);
         localStorage.setItem(LOCAL_VENDOR_PRODUCTS_KEY, JSON.stringify(arr));
       } catch {}
@@ -932,15 +1000,114 @@
         const list = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
         if (!Array.isArray(list)) return [];
         return list.filter(item => {
-          const status = String(item?.approval_status || '').toLowerCase();
-          const approved = item?.is_approved === true || status === 'approved' || status === 'active';
-          const active = item?.is_active !== false && item?.is_blocked !== true && status !== 'rejected' && status !== 'pending_approval';
+          const st = String(item?.status || item?.approval_status || '').toLowerCase();
+          const approved = item?.is_approved === true || st === 'approved' || st === 'active';
+          const active = item?.is_active !== false && item?.is_blocked !== true && st !== 'rejected' && st !== 'pending_approval' && st !== 'pending';
           return approved && active;
         });
       } catch {
         return [];
       }
     };
+
+    async function renderVendorProductQueue(vendor) {
+      const box = document.getElementById('vendorMyProductsList');
+      if (!box) return;
+      if (!vendor) {
+        box.innerHTML = '';
+        return;
+      }
+
+      let items = [];
+      if (window.SekiflexStore && typeof window.SekiflexStore.getVendorProducts === 'function') {
+        try {
+          items = await window.SekiflexStore.getVendorProducts({ vendorId: vendor.id });
+        } catch {}
+      }
+      if (!items.length) {
+        try {
+          const localList = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
+          items = (Array.isArray(localList) ? localList : []).filter(
+            p => String(p?.vendor_id || '') === String(vendor.id) || String(p?.vendor_email || '').toLowerCase() === String(vendor.email || '').toLowerCase()
+          );
+        } catch {}
+      }
+
+      if (!items.length) {
+        box.innerHTML = '<p class="text-[11px] text-stone-400">No products submitted yet.</p>';
+        return;
+      }
+
+      box.innerHTML = items.map(p => {
+        const st = String(p?.status || p?.approval_status || 'pending').toLowerCase();
+        const isLive = p?.is_approved === true && st === 'approved';
+        const label = isLive ? 'APPROVED (LIVE)' : (st === 'rejected' ? 'REJECTED' : 'PENDING APPROVAL');
+        return `
+          <div class="bg-[#120e08] border border-stone-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-bold text-white truncate">${p.name || 'Product'}</p>
+              <p class="text-[11px] text-amber-400 font-semibold">₦${Number(p.base_price || 0).toLocaleString()} • Stock: ${p.stock_quantity ?? 0}</p>
+            </div>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+              isLive
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                : st === 'rejected'
+                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+            }">${label}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handleVendorProductFormSubmit(event) {
+      event.preventDefault();
+      if (!activeVendorSession) {
+        return showLoginNotice('Please sign in first before submitting a product.', false);
+      }
+
+      const name = (document.getElementById('vprodName')?.value || '').trim();
+      if (FORBIDDEN_PATTERN.test(name)) {
+        return showLoginNotice('Fashion and apparel items are exclusive to Sekiflex Collections and cannot be submitted as vendor products.', false);
+      }
+
+      const btn = document.getElementById('vprodSubmitBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+      }
+
+      try {
+        const price = Number(document.getElementById('vprodPrice')?.value || 0);
+        const stock = Number(document.getElementById('vprodStock')?.value || 1);
+        const desc = (document.getElementById('vprodDesc')?.value || '').trim();
+        const fileInput = document.getElementById('vprodImageFile');
+        const fileObj = fileInput?.files?.[0] || null;
+        const dataUrl = fileObj ? await readImageFileAsDataUrl(fileObj) : '';
+        const imageUrl = (document.getElementById('vprodImageUrl')?.value || '').trim() || dataUrl;
+
+        await window.submitVendorProductForApproval({
+          vendor_id: activeVendorSession.id,
+          vendor_store_name: activeVendorSession.store_name || 'Vendor',
+          vendor_email: activeVendorSession.email || '',
+          name,
+          base_price: price,
+          stock_quantity: stock,
+          description: desc,
+          image_url: imageUrl,
+          images: imageUrl ? [imageUrl] : []
+        });
+
+        document.getElementById('vendorProductSubmitForm')?.reset();
+        await renderVendorProductQueue(activeVendorSession);
+        showLoginNotice(`"${name}" submitted and is now Pending Approval by admin.`, true);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Submit Product for Admin Approval';
+        }
+      }
+    }
 
     async function sendSignupEmailCode() {
       if (signupEmailLocked) return;
@@ -1021,13 +1188,7 @@
         return showLoginNotice('Enter your registered vendor email first, then tap "Send Login Code".', false);
       }
 
-      let matched = null;
-      try {
-        const localList = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
-        if (Array.isArray(localList)) {
-          matched = localList.find(v => String(v.email || '').toLowerCase() === email) || null;
-        }
-      } catch {}
+      const matched = await lookupAllVendors(email);
 
       loginCode = String(Math.floor(100000 + Math.random() * 900000));
       loginCodeEmail = email;
@@ -1067,24 +1228,19 @@
         `${vendor.store_name || 'Vendor Store'} — Status: ${String(vendor.status || 'pending').toUpperCase()}`;
       document.getElementById('loggedInVendorMeta').textContent =
         `Owner: ${vendor.owner_name || ''} • Email: ${vendor.email || ''} • Pickup: ${vendor.uyo_pickup_address || ''}`;
+      renderVendorProductQueue(vendor);
     }
 
-    function handleVendorPortalLogin(event) {
+    async function handleVendorPortalLogin(event) {
       event.preventDefault();
       const email = (document.getElementById('loginVendorEmail')?.value || '').trim().toLowerCase();
       const pass = (document.getElementById('loginVendorPass')?.value || '').trim();
       const codeEntered = (document.getElementById('loginVerifyCodeInput')?.value || '').trim();
 
-      let matched = null;
-      try {
-        const localList = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
-        if (Array.isArray(localList)) {
-          matched = localList.find(v => String(v.email || '').toLowerCase() === email) || null;
-        }
-      } catch {}
+      const matched = await lookupAllVendors(email);
 
       if (!matched) {
-        return showLoginNotice('No vendor account found with that email in this browser. Switch to Vendor Sign Up first.', false);
+        return showLoginNotice('No vendor account found with that email. Switch to Vendor Sign Up first.', false);
       }
 
       if (matched.portal_password && matched.portal_password !== pass) {
@@ -1101,6 +1257,7 @@
 
       loginCode = '';
       loginCodeEmail = '';
+      activeVendorSession = matched;
       localStorage.setItem(LOCAL_VENDOR_SESSION_KEY, JSON.stringify(matched));
       renderLoggedInVendor(matched);
       showLoginNotice(`Verified & signed in to ${matched.store_name} (${String(matched.status || 'pending').toUpperCase()}).`, true);
@@ -1227,12 +1384,19 @@
       inp.type = inp.type === 'password' ? 'text' : 'password';
     }
 
-    function mapFiles(fileList) {
-      return Array.from(fileList || []).map(f => ({
-        name: f.name,
-        size: f.size,
-        type: f.type || 'application/octet-stream'
-      }));
+    async function mapFilesWithPreview(fileList) {
+      const files = Array.from(fileList || []);
+      const mapped = [];
+      for (const f of files) {
+        const previewUrl = await readImageFileAsDataUrl(f);
+        mapped.push({
+          name: f.name,
+          size: f.size,
+          type: f.type || 'application/octet-stream',
+          previewUrl
+        });
+      }
+      return mapped;
     }
 
     async function submitVendorApplication(event) {
@@ -1313,9 +1477,9 @@
       }
 
       try {
-        const idFiles = mapFiles(document.getElementById('regIdFile')?.files);
-        const proofFiles = mapFiles(document.getElementById('regProofFile')?.files);
-        const logoFiles = mapFiles(document.getElementById('regLogoFile')?.files);
+        const idFiles = await mapFilesWithPreview(document.getElementById('regIdFile')?.files);
+        const proofFiles = await mapFilesWithPreview(document.getElementById('regProofFile')?.files);
+        const logoFiles = await mapFilesWithPreview(document.getElementById('regLogoFile')?.files);
 
         const vendorId = 'VND-' + Date.now();
         const nowIso = new Date().toISOString();
@@ -1342,6 +1506,7 @@
           country: countryFinal,
           state: stateFinal,
           lga: lgaFinal,
+          city: `${lgaFinal}, ${stateFinal}`,
           house_number: houseNoVal,
           business_address: fullStreetAddress,
           home_address: `${fullStreetAddress} — ${lgaFinal}, ${stateFinal}`,
@@ -1352,8 +1517,14 @@
           selling_experience: (document.getElementById('regSellingExperience')?.value || '').trim(),
           id_type: idTypeFinal,
           id_number: (document.getElementById('regIdNumber')?.value || '').trim(),
+          id_file_name: idFiles[0]?.name || '',
+          id_document_url: idFiles[0]?.previewUrl || '',
           proof_of_address_type: proofTypeFinal,
+          proof_file_name: proofFiles[0]?.name || '',
+          proof_of_address_url: proofFiles[0]?.previewUrl || '',
           cac_number: (document.getElementById('regCacNumber')?.value || '').trim(),
+          logo_file_name: logoFiles[0]?.name || '',
+          logo_url: logoFiles[0]?.previewUrl || '',
           bank_name: bankFinal,
           account_number: (document.getElementById('regAccountNumber')?.value || '').trim(),
           account_name: (document.getElementById('regAccountName')?.value || '').trim(),
@@ -1372,9 +1543,15 @@
           created_at: nowIso
         };
 
+        if (window.SekiflexStore && typeof window.SekiflexStore.saveVendor === 'function') {
+          try {
+            await window.SekiflexStore.saveVendor(vendorRecord);
+          } catch {}
+        }
+
         try {
           const existing = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
-          const nextList = Array.isArray(existing) ? existing : [];
+          const nextList = Array.isArray(existing) ? existing.filter(v => String(v?.id) !== String(vendorRecord.id)) : [];
           nextList.unshift(vendorRecord);
           localStorage.setItem(LOCAL_VENDORS_KEY, JSON.stringify(nextList));
         } catch {}
