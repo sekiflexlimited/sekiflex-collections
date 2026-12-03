@@ -3,17 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f59e0b" />
-  <title>Sekiflex Collections | Vendor &amp; Listing Manager</title>
-  <script>
-    (function () {
-      const exp = Number(localStorage.getItem('sekiflex_hub_session_exp_v1') || '0');
-      if (!exp || Date.now() > exp) {
-        localStorage.removeItem('sekiflex_hub_session_exp_v1');
-        window.location.replace('admin-hub.html');
-      }
-    })();
-  </script>
+  <title>Sekiflex Collections — Vendor Onboarding &amp; Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -29,7 +19,7 @@
     .skf-card {
       background: linear-gradient(165deg, rgba(28, 21, 12, 0.96) 0%, rgba(15, 11, 7, 0.98) 100%);
       border: 1px solid rgba(245, 158, 11, 0.32);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(253, 224, 71, 0.14);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(253, 224, 71, 0.14);
     }
     .skf-input {
       background-color: #0e0b07;
@@ -40,178 +30,400 @@
     .skf-input:focus { outline: none; border-color: #fbbf24; }
   </style>
 </head>
-<body class="min-h-screen pb-16 antialiased">
+<body class="min-h-screen antialiased">
 
-  <header class="sticky top-0 z-30 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/35 px-4 py-3 shadow-lg">
-    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <a href="admin-hub.html" class="bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-300 text-xs font-extrabold px-3 py-1.5 rounded-full transition shrink-0">
-          ← Hub
-        </a>
-        <div class="min-w-0">
-          <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-amber-400">SEKIFLEX VENDOR CONTROL</p>
-          <h1 class="font-editorial text-base sm:text-lg font-bold text-white leading-tight truncate">Vendor &amp; Listing Manager</h1>
-        </div>
+  <header class="bg-[#0e0a05]/95 backdrop-blur-md border-b border-amber-500/25 px-4 py-3.5 sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+      <div>
+        <p class="text-[9px] font-extrabold uppercase tracking-[0.2em] text-amber-400">SEKIFLEX MARKETPLACE</p>
+        <h1 class="font-editorial text-base sm:text-lg font-bold text-amber-300">Sekiflex Collections — Vendor Hub</h1>
       </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <button type="button" onclick="refreshAllVendorData(true)" class="bg-[#19150e] hover:bg-[#231d14] border border-amber-400/35 text-amber-200 text-xs font-bold px-3 py-1.5 rounded-full transition">
-          ↻ Sync
-        </button>
-        <a href="vendor.html" class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3 py-1.5 rounded-full transition">
-          Vendor Page ↗
-        </a>
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="text-xs px-3 py-1.5 rounded-xl bg-[#1f180e] hover:bg-[#2b2113] border border-amber-500/30 text-amber-200 font-semibold transition">Storefront</a>
+        <button id="logoutBtn" type="button" onclick="logoutVendor()" class="hidden text-xs px-3 py-1.5 rounded-xl bg-red-800/80 hover:bg-red-700 text-white font-semibold transition">Lock Session</button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 pt-4 space-y-5">
+  <main id="authSection" class="max-w-2xl mx-auto p-4 mt-3 pb-16">
+    <div class="skf-card rounded-3xl p-5 sm:p-6 space-y-4">
+      <div class="bg-amber-950/55 border border-amber-500/35 rounded-2xl p-3.5 text-xs text-amber-100 leading-relaxed">
+        <strong>Notice:</strong> External vendors sell approved non-fashion categories only (or <strong>Others</strong> for approved non-fashion items not listed). <strong>Fashion &amp; Apparel</strong> is exclusive to <strong>Sekiflex Collections</strong>. A Uyo pickup address is required for all sellers.
+      </div>
 
-    <!-- SUMMARY METRICS -->
-    <section class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-      <div class="skf-card rounded-2xl p-3.5 text-center">
-        <p class="text-[10px] font-bold uppercase text-stone-400">Total Vendors</p>
-        <p id="metricTotalVendors" class="text-xl font-extrabold text-amber-300 mt-1">0</p>
-      </div>
-      <div class="skf-card rounded-2xl p-3.5 text-center">
-        <p class="text-[10px] font-bold uppercase text-stone-400">Pending Review</p>
-        <p id="metricPendingVendors" class="text-xl font-extrabold text-yellow-300 mt-1">0</p>
-      </div>
-      <div class="skf-card rounded-2xl p-3.5 text-center">
-        <p class="text-[10px] font-bold uppercase text-stone-400">Pending Listings</p>
-        <p id="metricPendingProducts" class="text-xl font-extrabold text-orange-300 mt-1">0</p>
-      </div>
-      <div class="skf-card rounded-2xl p-3.5 text-center">
-        <p class="text-[10px] font-bold uppercase text-stone-400">Live Vendor Items</p>
-        <p id="metricLiveProducts" class="text-xl font-extrabold text-emerald-300 mt-1">0</p>
-      </div>
-    </section>
-
-    <p id="managerStatusBanner" class="hidden text-xs font-semibold p-3 rounded-xl"></p>
-
-    <!-- OPTIONAL GITHUB SYNC TOKEN BAR (FOR WRITING TO REPO) -->
-    <section class="skf-card rounded-2xl p-4 space-y-2.5">
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <div>
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Repository Sync Token (Optional for GitHub Writes)</h2>
-          <p class="text-[11px] text-stone-400">Changes save immediately in your browser; add a token if you also want changes written directly to GitHub (`data/vendors.json` &amp; `data/products.json`).</p>
-        </div>
-        <span id="ghTokenBadge" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-stone-900 text-stone-300 border border-stone-700">
-          Local Only
-        </span>
-      </div>
-      <div class="flex gap-2">
-        <input id="managerGhTokenInput" type="password" placeholder="Optional GitHub PAT (github_pat_...)" class="flex-1 skf-input rounded-xl px-3 py-2 text-xs" />
-        <button type="button" onclick="saveManagerToken()" class="bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-xs px-4 py-2 rounded-xl transition shrink-0">
-          Save Token
+      <div class="grid grid-cols-2 gap-2 bg-[#0b0805] p-1.5 rounded-2xl border border-amber-500/25">
+        <button type="button" id="tabRegister" onclick="switchAuthTab('register')" class="py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-stone-950 shadow transition">
+          Register Store
+        </button>
+        <button type="button" id="tabLogin" onclick="switchAuthTab('login')" class="py-2.5 rounded-xl text-xs font-bold text-amber-200/80 hover:text-amber-300 transition">
+          Store Owner Login
         </button>
       </div>
+
+      <p id="vendorAuthFeedback" class="hidden text-xs font-semibold p-3 rounded-xl"></p>
+
+      <!-- 1. REGISTER STORE FORM -->
+      <form id="registerForm" onsubmit="handleRegisterStart(event)" class="space-y-4">
+        <div class="space-y-2.5">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">1. Store &amp; Contact Information</p>
+          <input required id="regStoreName" type="text" placeholder="Store / Brand Name *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input required id="regOwnerName" type="text" placeholder="Full Name of Owner / Applicant *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm" />
+            <input required id="regPhone" type="tel" placeholder="Phone / WhatsApp Number (e.g. 080...) *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <input required id="regEmail" type="email" placeholder="Business Email Address (receives 6-digit verification code) *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <select required id="regBusinessType" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm">
+              <option value="Individual / Sole Seller">Individual / Sole Seller</option>
+              <option value="Registered Business (BN)">Registered Business (BN)</option>
+              <option value="Limited Liability Company (LTD / RC)">Limited Liability Company (LTD / RC)</option>
+            </select>
+            <input id="regCac" type="text" placeholder="CAC Reg. No. (BN / RC — optional for individuals)" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm uppercase" />
+          </div>
+        </div>
+
+        <div class="space-y-2.5 pt-2 border-t border-amber-500/15">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">2. State, Store Address &amp; Mandatory Uyo Pickup Address</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <select required id="regState" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm">
+              <option value="">Select Your State *</option>
+              <option value="Abia">Abia</option>
+              <option value="Adamawa">Adamawa</option>
+              <option value="Akwa Ibom">Akwa Ibom</option>
+              <option value="Anambra">Anambra</option>
+              <option value="Bauchi">Bauchi</option>
+              <option value="Bayelsa">Bayelsa</option>
+              <option value="Benue">Benue</option>
+              <option value="Borno">Borno</option>
+              <option value="Cross River">Cross River</option>
+              <option value="Delta">Delta</option>
+              <option value="Ebonyi">Ebonyi</option>
+              <option value="Edo">Edo</option>
+              <option value="Ekiti">Ekiti</option>
+              <option value="Enugu">Enugu</option>
+              <option value="FCT - Abuja">FCT - Abuja</option>
+              <option value="Gombe">Gombe</option>
+              <option value="Imo">Imo</option>
+              <option value="Jigawa">Jigawa</option>
+              <option value="Kaduna">Kaduna</option>
+              <option value="Kano">Kano</option>
+              <option value="Katsina">Katsina</option>
+              <option value="Kebbi">Kebbi</option>
+              <option value="Kogi">Kogi</option>
+              <option value="Kwara">Kwara</option>
+              <option value="Lagos">Lagos</option>
+              <option value="Nasarawa">Nasarawa</option>
+              <option value="Niger">Niger</option>
+              <option value="Ogun">Ogun</option>
+              <option value="Ondo">Ondo</option>
+              <option value="Osun">Osun</option>
+              <option value="Oyo">Oyo</option>
+              <option value="Plateau">Plateau</option>
+              <option value="Rivers">Rivers</option>
+              <option value="Sokoto">Sokoto</option>
+              <option value="Taraba">Taraba</option>
+              <option value="Yobe">Yobe</option>
+              <option value="Zamfara">Zamfara</option>
+            </select>
+            <input required id="regCity" type="text" placeholder="City / LGA (e.g. Uyo, Ikeja) *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <input required id="regBusinessAddress" type="text" placeholder="Store / Business Street Address *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm" />
+          <input required id="regUyoPickupAddress" type="text" placeholder="Pickup Address in Uyo (Required for All Vendors) *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm border-amber-400/50" />
+        </div>
+
+        <div class="space-y-2.5 pt-2 border-t border-amber-500/15">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">3. What Will You Sell? (Tap to Open)</p>
+          <button type="button" onclick="toggleCategoryDrawer()" class="w-full flex items-center justify-between skf-input rounded-xl px-3.5 py-2.5 text-sm font-semibold text-amber-200 hover:border-amber-400 transition">
+            <span id="catDrawerSummary">Tap here to choose categories (0 selected)</span>
+            <span id="catDrawerArrow" class="text-amber-400 font-bold">▾</span>
+          </button>
+
+          <div id="catDrawerPanel" class="hidden bg-[#0c0905] border border-amber-500/25 rounded-xl p-3 space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" name="vendorCat" value="Beauty & Skincare" onchange="updateCategorySummary()" />
+                <span>Beauty &amp; Skincare</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" name="vendorCat" value="Cosmetics & Lip Care" onchange="updateCategorySummary()" />
+                <span>Cosmetics &amp; Lip Care</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" name="vendorCat" value="Fragrances & Perfumes" onchange="updateCategorySummary()" />
+                <span>Fragrances &amp; Perfumes</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" name="vendorCat" value="Hair Care & Wigs" onchange="updateCategorySummary()" />
+                <span>Hair Care &amp; Wigs</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" name="vendorCat" value="Jewelry & Accessories" onchange="updateCategorySummary()" />
+                <span>Jewelry &amp; Accessories</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" name="vendorCat" value="Bags & Wallets" onchange="updateCategorySummary()" />
+                <span>Bags &amp; Wallets</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" name="vendorCat" value="Watches & Eyewear" onchange="updateCategorySummary()" />
+                <span>Watches &amp; Eyewear</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" name="vendorCat" value="Electronics & Gadgets" onchange="updateCategorySummary()" />
+                <span>Electronics &amp; Gadgets</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" name="vendorCat" value="Home & Living" onchange="updateCategorySummary()" />
+                <span>Home &amp; Living</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" name="vendorCat" value="Health & Wellness" onchange="updateCategorySummary()" />
+                <span>Health &amp; Wellness</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" name="vendorCat" value="Baby, Kids & Toys" onchange="updateCategorySummary()" />
+                <span>Baby, Kids &amp; Toys</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#17120b] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" name="vendorCat" value="Sports, Fitness & Books" onchange="updateCategorySummary()" />
+                <span>Sports, Fitness &amp; Books</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#1f170b] border border-amber-400/40 rounded-xl px-3 py-2 text-amber-200 font-bold cursor-pointer">
+                <input type="checkbox" id="regOtherCatCheck" onchange="toggleOtherCategoryInput()" />
+                <span>Others (Not Listed — Specify)</span>
+              </label>
+              <label class="flex items-center gap-2 bg-red-950/40 border border-red-500/30 rounded-xl px-3 py-2 text-red-300 opacity-75 cursor-not-allowed">
+                <input type="checkbox" disabled />
+                <span>Fashion &amp; Apparel (Exclusive)</span>
+              </label>
+            </div>
+            <div id="regOtherCatWrap" class="hidden">
+              <input id="regOtherCatInput" type="text" oninput="updateCategorySummary()" placeholder="Type what you want to sell if not listed above (non-fashion only) *" class="w-full skf-input rounded-xl px-3 py-2 text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 pt-2 border-t border-amber-500/15">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">4. KYC &amp; Required Document Uploads</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <select required id="regIdType" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm">
+              <option value="">Select Means of ID *</option>
+              <option value="NIN">NIN Slip / NIMC ID</option>
+              <option value="Driver License">Driver's License</option>
+              <option value="International Passport">International Passport</option>
+              <option value="Voter Card">Voter's Card (PVC)</option>
+            </select>
+            <input required id="regIdNumber" type="text" placeholder="ID Number *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-[#0f0c07] border border-amber-500/20 rounded-xl p-3 space-y-1">
+              <label for="regIdUpload" class="block text-xs font-bold text-amber-200">Upload Means of ID Photo/Scan *</label>
+              <input required id="regIdUpload" type="file" accept="image/*,.pdf" onchange="handleVendorFileUpload(event, 'idDoc')" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-extrabold file:bg-amber-500 file:text-stone-950" />
+              <p id="idDocStatus" class="text-[10px] text-amber-300/80"></p>
+            </div>
+
+            <div class="bg-[#0f0c07] border border-amber-500/20 rounded-xl p-3 space-y-1">
+              <label for="regCacUpload" class="block text-xs font-bold text-amber-200">Upload CAC Certificate (If Registered)</label>
+              <input id="regCacUpload" type="file" accept="image/*,.pdf" onchange="handleVendorFileUpload(event, 'cacDoc')" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-extrabold file:bg-stone-800 file:text-amber-300" />
+              <p id="cacDocStatus" class="text-[10px] text-amber-300/80"></p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-[#0f0c07] border border-amber-500/20 rounded-xl p-3 space-y-1">
+              <label for="regLogoUpload" class="block text-xs font-bold text-amber-200">Upload Store Logo *</label>
+              <input required id="regLogoUpload" type="file" accept="image/*" onchange="handleVendorFileUpload(event, 'storeLogo')" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-extrabold file:bg-amber-500 file:text-stone-950" />
+              <p id="storeLogoStatus" class="text-[10px] text-amber-300/80"></p>
+            </div>
+
+            <div class="bg-[#0f0c07] border border-amber-500/20 rounded-xl p-3 space-y-1">
+              <label for="regBannerUpload" class="block text-xs font-bold text-amber-200">Upload Store Banner (Optional)</label>
+              <input id="regBannerUpload" type="file" accept="image/*" onchange="handleVendorFileUpload(event, 'storeBanner')" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-extrabold file:bg-stone-800 file:text-amber-300" />
+              <p id="storeBannerStatus" class="text-[10px] text-amber-300/80"></p>
+            </div>
+          </div>
+
+          <div class="bg-[#0f0c07] border border-amber-500/20 rounded-xl p-3 space-y-1">
+            <label for="regSamplePhotosUpload" class="block text-xs font-bold text-amber-200">Upload Sample Product / Stock Photos *</label>
+            <input required id="regSamplePhotosUpload" type="file" accept="image/*" multiple onchange="handleVendorSamplesUpload(event)" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-extrabold file:bg-amber-500 file:text-stone-950" />
+            <p id="samplePhotosStatus" class="text-[10px] text-amber-300/80"></p>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 pt-2 border-t border-amber-500/15">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">5. Payout Bank Account Details (Auto Account Name Lookup)</p>
+          <select required id="regBankSelect" onchange="triggerBankAccountLookup()" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm">
+            <option value="">Select Nigerian Bank *</option>
+            <option value="Access Bank">Access Bank</option>
+            <option value="First Bank of Nigeria">First Bank of Nigeria</option>
+            <option value="Guaranty Trust Bank (GTBank)">Guaranty Trust Bank (GTBank)</option>
+            <option value="Zenith Bank">Zenith Bank</option>
+            <option value="United Bank for Africa (UBA)">United Bank for Africa (UBA)</option>
+            <option value="Fidelity Bank">Fidelity Bank</option>
+            <option value="Stanbic IBTC Bank">Stanbic IBTC Bank</option>
+            <option value="Wema Bank">Wema Bank</option>
+            <option value="Moniepoint MFB">Moniepoint MFB</option>
+            <option value="OPay">OPay</option>
+            <option value="PalmPay">PalmPay</option>
+            <option value="Kuda Bank">Kuda Bank</option>
+          </select>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input required id="regAccountNumber" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" oninput="triggerBankAccountLookup()" placeholder="10-Digit Account Number *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm" />
+            <input required id="regAccountName" type="text" placeholder="Account Name (auto-fills when verified) *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <p id="bankLookupStatus" class="text-[11px] text-amber-300/85"></p>
+        </div>
+
+        <label class="flex items-start gap-2.5 text-xs text-stone-300 cursor-pointer pt-1">
+          <input required id="regAgreeTerms" type="checkbox" class="mt-0.5 accent-amber-500 shrink-0" />
+          <span>I confirm that all details, Uyo pickup address, and uploaded documents are authentic, that I will only list approved non-fashion items, and that I accept Sekiflex Collections Seller Terms.</span>
+        </label>
+
+        <button type="submit" id="regSubmitBtn" class="w-full bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 py-3 rounded-xl text-sm font-extrabold shadow-lg transition">
+          Send Verification Code to Email &amp; Register →
+        </button>
+      </form>
+      <!-- 2. STORE OWNER LOGIN FORM (SENDS 6-DIGIT EMAIL CODE) -->
+      <form id="loginForm" onsubmit="handleLoginStart(event)" class="hidden space-y-3.5">
+        <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">Existing Store Owner Sign In</p>
+        <p class="text-xs text-stone-300">Enter your registered store email address. We will send a 6-digit verification code to your email to open your Vendor Hub.</p>
+        <input required id="loginEmail" type="email" placeholder="Registered Store Email Address *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-sm" />
+        <button type="submit" id="loginSubmitBtn" class="w-full bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 py-3 rounded-xl text-sm font-extrabold shadow transition">
+          Send 6-Digit Verification Code to Email →
+        </button>
+      </form>
+
+      <!-- 3. 6-DIGIT EMAIL VERIFICATION FORM (FOR BOTH REGISTER & LOGIN) -->
+      <form id="vendorOtpForm" onsubmit="handleVerifyVendorOtp(event)" class="hidden space-y-3.5">
+        <div class="bg-amber-500/10 border border-amber-400/35 rounded-2xl p-3.5 text-center text-xs text-stone-200">
+          We sent a 6-digit verification code to <strong id="vendorOtpEmailLabel" class="text-amber-300"></strong>
+        </div>
+        <label for="vendorOtpInput" class="block text-xs font-bold text-amber-300 text-center">
+          Enter 6-Digit Verification Code *
+        </label>
+        <input required id="vendorOtpInput" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000"
+          class="w-full skf-input rounded-xl px-4 py-3 text-center font-mono text-xl tracking-[0.35em] font-extrabold text-amber-300" />
+        <button type="submit" id="verifyVendorOtpBtn" class="w-full bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 py-3 rounded-xl text-sm font-extrabold shadow transition">
+          Verify Code &amp; Continue →
+        </button>
+        <div class="flex items-center justify-between text-xs pt-1">
+          <button type="button" onclick="resendVendorOtp()" class="font-bold text-amber-400 hover:underline">
+            Resend Code
+          </button>
+          <button type="button" onclick="cancelVendorOtp()" class="text-stone-400 hover:underline">
+            ← Go Back
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <main id="dashboardSection" class="hidden max-w-4xl mx-auto p-4 space-y-5 pb-12">
+    <section class="skf-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2">
+          <h2 id="dashStoreName" class="font-bold text-lg text-amber-400">Store Name</h2>
+          <span id="dashStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-500/30">Registered</span>
+        </div>
+        <p id="dashMeta" class="text-xs text-amber-100/80"></p>
+        <p id="dashPickup" class="text-xs text-emerald-300"></p>
+        <p id="dashCats" class="text-xs text-amber-300"></p>
+      </div>
+      <div class="text-right">
+        <p class="text-xs text-amber-100/60">Listed Items</p>
+        <p class="font-bold text-lg text-amber-400"><span id="dashCount">0</span></p>
+      </div>
     </section>
 
-    <!-- 1. VENDOR APPLICATIONS & ACCOUNTS MANAGER -->
-    <section class="skf-card rounded-2xl p-4 sm:p-5 space-y-4">
-      <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-800 pb-3">
+    <section id="uploadCard" class="skf-card rounded-2xl p-5 space-y-3">
+      <h3 class="font-bold text-base text-amber-400">Upload Marketplace Product (Non-Fashion Only)</h3>
+      <form id="productForm" onsubmit="handleProductUpload(event)" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input required id="prodName" type="text" placeholder="Product Name *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+          <select required id="prodCategory" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm"></select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input required id="prodPrice" type="number" min="100" step="any" placeholder="Price in Naira (₦) *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+          <input required id="prodStock" type="number" min="1" value="10" placeholder="Stock Quantity *" class="w-full skf-input rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+        <textarea id="prodDesc" rows="2" placeholder="Product description..." class="w-full skf-input rounded-xl px-3 py-2.5 text-sm"></textarea>
         <div>
-          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">SELLER ONBOARDING &amp; ACCOUNT CONTROL</p>
-          <h2 class="font-editorial text-lg font-bold text-white">Vendor Applications &amp; Sellers</h2>
+          <label class="block text-xs font-semibold text-amber-200 mb-1">Product Photo *</label>
+          <input required id="prodImage" type="file" accept="image/*" class="w-full skf-input rounded-xl px-3 py-2 text-xs" />
         </div>
-        <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
-          <button type="button" onclick="setVendorFilter('all', this)" class="v-filter-btn px-2.5 py-1 rounded-full font-extrabold bg-amber-500 text-stone-950">All</button>
-          <button type="button" onclick="setVendorFilter('pending', this)" class="v-filter-btn px-2.5 py-1 rounded-full font-bold bg-stone-900 text-stone-300 border border-stone-700">Pending</button>
-          <button type="button" onclick="setVendorFilter('approved', this)" class="v-filter-btn px-2.5 py-1 rounded-full font-bold bg-stone-900 text-stone-300 border border-stone-700">Approved</button>
-          <button type="button" onclick="setVendorFilter('declined', this)" class="v-filter-btn px-2.5 py-1 rounded-full font-bold bg-stone-900 text-stone-300 border border-stone-700">Declined</button>
-          <button type="button" onclick="setVendorFilter('blocked', this)" class="v-filter-btn px-2.5 py-1 rounded-full font-bold bg-stone-900 text-stone-300 border border-stone-700">Blocked</button>
-        </div>
-      </div>
-
-      <input id="vendorSearchInput" type="search" oninput="renderVendorsList()" placeholder="Search by store name, owner, email, phone, Uyo pickup, or category..."
-        class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-
-      <div id="vendorsManagerList" class="space-y-3"></div>
+        <button type="submit" id="prodSubmitBtn" class="w-full bg-amber-600 hover:bg-amber-500 text-white py-2.5 rounded-xl text-sm font-bold transition">
+          Submit Listing for Approval →
+        </button>
+      </form>
     </section>
 
-    <!-- 2. VENDOR PRODUCT APPROVAL QUEUE (APPROVE BEFORE GOING LIVE ON STORE) -->
-    <section class="skf-card rounded-2xl p-4 sm:p-5 space-y-4">
-      <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-800 pb-3">
-        <div>
-          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">STOREFRONT QUALITY &amp; NON-FASHION GATE</p>
-          <h2 class="font-editorial text-lg font-bold text-white">Vendor Product Approvals (Before Going Live)</h2>
-        </div>
-        <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
-          <button type="button" onclick="setProductFilter('pending_approval', this)" class="p-filter-btn px-2.5 py-1 rounded-full font-extrabold bg-amber-500 text-stone-950">Awaiting Approval</button>
-          <button type="button" onclick="setProductFilter('live', this)" class="p-filter-btn px-2.5 py-1 rounded-full font-bold bg-stone-900 text-stone-300 border border-stone-700">Live on Store</button>
-          <button type="button" onclick="setProductFilter('rejected', this)" class="p-filter-btn px-2.5 py-1 rounded-full font-bold bg-stone-900 text-stone-300 border border-stone-700">Rejected</button>
-          <button type="button" onclick="setProductFilter('all', this)" class="p-filter-btn px-2.5 py-1 rounded-full font-bold bg-stone-900 text-stone-300 border border-stone-700">All Vendor Items</button>
-        </div>
-      </div>
-
-      <div id="vendorProductsApprovalList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    <section class="skf-card rounded-2xl p-5 space-y-3">
+      <h3 class="font-bold text-base text-amber-400">My Store Listings</h3>
+      <div id="myProductsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </section>
   </main>
+
   <script>
     const GH_OWNER = 'sekiflexlimited';
     const GH_REPO = 'sekiflex-collections';
     const GH_BRANCH = 'main';
     const VENDORS_PATH = 'data/vendors.json';
     const PRODUCTS_PATH = 'data/products.json';
+    const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
+    const RESOLVE_ACCOUNT_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/resolve-account';
     const LOCAL_VENDORS_KEY = 'sekiflex_local_vendors_v1';
     const LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_local_vendor_products_v1';
-    const PRODUCTS_CACHE_KEY = 'sekiflex_products_cache';
     const TOKEN_KEY = 'sekiflex_gh_pat_v1';
     const FORBIDDEN_PATTERN = /(fashion|apparel|clothing|wear|gown|dress|shirt|trouser|jean|skirt|suit|ankara|senator)/i;
 
+    const NIGERIA_BANK_CODES = {
+      'Access Bank': '044',
+      'First Bank of Nigeria': '011',
+      'Guaranty Trust Bank (GTBank)': '058',
+      'Zenith Bank': '057',
+      'United Bank for Africa (UBA)': '033',
+      'Fidelity Bank': '070',
+      'Stanbic IBTC Bank': '221',
+      'Wema Bank': '035',
+      'Moniepoint MFB': '50515',
+      'OPay': '999992',
+      'PalmPay': '999991',
+      'Kuda Bank': '50211'
+    };
+
     let ghToken = localStorage.getItem(TOKEN_KEY) || '';
-    let vendorsList = [];
+    let currentVendor = null;
+    let vendorsCache = [];
     let vendorsSha = '';
-    let allProductsList = [];
+    let productsCache = [];
     let productsSha = '';
-    let vendorFilter = 'all';
-    let productFilter = 'pending_approval';
+    let pendingVendorOtp = null;
+    let bankLookupTimer = null;
+    let uploadedDocsMeta = {
+      idDoc: null,
+      cacDoc: null,
+      storeLogo: null,
+      storeBanner: null,
+      samplePhotos: []
+    };
 
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function showManagerBanner(msg, isOk = true) {
-      const el = document.getElementById('managerStatusBanner');
-      if (!el) return;
-      el.textContent = msg;
-      el.className = `text-xs font-semibold p-3 rounded-xl ${
+    function showVendorFeedback(msg, isOk = false) {
+      const box = document.getElementById('vendorAuthFeedback');
+      if (!box) return;
+      box.textContent = msg;
+      box.className = `text-xs font-semibold p-3 rounded-xl ${
         isOk
-          ? 'bg-emerald-950/85 text-emerald-300 border border-emerald-500/35'
-          : 'bg-rose-950/85 text-rose-300 border border-rose-500/35'
+          ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-500/35'
+          : 'bg-rose-950/80 text-rose-300 border border-rose-500/35'
       }`;
-      el.classList.remove('hidden');
+      box.classList.remove('hidden');
     }
 
-    function updateTokenBadge() {
-      const badge = document.getElementById('ghTokenBadge');
-      const input = document.getElementById('managerGhTokenInput');
-      if (input && ghToken && !input.value) input.value = ghToken;
-      if (!badge) return;
-      if (ghToken) {
-        badge.textContent = 'GitHub Sync Active';
-        badge.className = 'text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35';
-      } else {
-        badge.textContent = 'Local Only';
-        badge.className = 'text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-stone-900 text-stone-300 border border-stone-700';
-      }
-    }
-
-    function saveManagerToken() {
-      ghToken = (document.getElementById('managerGhTokenInput')?.value || '').trim();
-      if (ghToken) {
-        localStorage.setItem(TOKEN_KEY, ghToken);
-        showManagerBanner('GitHub token saved. Updates will sync to both browser and GitHub.', true);
-      } else {
-        localStorage.removeItem(TOKEN_KEY);
-        showManagerBanner('GitHub token cleared. Updates save to browser storage.', true);
-      }
-      updateTokenBadge();
+    function hideVendorFeedback() {
+      const box = document.getElementById('vendorAuthFeedback');
+      if (box) box.classList.add('hidden');
     }
 
     function utf8ToBase64(str) {
@@ -222,72 +434,35 @@
     }
 
     function base64ToUtf8(b64) {
-      const clean = String(b64 || '').replace(/\s+/g, '');
+      const clean = b64.replace(/\s+/g, '');
       const bin = atob(clean);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       return new TextDecoder().decode(bytes);
     }
 
-    async function readRepoFile(path, fallback) {
-      if (ghToken) {
-        try {
-          const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`, {
-            headers: {
-              'Authorization': `Bearer ${ghToken}`,
-              'Accept': 'application/vnd.github+json',
-              'X-GitHub-Api-Version': '2022-11-28'
-            }
-          });
-          if (res.ok) {
-            const file = await res.json();
-            let parsed = fallback;
-            try { parsed = JSON.parse(base64ToUtf8(file.content)); } catch {}
-            return { data: parsed, sha: file.sha || '' };
-          }
-        } catch {}
-      }
-
-      try {
-        const res = await fetch(`./${path}?t=${Date.now()}`, { cache: 'no-store' });
-        if (res.ok) {
-          const data = await res.json();
-          return { data, sha: '' };
-        }
-      } catch {}
-
-      return { data: fallback, sha: '' };
-    }
-
-    async function writeRepoFile(path, sha, payload, message) {
-      if (!ghToken) return sha || '';
-      const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}`, {
-        method: 'PUT',
+    async function ghFetch(path, options = {}) {
+      if (!ghToken) throw new Error('No GitHub token configured');
+      const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/${path}`, {
+        ...options,
         headers: {
           'Authorization': `Bearer ${ghToken}`,
           'Accept': 'application/vnd.github+json',
           'X-GitHub-Api-Version': '2022-11-28',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          message,
-          content: utf8ToBase64(JSON.stringify(payload, null, 2)),
-          ...(sha ? { sha } : {}),
-          branch: GH_BRANCH
-        })
+          ...(options.headers || {})
+        }
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || `GitHub write failed (${res.status})`);
+        throw new Error(err.message || `GitHub API error (${res.status})`);
       }
-      const out = await res.json().catch(() => ({}));
-      return out?.content?.sha || sha || '';
+      return res.json();
     }
 
     function readLocalVendors() {
       try {
-        const d = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
-        return Array.isArray(d) ? d : [];
+        const list = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
       } catch {
         return [];
       }
@@ -299,8 +474,8 @@
 
     function readLocalVendorProducts() {
       try {
-        const d = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
-        return Array.isArray(d) ? d : [];
+        const list = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
       } catch {
         return [];
       }
@@ -310,372 +485,591 @@
       localStorage.setItem(LOCAL_VENDOR_PRODUCTS_KEY, JSON.stringify(Array.isArray(list) ? list : []));
     }
 
-    function normalizeVendorStatus(v) {
-      const s = String(v?.status || '').toLowerCase().trim();
-      if (s === 'blocked' || v?.is_blocked === true) return 'blocked';
-      if (s === 'declined' || s === 'rejected') return 'declined';
-      if (s === 'approved' || v?.is_approved === true) return 'approved';
-      return 'pending';
-    }
-
-    async function refreshAllVendorData(showBanner = false) {
-      const [vRes, pRes] = await Promise.all([
-        readRepoFile(VENDORS_PATH, []),
-        readRepoFile(PRODUCTS_PATH, [])
-      ]);
-
-      vendorsSha = vRes.sha || '';
-      productsSha = pRes.sha || '';
-
-      const remoteVendors = Array.isArray(vRes.data) ? vRes.data : (Array.isArray(vRes.data?.vendors) ? vRes.data.vendors : []);
-      const localVendors = readLocalVendors();
-      const vMap = new Map();
-      [...localVendors, ...remoteVendors].forEach(v => {
-        if (!v) return;
-        const key = String(v.id || v.email || '').toLowerCase();
-        if (!key) return;
-        vMap.set(key, { ...v, status: normalizeVendorStatus(v) });
-      });
-      vendorsList = Array.from(vMap.values());
-      writeLocalVendors(vendorsList);
-
-      const remoteProducts = Array.isArray(pRes.data) ? pRes.data : (Array.isArray(pRes.data?.products) ? pRes.data.products : []);
-      let cachedProducts = [];
+    async function readJson(path, fallback) {
       try {
-        const c = JSON.parse(localStorage.getItem(PRODUCTS_CACHE_KEY) || '[]');
-        if (Array.isArray(c)) cachedProducts = c;
-      } catch {}
-      const localVProds = readLocalVendorProducts();
-
-      const pMap = new Map();
-      [...remoteProducts, ...cachedProducts, ...localVProds].forEach(p => {
-        if (!p || !p.id) return;
-        const isVendorItem = Boolean(p.vendor_id || p.vendor_store_name || p.is_vendor_product);
-        const approvedFlag = p.is_approved === undefined
-          ? (!isVendorItem && p.is_active !== false)
-          : Boolean(p.is_approved);
-        pMap.set(String(p.id), {
-          ...p,
-          is_vendor_product: isVendorItem,
-          is_approved: approvedFlag,
-          approval_status: p.approval_status || (approvedFlag ? 'live' : 'pending_approval')
-        });
-      });
-
-      allProductsList = Array.from(pMap.values());
-      updateMetrics();
-      renderVendorsList();
-      renderVendorProductsList();
-      if (showBanner) showManagerBanner('Synced vendor applications and product listings.', true);
-    }
-
-    function updateMetrics() {
-      const totalV = vendorsList.length;
-      const pendingV = vendorsList.filter(v => normalizeVendorStatus(v) === 'pending').length;
-      const vendorItems = allProductsList.filter(p => p.is_vendor_product);
-      const pendingP = vendorItems.filter(p => p.approval_status === 'pending_approval' && !p.is_approved).length;
-      const liveP = vendorItems.filter(p => p.is_approved && p.is_active !== false).length;
-
-      document.getElementById('metricTotalVendors').textContent = String(totalV);
-      document.getElementById('metricPendingVendors').textContent = String(pendingV);
-      document.getElementById('metricPendingProducts').textContent = String(pendingP);
-      document.getElementById('metricLiveProducts').textContent = String(liveP);
-    }
-
-    function setVendorFilter(nextFilter, btnEl) {
-      vendorFilter = nextFilter;
-      document.querySelectorAll('.v-filter-btn').forEach(b => {
-        b.className = 'v-filter-btn px-2.5 py-1 rounded-full font-bold bg-stone-900 text-stone-300 border border-stone-700';
-      });
-      if (btnEl) {
-        btnEl.className = 'v-filter-btn px-2.5 py-1 rounded-full font-extrabold bg-amber-500 text-stone-950';
-      }
-      renderVendorsList();
-    }
-
-    function setProductFilter(nextFilter, btnEl) {
-      productFilter = nextFilter;
-      document.querySelectorAll('.p-filter-btn').forEach(b => {
-        b.className = 'p-filter-btn px-2.5 py-1 rounded-full font-bold bg-stone-900 text-stone-300 border border-stone-700';
-      });
-      if (btnEl) {
-        btnEl.className = 'p-filter-btn px-2.5 py-1 rounded-full font-extrabold bg-amber-500 text-stone-950';
-      }
-      renderVendorProductsList();
-    }
-
-    async function persistVendorsChanges(commitMsg) {
-      writeLocalVendors(vendorsList);
-      updateMetrics();
-      renderVendorsList();
-      if (ghToken) {
+        const file = await ghFetch(`contents/${path}?ref=${GH_BRANCH}&t=${Date.now()}`);
+        let parsed = fallback;
+        try { parsed = JSON.parse(base64ToUtf8(file.content)); } catch { parsed = fallback; }
+        return { data: parsed, sha: file.sha };
+      } catch {
         try {
-          vendorsSha = await writeRepoFile(VENDORS_PATH, vendorsSha, vendorsList, commitMsg);
-        } catch (err) {
-          showManagerBanner('Saved in browser; GitHub note: ' + err.message, false);
-        }
+          const r = await fetch(`./${path}?t=${Date.now()}`, { cache: 'no-store' });
+          if (r.ok) {
+            const d = await r.json();
+            return { data: d, sha: '' };
+          }
+        } catch {}
+        return { data: fallback, sha: '' };
       }
     }
 
-    async function setVendorAccountStatus(vendorId, targetStatus) {
-      const idx = vendorsList.findIndex(v => String(v.id) === String(vendorId));
-      if (idx < 0) return;
-
-      let reason = vendorsList[idx].admin_note || '';
-      if (targetStatus === 'declined' || targetStatus === 'blocked') {
-        const entered = prompt(`Optional reason for marking ${vendorsList[idx].store_name || 'vendor'} as ${targetStatus}:`, reason);
-        if (entered === null) return;
-        reason = entered.trim();
-      }
-
-      vendorsList[idx] = {
-        ...vendorsList[idx],
-        status: targetStatus,
-        is_approved: targetStatus === 'approved',
-        is_blocked: targetStatus === 'blocked',
-        admin_note: reason,
-        updated_at: new Date().toISOString()
-      };
-
-      await persistVendorsChanges(`Set vendor ${vendorsList[idx].store_name || vendorId} to ${targetStatus}`);
-      showManagerBanner(`Vendor "${vendorsList[idx].store_name || vendorId}" is now ${targetStatus.toUpperCase()}.`, true);
-    }
-
-    async function editVendorCategories(vendorId) {
-      const idx = vendorsList.findIndex(v => String(v.id) === String(vendorId));
-      if (idx < 0) return;
-      const currentCats = Array.isArray(vendorsList[idx].allowed_categories)
-        ? vendorsList[idx].allowed_categories.join(', ')
-        : '';
-      const raw = prompt('Update approved non-fashion categories (comma-separated):', currentCats);
-      if (raw === null) return;
-      const cleaned = raw.split(',').map(s => s.trim()).filter(Boolean).filter(c => !FORBIDDEN_PATTERN.test(c));
-      vendorsList[idx] = {
-        ...vendorsList[idx],
-        allowed_categories: cleaned,
-        updated_at: new Date().toISOString()
-      };
-      await persistVendorsChanges(`Update categories for vendor ${vendorsList[idx].store_name || vendorId}`);
-      showManagerBanner('Vendor categories updated.', true);
-    }
-
-    async function deleteVendorAccount(vendorId) {
-      const idx = vendorsList.findIndex(v => String(v.id) === String(vendorId));
-      if (idx < 0) return;
-      const name = vendorsList[idx].store_name || vendorsList[idx].email || 'this vendor';
-      if (!confirm(`Delete vendor "${name}"?`)) return;
-      vendorsList.splice(idx, 1);
-      await persistVendorsChanges(`Delete vendor ${name}`);
-      showManagerBanner(`Removed vendor "${name}".`, true);
-    }
-
-    function renderVendorsList() {
-      const box = document.getElementById('vendorsManagerList');
-      if (!box) return;
-      const q = String(document.getElementById('vendorSearchInput')?.value || '').trim().toLowerCase();
-
-      const filtered = vendorsList.filter(v => {
-        const st = normalizeVendorStatus(v);
-        if (vendorFilter !== 'all' && st !== vendorFilter) return false;
-        if (!q) return true;
-        const hay = `${v.store_name || ''} ${v.shop_name || ''} ${v.owner_name || ''} ${v.email || ''} ${v.phone || ''} ${v.uyo_pickup_address || ''} ${v.state || ''} ${(v.allowed_categories || []).join(' ')}`.toLowerCase();
-        return hay.includes(q);
+    async function writeJson(path, sha, payload, message) {
+      if (!ghToken) return sha || '';
+      const res = await ghFetch(`contents/${path}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          message,
+          content: utf8ToBase64(JSON.stringify(payload, null, 2)),
+          ...(sha ? { sha } : {}),
+          branch: GH_BRANCH
+        })
       });
+      return res.content.sha;
+    }
 
-      if (!filtered.length) {
-        box.innerHTML = '<p class="text-xs text-stone-400 text-center py-6">No vendor applications or sellers match this filter.</p>';
+    function switchAuthTab(tab) {
+      hideVendorFeedback();
+      document.getElementById('vendorOtpForm').classList.add('hidden');
+      const isReg = tab === 'register';
+      document.getElementById('registerForm').classList.toggle('hidden', !isReg);
+      document.getElementById('loginForm').classList.toggle('hidden', isReg);
+      document.getElementById('tabRegister').className = isReg
+        ? 'py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-stone-950 shadow transition'
+        : 'py-2.5 rounded-xl text-xs font-bold text-amber-200/80 hover:text-amber-300 transition';
+      document.getElementById('tabLogin').className = !isReg
+        ? 'py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-stone-950 shadow transition'
+        : 'py-2.5 rounded-xl text-xs font-bold text-amber-200/80 hover:text-amber-300 transition';
+    }
+
+    function toggleCategoryDrawer() {
+      const panel = document.getElementById('catDrawerPanel');
+      const arrow = document.getElementById('catDrawerArrow');
+      const willOpen = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !willOpen);
+      arrow.textContent = willOpen ? '▴' : '▾';
+    }
+
+    function toggleOtherCategoryInput() {
+      const checked = document.getElementById('regOtherCatCheck').checked;
+      const wrap = document.getElementById('regOtherCatWrap');
+      const input = document.getElementById('regOtherCatInput');
+      wrap.classList.toggle('hidden', !checked);
+      input.required = checked;
+      if (!checked) input.value = '';
+      updateCategorySummary();
+    }
+
+    function getChosenCategories() {
+      const list = Array.from(document.querySelectorAll('input[name="vendorCat"]:checked'))
+        .map(cb => cb.value)
+        .filter(cat => !FORBIDDEN_PATTERN.test(cat));
+      const otherChecked = document.getElementById('regOtherCatCheck').checked;
+      const otherVal = document.getElementById('regOtherCatInput').value.trim();
+      if (otherChecked && otherVal) {
+        if (FORBIDDEN_PATTERN.test(otherVal)) {
+          throw new Error('Fashion & Apparel items are exclusive to Sekiflex Collections.');
+        }
+        list.push(otherVal);
+      }
+      return list;
+    }
+
+    function updateCategorySummary() {
+      let chosen = [];
+      try {
+        chosen = getChosenCategories();
+      } catch (err) {
+        document.getElementById('catDrawerSummary').textContent = err.message;
+        return;
+      }
+      document.getElementById('catDrawerSummary').textContent = chosen.length
+        ? `Selected (${chosen.length}): ${chosen.join(', ')}`
+        : 'Tap here to choose categories (0 selected)';
+    }
+
+    function handleVendorFileUpload(event, keyName) {
+      const file = event?.target?.files?.[0];
+      const statusEl = document.getElementById(`${keyName}Status`);
+      if (!file) {
+        uploadedDocsMeta[keyName] = null;
+        if (statusEl) statusEl.textContent = '';
+        return;
+      }
+      uploadedDocsMeta[keyName] = {
+        name: file.name,
+        sizeKb: Math.max(1, Math.round(file.size / 1024)),
+        type: file.type || 'file'
+      };
+      if (statusEl) {
+        statusEl.textContent = `✓ Attached: ${file.name} (${uploadedDocsMeta[keyName].sizeKb} KB)`;
+      }
+    }
+
+    function handleVendorSamplesUpload(event) {
+      const files = Array.from(event?.target?.files || []);
+      const statusEl = document.getElementById('samplePhotosStatus');
+      uploadedDocsMeta.samplePhotos = files.map(f => ({
+        name: f.name,
+        sizeKb: Math.max(1, Math.round(f.size / 1024)),
+        type: f.type || 'image/*'
+      }));
+      if (statusEl) {
+        statusEl.textContent = files.length
+          ? `✓ ${files.length} sample photo(s) attached`
+          : '';
+      }
+    }
+
+    function triggerBankAccountLookup() {
+      clearTimeout(bankLookupTimer);
+      const bankName = (document.getElementById('regBankSelect')?.value || '').trim();
+      const acctNum = (document.getElementById('regAccountNumber')?.value || '').replace(/\D+/g, '');
+      const nameInput = document.getElementById('regAccountName');
+      const statusEl = document.getElementById('bankLookupStatus');
+
+      if (!bankName || acctNum.length !== 10) {
+        if (statusEl) statusEl.textContent = '';
         return;
       }
 
-      box.innerHTML = filtered.map(v => {
-        const st = normalizeVendorStatus(v);
-        const safeId = String(v.id).replace(/'/g, "\\'");
-        const cats = Array.isArray(v.allowed_categories) && v.allowed_categories.length ? v.allowed_categories.join(', ') : 'None';
-        const docs = v.uploaded_documents || {};
-        const docSummary = [
-          docs.idDoc?.name ? `ID: ${docs.idDoc.name}` : '',
-          docs.cacDoc?.name ? `CAC: ${docs.cacDoc.name}` : '',
-          docs.storeLogo?.name ? `Logo: ${docs.storeLogo.name}` : '',
-          Array.isArray(docs.samplePhotos) && docs.samplePhotos.length ? `Samples: ${docs.samplePhotos.length} file(s)` : ''
-        ].filter(Boolean).join(' • ') || 'No file metadata';
+      bankLookupTimer = setTimeout(async () => {
+        if (statusEl) statusEl.textContent = 'Looking up bank account name...';
+        const bankCode = NIGERIA_BANK_CODES[bankName] || '';
 
-        const badgeMap = {
-          pending: 'bg-yellow-500/15 text-yellow-300 border-yellow-400/40',
-          approved: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40',
-          declined: 'bg-rose-500/15 text-rose-300 border-rose-400/40',
-          blocked: 'bg-red-900/50 text-red-200 border-red-500/50'
-        };
+        try {
+          const resp = await fetch(`${RESOLVE_ACCOUNT_ENDPOINT}?account_number=${encodeURIComponent(acctNum)}&bank_code=${encodeURIComponent(bankCode)}`);
+          const data = await resp.json().catch(() => ({}));
+          const resolved = data?.account_name || data?.data?.account_name || '';
+          if (resolved && nameInput) {
+            nameInput.value = resolved;
+            if (statusEl) statusEl.textContent = `✓ Verified account name: ${resolved}`;
+            return;
+          }
+        } catch {}
 
-        return `
-          <div class="bg-[#0e0b07] border border-amber-500/25 rounded-2xl p-4 space-y-3">
-            <div class="flex items-start justify-between gap-3 flex-wrap">
-              <div class="space-y-1 min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <h3 class="font-bold text-sm text-amber-200">${escapeHtml(v.store_name || v.shop_name || 'Unnamed Store')}</h3>
-                  <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${badgeMap[st] || badgeMap.pending}">${st}</span>
-                </div>
-                <p class="text-xs text-stone-300">Owner: <strong>${escapeHtml(v.owner_name || 'N/A')}</strong> • ${escapeHtml(v.email || '')} • ${escapeHtml(v.phone || '')}</p>
-                <p class="text-xs text-stone-400">Location: ${escapeHtml(v.city || '')}, ${escapeHtml(v.state || '')} — ${escapeHtml(v.business_address || '')}</p>
-                <p class="text-xs text-emerald-300 font-semibold">Uyo Pickup Address: ${escapeHtml(v.uyo_pickup_address || 'Not provided')}</p>
-                <p class="text-xs text-amber-300">Categories: ${escapeHtml(cats)}</p>
-                <p class="text-[11px] text-stone-400">Bank: ${escapeHtml(v.bank_name || '')} • ${escapeHtml(v.account_number || '')} • ${escapeHtml(v.account_name || '')}</p>
-                <p class="text-[11px] text-stone-400">KYC: ${escapeHtml(v.id_type || '')} (${escapeHtml(v.id_number || '')}) ${v.cac_number ? `• CAC: ${escapeHtml(v.cac_number)}` : ''}</p>
-                <p class="text-[11px] text-amber-200/80">Uploads: ${escapeHtml(docSummary)}</p>
-                ${v.admin_note ? `<p class="text-[11px] text-rose-300">Admin Note: ${escapeHtml(v.admin_note)}</p>` : ''}
-              </div>
-            </div>
+        try {
+          if (bankCode) {
+            const pResp = await fetch(`https://api.paystack.co/bank/resolve?account_number=${encodeURIComponent(acctNum)}&bank_code=${encodeURIComponent(bankCode)}`);
+            const pData = await pResp.json().catch(() => ({}));
+            const pName = pData?.data?.account_name || '';
+            if (pName && nameInput) {
+              nameInput.value = pName;
+              if (statusEl) statusEl.textContent = `✓ Verified account name: ${pName}`;
+              return;
+            }
+          }
+        } catch {}
 
-            <div class="flex items-center gap-2 flex-wrap pt-2 border-t border-stone-800/80">
-              <button type="button" onclick="setVendorAccountStatus('${safeId}', 'approved')" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-extrabold transition">
-                ✓ Approve
-              </button>
-              <button type="button" onclick="setVendorAccountStatus('${safeId}', 'declined')" class="px-3 py-1.5 rounded-xl bg-amber-900/70 hover:bg-amber-800 border border-amber-500/40 text-amber-200 text-xs font-bold transition">
-                Decline
-              </button>
-              ${st === 'blocked'
-                ? `<button type="button" onclick="setVendorAccountStatus('${safeId}', 'approved')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">Unblock Seller</button>`
-                : `<button type="button" onclick="setVendorAccountStatus('${safeId}', 'blocked')" class="px-3 py-1.5 rounded-xl bg-rose-900/80 hover:bg-rose-800 border border-rose-500/40 text-rose-200 text-xs font-bold transition">Block Seller</button>`}
-              <button type="button" onclick="editVendorCategories('${safeId}')" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-300 text-xs font-bold transition">
-                Edit Categories
-              </button>
-              <button type="button" onclick="deleteVendorAccount('${safeId}')" class="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-rose-950 border border-stone-700 text-stone-400 hover:text-rose-300 text-xs font-bold transition ml-auto">
-                Delete
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
+        if (statusEl) {
+          statusEl.textContent = 'Auto-lookup unavailable right now—you can enter or confirm your account name manually.';
+        }
+      }, 450);
     }
 
-    async function persistProductsChanges(commitMsg) {
-      const liveCatalog = allProductsList.filter(p => !p.is_vendor_product || (p.is_approved && p.is_active !== false));
-      const localVendorItems = allProductsList.filter(p => p.is_vendor_product);
-      localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(liveCatalog));
-      writeLocalVendorProducts(localVendorItems);
-      updateMetrics();
-      renderVendorProductsList();
-
-      if (ghToken) {
-        try {
-          productsSha = await writeRepoFile(PRODUCTS_PATH, productsSha, liveCatalog, commitMsg);
-        } catch (err) {
-          showManagerBanner('Updated locally; GitHub note: ' + err.message, false);
-        }
+    async function sendVendorVerificationCodeEmail(email, name, code, purpose) {
+      const res = await fetch(SEND_EMAIL_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'verification_code',
+          notifyCustomer: true,
+          notifyAdmin: false,
+          customerEmail: email,
+          customerName: name || 'Vendor Applicant',
+          verificationCode: code,
+          purpose
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.message || 'Could not send verification code to your email.');
       }
     }
 
-    async function setVendorProductApproval(productId, decision) {
-      const idx = allProductsList.findIndex(p => String(p.id) === String(productId));
-      if (idx < 0) return;
+    function openVendorOtpStep(email, purpose, vendorDraft) {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      pendingVendorOtp = {
+        email: email.trim().toLowerCase(),
+        purpose,
+        code,
+        vendorDraft,
+        expiresAt: Date.now() + 15 * 60 * 1000
+      };
+      document.getElementById('registerForm').classList.add('hidden');
+      document.getElementById('loginForm').classList.add('hidden');
+      document.getElementById('vendorOtpForm').classList.remove('hidden');
+      document.getElementById('vendorOtpEmailLabel').textContent = pendingVendorOtp.email;
+      document.getElementById('vendorOtpInput').value = '';
+      document.getElementById('vendorOtpInput').focus();
+      return code;
+    }
 
-      const prod = allProductsList[idx];
-      if (decision === 'approve_live') {
-        allProductsList[idx] = {
-          ...prod,
-          is_approved: true,
-          is_active: true,
-          approval_status: 'live',
-          approved_at: new Date().toISOString()
-        };
-        await persistProductsChanges(`Approve vendor product live: ${prod.name}`);
-        showManagerBanner(`"${prod.name}" is now APPROVED and LIVE on the store.`, true);
-      } else if (decision === 'reject') {
-        const reason = prompt('Optional reason for rejecting this listing:', prod.rejection_reason || '');
-        if (reason === null) return;
-        allProductsList[idx] = {
-          ...prod,
+    function cancelVendorOtp() {
+      const prevPurpose = pendingVendorOtp?.purpose || 'register';
+      pendingVendorOtp = null;
+      switchAuthTab(prevPurpose === 'login' ? 'login' : 'register');
+    }
+
+    async function handleRegisterStart(e) {
+      e.preventDefault();
+      hideVendorFeedback();
+      const btn = document.getElementById('regSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Sending Verification Code...';
+
+      try {
+        const selectedCats = getChosenCategories();
+        if (!selectedCats.length) {
+          throw new Error('Choose at least one non-fashion category or specify under Others.');
+        }
+
+        const uyoPickup = (document.getElementById('regUyoPickupAddress')?.value || '').trim();
+        if (!uyoPickup) {
+          throw new Error('A pickup address in Uyo is required for all vendors.');
+        }
+
+        if (!uploadedDocsMeta.idDoc) {
+          throw new Error('Please upload your Means of ID photo/scan.');
+        }
+        if (!uploadedDocsMeta.storeLogo) {
+          throw new Error('Please upload your Store Logo.');
+        }
+        if (!uploadedDocsMeta.samplePhotos.length) {
+          throw new Error('Please upload at least one sample product / stock photo.');
+        }
+
+        const email = document.getElementById('regEmail').value.trim().toLowerCase();
+        const storeName = document.getElementById('regStoreName').value.trim();
+        const ownerName = document.getElementById('regOwnerName').value.trim();
+        const phone = document.getElementById('regPhone').value.trim();
+        const stateName = document.getElementById('regState').value;
+        const cityName = document.getElementById('regCity').value.trim();
+
+        const vendorRecord = {
+          id: 'vnd_' + Date.now(),
+          email,
+          email_verified: true,
+          shop_name: storeName,
+          store_name: storeName,
+          owner_name: ownerName,
+          phone,
+          whatsapp_phone: phone,
+          business_type: document.getElementById('regBusinessType').value,
+          state: stateName,
+          city: cityName,
+          business_address: document.getElementById('regBusinessAddress').value.trim(),
+          uyo_pickup_address: uyoPickup,
+          cac_number: document.getElementById('regCac').value.trim().toUpperCase(),
+          id_type: document.getElementById('regIdType').value,
+          id_number: document.getElementById('regIdNumber').value.trim(),
+          uploaded_documents: { ...uploadedDocsMeta },
+          allowed_categories: selectedCats,
+          bank_name: document.getElementById('regBankSelect').value,
+          account_number: document.getElementById('regAccountNumber').value.trim(),
+          account_name: document.getElementById('regAccountName').value.trim(),
+          status: 'pending',
           is_approved: false,
-          is_active: false,
-          approval_status: 'rejected',
-          rejection_reason: reason.trim()
+          is_blocked: false,
+          created_at: new Date().toISOString()
         };
-        await persistProductsChanges(`Reject vendor product: ${prod.name}`);
-        showManagerBanner(`"${prod.name}" was REJECTED and kept off the live store.`, true);
-      } else if (decision === 'delete') {
-        if (!confirm(`Delete product "${prod.name}"?`)) return;
-        allProductsList.splice(idx, 1);
-        await persistProductsChanges(`Delete vendor product: ${prod.name}`);
-        showManagerBanner(`Deleted "${prod.name}".`, true);
+
+        const code = openVendorOtpStep(email, 'register', vendorRecord);
+        await sendVendorVerificationCodeEmail(email, ownerName, code, 'vendor_register');
+        showVendorFeedback(`A 6-digit verification code has been sent to ${email}. Enter it below to submit your application for approval.`, true);
+      } catch (err) {
+        showVendorFeedback(err.message || 'Could not start store registration.', false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send Verification Code to Email & Register →';
       }
     }
 
-    async function editVendorProductPrice(productId) {
-      const idx = allProductsList.findIndex(p => String(p.id) === String(productId));
-      if (idx < 0) return;
-      const prod = allProductsList[idx];
-      const nextPriceRaw = prompt(`Edit price (₦) for "${prod.name}":`, String(prod.base_price || 0));
-      if (nextPriceRaw === null) return;
-      const nextPrice = Number(nextPriceRaw);
-      if (Number.isNaN(nextPrice) || nextPrice <= 0) {
-        return showManagerBanner('Enter a valid price greater than 0.', false);
+    async function handleLoginStart(e) {
+      e.preventDefault();
+      hideVendorFeedback();
+      const btn = document.getElementById('loginSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Checking Approval & Sending Code...';
+
+      try {
+        const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+        const vRes = await readJson(VENDORS_PATH, []);
+        const remoteList = Array.isArray(vRes.data) ? vRes.data : [];
+        const localList = readLocalVendors();
+        const vMap = new Map();
+        [...remoteList, ...localList].forEach(v => {
+          if (v?.email) vMap.set(String(v.email).toLowerCase(), v);
+        });
+        const found = vMap.get(email);
+
+        if (!found) {
+          throw new Error('No store found with that email address. Please register your store first.');
+        }
+
+        const st = String(found.status || '').toLowerCase().trim();
+        const isBlocked = st === 'blocked' || found.is_blocked === true;
+        const isApproved = !isBlocked && (st === 'approved' || found.is_approved === true);
+        if (!isApproved) {
+          throw new Error(
+            isBlocked
+              ? 'Your vendor store is currently BLOCKED. Contact Sekiflex Collections support.'
+              : (st === 'declined'
+                ? 'Your vendor application was DECLINED.'
+                : 'Your store application is still PENDING approval. Once approved, you can log in here.')
+          );
+        }
+
+        const code = openVendorOtpStep(email, 'login', found);
+        await sendVendorVerificationCodeEmail(email, found.owner_name || found.store_name, code, 'vendor_login');
+        showVendorFeedback(`A 6-digit login code has been sent to ${email}. Enter it below to open your Vendor Hub.`, true);
+      } catch (err) {
+        showVendorFeedback(err.message || 'Could not send login verification code.', false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send 6-Digit Verification Code to Email →';
       }
-      allProductsList[idx] = { ...prod, base_price: nextPrice };
-      await persistProductsChanges(`Update price for ${prod.name} to ₦${nextPrice}`);
-      showManagerBanner(`Updated price for "${prod.name}" to ₦${nextPrice.toLocaleString()}.`, true);
     }
 
-    function renderVendorProductsList() {
-      const box = document.getElementById('vendorProductsApprovalList');
-      if (!box) return;
-      const vendorItems = allProductsList.filter(p => p.is_vendor_product);
-      const filtered = vendorItems.filter(p => {
-        const st = p.approval_status || (p.is_approved ? 'live' : 'pending_approval');
-        if (productFilter === 'pending_approval') return st === 'pending_approval' && !p.is_approved;
-        if (productFilter === 'live') return Boolean(p.is_approved) && p.is_active !== false;
-        if (productFilter === 'rejected') return st === 'rejected';
-        return true;
+    async function resendVendorOtp() {
+      if (!pendingVendorOtp) return;
+      const newCode = String(Math.floor(100000 + Math.random() * 900000));
+      pendingVendorOtp.code = newCode;
+      pendingVendorOtp.expiresAt = Date.now() + 15 * 60 * 1000;
+      try {
+        await sendVendorVerificationCodeEmail(
+          pendingVendorOtp.email,
+          pendingVendorOtp.vendorDraft?.owner_name || 'Vendor',
+          newCode,
+          pendingVendorOtp.purpose
+        );
+        showVendorFeedback(`New 6-digit verification code sent to ${pendingVendorOtp.email}.`, true);
+      } catch (err) {
+        showVendorFeedback(err.message || 'Could not resend code.', false);
+      }
+    }
+
+    async function handleVerifyVendorOtp(e) {
+      e.preventDefault();
+      if (!pendingVendorOtp) return;
+      if (Date.now() > pendingVendorOtp.expiresAt) {
+        pendingVendorOtp = null;
+        return showVendorFeedback('Verification code expired. Please request a new code.', false);
+      }
+
+      const entered = String(document.getElementById('vendorOtpInput')?.value || '').replace(/\s+/g, '').trim();
+      if (entered !== pendingVendorOtp.code) {
+        return showVendorFeedback('Incorrect 6-digit verification code. Please check your email and try again.', false);
+      }
+
+      const btn = document.getElementById('verifyVendorOtpBtn');
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
+
+      try {
+        const draft = pendingVendorOtp.vendorDraft;
+        const localVendors = readLocalVendors();
+        const filteredLocal = localVendors.filter(v => String(v.email || '').toLowerCase() !== draft.email.toLowerCase());
+        const nextLocal = [draft, ...filteredLocal];
+        writeLocalVendors(nextLocal);
+
+        if (ghToken) {
+          try {
+            const vRes = await readJson(VENDORS_PATH, []);
+            vendorsCache = Array.isArray(vRes.data) ? vRes.data : [];
+            vendorsSha = vRes.sha;
+            if (!vendorsCache.some(v => String(v.email || '').toLowerCase() === draft.email.toLowerCase())) {
+              vendorsCache.unshift(draft);
+              vendorsSha = await writeJson(VENDORS_PATH, vendorsSha, vendorsCache, `Register vendor: ${draft.store_name}`);
+            }
+          } catch {}
+        }
+
+        const st = String(draft.status || '').toLowerCase().trim();
+        const isApproved = !draft.is_blocked && st !== 'blocked' && (st === 'approved' || draft.is_approved === true);
+
+        pendingVendorOtp = null;
+
+        if (!isApproved) {
+          switchAuthTab('login');
+          showVendorFeedback(
+            `Email verified for "${draft.store_name}"! Your application is now ${st.toUpperCase()}—we have emailed you, and you can log in once approved.`,
+            true
+          );
+          return;
+        }
+
+        localStorage.setItem('sekiflex_active_vendor_email', draft.email);
+        currentVendor = draft;
+        await openVendorDashboard();
+      } catch (err) {
+        showVendorFeedback(err.message || 'Verification failed.', false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Verify Code & Continue →';
+      }
+    }
+
+    function logoutVendor() {
+      localStorage.removeItem('sekiflex_active_vendor_email');
+      location.reload();
+    }
+
+    async function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
       });
+    }
 
-      if (!filtered.length) {
-        box.innerHTML = '<p class="col-span-full text-xs text-stone-400 text-center py-6">No vendor products in this view.</p>';
+    async function uploadProductImageToGitHub(file) {
+      if (!ghToken) return await fileToDataUrl(file);
+      const base64Content = String(await fileToDataUrl(file)).split(',')[1];
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const fileName = `vendor-${Date.now()}-${Math.floor(100000 + Math.random() * 900000)}.${ext}`;
+      await ghFetch(`contents/images/${fileName}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          message: `Upload vendor image ${fileName}`,
+          content: base64Content,
+          branch: GH_BRANCH
+        })
+      });
+      return `https://sekiflexcollections.com/images/${fileName}`;
+    }
+
+    async function handleProductUpload(e) {
+      e.preventDefault();
+      if (!currentVendor) return;
+      const category = document.getElementById('prodCategory').value.trim();
+      if (FORBIDDEN_PATTERN.test(category)) {
+        return alert('Fashion and apparel products are prohibited for external vendors.');
+      }
+
+      const btn = document.getElementById('prodSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting Listing...';
+
+      try {
+        const file = document.getElementById('prodImage').files[0];
+        const imageUrl = await uploadProductImageToGitHub(file);
+        const name = document.getElementById('prodName').value.trim();
+        const price = Number(document.getElementById('prodPrice').value);
+        const stock = Number(document.getElementById('prodStock').value) || 1;
+        const rawDesc = document.getElementById('prodDesc').value.trim();
+        const sellerTag = `Sold by: ${currentVendor.store_name || currentVendor.shop_name} (${currentVendor.phone || ''})`;
+        const fullDesc = rawDesc ? `${rawDesc} — ${sellerTag}` : sellerTag;
+
+        const newItem = {
+          id: crypto.randomUUID ? crypto.randomUUID() : ('vprod_' + Date.now()),
+          name,
+          slug: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${Math.random().toString(16).slice(2, 8)}`,
+          description: fullDesc,
+          base_price: price,
+          compare_at_price: null,
+          sku: null,
+          stock_quantity: stock,
+          images: [imageUrl],
+          image_url: imageUrl,
+          category_id: null,
+          category_name: category,
+          vendor_id: currentVendor.id,
+          vendor_store_name: currentVendor.store_name || currentVendor.shop_name,
+          is_vendor_product: true,
+          is_approved: false,
+          approval_status: 'pending_approval',
+          is_featured: false,
+          is_new_arrival: true,
+          is_best_seller: false,
+          is_active: false,
+          video_url: null,
+          created_at: new Date().toISOString()
+        };
+
+        const localItems = readLocalVendorProducts();
+        localItems.unshift(newItem);
+        writeLocalVendorProducts(localItems);
+
+        productsCache = [newItem, ...productsCache.filter(p => p.id !== newItem.id)];
+        document.getElementById('productForm').reset();
+        renderMyProducts();
+        alert('Listing submitted for admin approval before going live on the store!');
+      } catch (err) {
+        alert('Upload failed: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Submit Listing for Approval →';
+      }
+    }
+
+    function renderMyProducts() {
+      const merged = [...readLocalVendorProducts(), ...productsCache];
+      const uniqueMap = new Map();
+      merged.forEach(item => {
+        if (item && item.id) uniqueMap.set(String(item.id), item);
+      });
+      const mine = Array.from(uniqueMap.values()).filter(
+        p => String(p.vendor_id || '') === String(currentVendor?.id || '')
+      );
+
+      document.getElementById('dashCount').textContent = mine.length;
+      const listEl = document.getElementById('myProductsList');
+      if (!mine.length) {
+        listEl.innerHTML = '<p class="text-xs text-amber-100/60 col-span-2">No products uploaded yet.</p>';
         return;
       }
-
-      box.innerHTML = filtered.map(p => {
-        const safeId = String(p.id).replace(/'/g, "\\'");
-        const img = (Array.isArray(p.images) && p.images[0]) || p.image_url || 'https://sekiflexcollections.com/icon-512.png';
-        const isLive = Boolean(p.is_approved) && p.is_active !== false;
-        const stLabel = isLive ? 'Live on Store' : ((p.approval_status === 'rejected') ? 'Rejected' : 'Pending Approval');
-        const stClass = isLive
-          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40'
-          : ((p.approval_status === 'rejected') ? 'bg-rose-500/15 text-rose-300 border-rose-400/40' : 'bg-yellow-500/15 text-yellow-300 border-yellow-400/40');
-
+      listEl.innerHTML = mine.map(item => {
+        const img = (Array.isArray(item.images) && item.images[0]) || item.image_url || 'https://sekiflexcollections.com/icon-512.png';
+        const isLive = Boolean(item.is_approved) && item.is_active !== false;
+        const badgeText = isLive ? 'Live' : ((item.approval_status === 'rejected') ? 'Rejected' : 'Pending Approval');
         return `
-          <div class="bg-[#0e0b07] border border-amber-500/25 rounded-2xl p-3.5 flex flex-col justify-between gap-3">
-            <div class="flex gap-3">
-              <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}" class="w-20 h-20 rounded-xl object-cover border border-amber-500/25 shrink-0" />
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex items-center justify-between gap-1.5">
-                  <p class="font-bold text-xs text-white truncate">${escapeHtml(p.name)}</p>
-                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border shrink-0 ${stClass}">${stLabel}</span>
-                </div>
-                <p class="text-xs font-extrabold text-amber-400">₦${Number(p.base_price || 0).toLocaleString()} • Stock: ${Number(p.stock_quantity || 0)}</p>
-                <p class="text-[11px] text-stone-400 truncate">Vendor: ${escapeHtml(p.vendor_store_name || 'External Seller')} • ${escapeHtml(p.category_name || 'Non-Fashion')}</p>
-                <p class="text-[11px] text-stone-300 line-clamp-2">${escapeHtml(p.description || '')}</p>
+          <div class="flex gap-3 bg-[#0f0c07] border border-amber-500/20 rounded-xl p-3 items-center">
+            <img src="${img}" alt="${item.name}" class="w-16 h-16 rounded-lg object-cover border border-amber-500/20 shrink-0" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <p class="font-bold text-sm truncate text-amber-100">${item.name}</p>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 shrink-0">${badgeText}</span>
               </div>
+              <p class="text-xs text-amber-400 font-semibold">₦${Number(item.base_price).toLocaleString()} • Stock: ${item.stock_quantity}</p>
             </div>
-
-            <div class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-stone-800/80">
-              ${!isLive
-                ? `<button type="button" onclick="setVendorProductApproval('${safeId}', 'approve_live')" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-extrabold transition">✓ Approve to Go Live</button>`
-                : `<button type="button" onclick="setVendorProductApproval('${safeId}', 'reject')" class="px-3 py-1.5 rounded-xl bg-amber-900/70 hover:bg-amber-800 text-amber-200 text-xs font-bold transition">Take Off Store</button>`}
-              <button type="button" onclick="setVendorProductApproval('${safeId}', 'reject')" class="px-2.5 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 text-xs font-bold transition">
-                Reject
-              </button>
-              <button type="button" onclick="editVendorProductPrice('${safeId}')" class="px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-300 text-xs font-bold transition">
-                Edit Price
-              </button>
-              <button type="button" onclick="setVendorProductApproval('${safeId}', 'delete')" class="px-2.5 py-1.5 rounded-xl bg-stone-900 hover:bg-rose-950 border border-stone-700 text-stone-400 hover:text-rose-300 text-xs font-bold transition ml-auto">
-                Delete
-              </button>
-            </div>
-          </div>
-        `;
+          </div>`;
       }).join('');
     }
 
-    updateTokenBadge();
-    refreshAllVendorData(false);
+    async function openVendorDashboard() {
+      const pRes = await readJson(PRODUCTS_PATH, []);
+      productsCache = Array.isArray(pRes.data) ? pRes.data : [];
+      productsSha = pRes.sha;
+
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('dashboardSection').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+
+      const sName = currentVendor.store_name || currentVendor.shop_name || 'Vendor Store';
+      document.getElementById('dashStoreName').textContent = sName;
+      document.getElementById('dashMeta').textContent = `${currentVendor.owner_name || ''} • ${currentVendor.phone || ''} • ${currentVendor.city || ''}, ${currentVendor.state || ''}`;
+      document.getElementById('dashPickup').textContent = currentVendor.uyo_pickup_address
+        ? `Uyo Pickup Address: ${currentVendor.uyo_pickup_address}`
+        : '';
+      const cats = Array.isArray(currentVendor.allowed_categories) ? currentVendor.allowed_categories : [];
+      document.getElementById('dashCats').textContent = cats.length ? `Categories: ${cats.join(', ')}` : '';
+      document.getElementById('prodCategory').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+
+      const st = String(currentVendor.status || '').toLowerCase().trim();
+      const approved = !currentVendor.is_blocked && st !== 'blocked' && (st === 'approved' || currentVendor.is_approved === true);
+      const badge = document.getElementById('dashStatusBadge');
+      badge.textContent = approved ? 'Active Vendor' : 'Pending Approval';
+      badge.className = approved
+        ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/30'
+        : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-500/30';
+
+      renderMyProducts();
+    }
+
+    (async () => {
+      const savedEmail = localStorage.getItem('sekiflex_active_vendor_email');
+      if (!savedEmail) return;
+      try {
+        const localFound = readLocalVendors().find(v => String(v.email || '').toLowerCase() === savedEmail.toLowerCase());
+        const st = String(localFound?.status || '').toLowerCase().trim();
+        const isApproved = localFound && !localFound.is_blocked && st !== 'blocked' && (st === 'approved' || localFound.is_approved === true);
+        if (isApproved) {
+          currentVendor = localFound;
+          await openVendorDashboard();
+        }
+      } catch {}
+    })();
   </script>
 </body>
 </html>
