@@ -382,11 +382,25 @@
 </head>
 <body class="sekiflex-luxury-bg text-stone-100 antialiased pb-24">
 
+  <!-- ALWAYS-ON IN-APP / ON-SITE CUSTOMER NOTIFICATION BANNER -->
+  <div id="skfInAppToast" class="hidden fixed top-20 inset-x-3 z-[95] max-w-md mx-auto bg-[#16120c] border-2 border-amber-400 rounded-2xl p-3.5 shadow-2xl space-y-1">
+    <div class="flex items-start justify-between gap-2">
+      <span id="skfInAppToastBadge" class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
+        ✦ Store Alert
+      </span>
+      <button type="button" onclick="dismissInAppToast()" class="w-6 h-6 rounded-full bg-stone-900 text-stone-400 hover:text-amber-300 text-xs font-bold flex items-center justify-center">
+        &times;
+      </button>
+    </div>
+    <p id="skfInAppToastTitle" class="font-editorial text-sm font-bold text-amber-100 leading-snug"></p>
+    <p id="skfInAppToastBody" class="text-xs text-stone-300 leading-snug"></p>
+  </div>
+
   <!-- REGISTER / SIGN IN MODAL -->
   <div id="customerAuthGate" class="fixed inset-0 z-[80] hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-[#12141a] border border-amber-400/35 rounded-3xl max-w-md w-full overflow-hidden shadow-2xl my-auto">
       <div class="bg-gradient-to-r from-stone-950 via-[#181510] to-amber-950/80 text-white px-6 py-4 text-center space-y-1 relative border-b border-amber-400/20">
-        <button type="button" onclick="closeAuthGate()" aria-label="Close sign in window"
+        <button type="button" onclick="stepBackView()" aria-label="Go back"
           class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-lg flex items-center justify-center">
           &times;
         </button>
@@ -496,7 +510,7 @@
         </form>
 
         <div class="pt-2 border-t border-stone-800 flex items-center justify-center text-[11px] text-stone-400">
-          <button type="button" onclick="closeAuthGate()" class="font-bold text-amber-400 hover:underline">← Back to Storefront</button>
+          <button type="button" onclick="stepBackView()" class="font-bold text-amber-400 hover:underline">← Back</button>
         </div>
       </div>
     </div>
@@ -505,9 +519,9 @@
   <!-- LEAVE SITE CONFIRMATION MODAL (YES / NO) -->
   <div id="leaveConfirmModal" onclick="if(event.target === this) cancelLeavePage();" class="fixed inset-0 z-[90] hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-[#12141a] text-white border border-amber-400/35 rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
-      <h3 class="font-editorial text-lg font-bold text-amber-300">Leave Storefront Page?</h3>
+      <h3 class="font-editorial text-lg font-bold text-amber-300">Leave Sekiflex Collections?</h3>
       <p id="leaveConfirmMessage" class="text-xs text-stone-300 leading-relaxed">
-        Do you want to leave this page now?
+        Are you sure you want to leave this page?
       </p>
       <div class="grid grid-cols-2 gap-2.5 pt-1">
         <button type="button" onclick="cancelLeavePage()"
@@ -516,7 +530,7 @@
         </button>
         <button type="button" onclick="confirmLeavePage()"
           class="py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold transition">
-          Yes, Continue →
+          Yes, Leave →
         </button>
       </div>
     </div>
@@ -534,7 +548,7 @@
           </a>
 
           <div class="flex items-center gap-2 min-w-0">
-            <a href="track.html"
+            <a href="track.html" onclick="return promptLeavePage(event, 'track.html', 'Open order tracking page?');"
               class="track-zoom-btn inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 text-stone-950 text-[11px] sm:text-xs font-extrabold px-3 py-1.5 rounded-full shadow-md shrink-0">
               <span>📦</span>
               <span>Track Order</span>
@@ -664,7 +678,7 @@
             </div>
           </div>
 
-          <div onclick="window.location.href='track.html'" role="button" tabindex="0"
+          <div onclick="promptLeavePage(null, 'track.html', 'Open live order tracking?');" role="button" tabindex="0"
             class="promo-slide skf-hero-slide cursor-pointer rounded-2xl bg-gradient-to-br from-[#33220a] via-[#1f160b] to-[#120e09] text-white p-3 flex items-center justify-between gap-2 border border-amber-400/50 hover:border-amber-300 transition shadow-lg overflow-hidden">
             <div class="space-y-1 flex-1 min-w-0">
               <span class="inline-block text-[8px] font-extrabold uppercase tracking-widest bg-gradient-to-r from-amber-400 to-yellow-300 text-stone-950 px-2 py-0.5 rounded-full">
@@ -674,7 +688,7 @@
                 Bike Rider &amp; Cargo Truck
               </h2>
               <p class="text-[10px] text-amber-100/85 line-clamp-1">Fast dispatch from Uyo nationwide</p>
-              <a href="track.html" onclick="event.stopPropagation();"
+              <a href="track.html" onclick="event.stopPropagation(); return promptLeavePage(event, 'track.html', 'Open live order tracking?');"
                 class="track-zoom-btn inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-stone-950 text-[10px] font-extrabold px-3 py-1 rounded-full transition mt-0.5">
                 <span>📦</span>
                 <span>Track Order →</span>
@@ -775,9 +789,9 @@
   <div id="splitCategoryStoreView" class="hidden">
     <header class="sticky top-0 z-40 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/35 px-3 py-2 shadow-lg">
       <div class="max-w-5xl mx-auto flex items-center gap-2">
-        <button type="button" onclick="switchBottomTab('home')"
+        <button type="button" onclick="stepBackView()"
           class="bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-300 text-xs font-bold px-3 py-1.5 rounded-full shrink-0">
-          ← Home
+          ← Back
         </button>
         <form onsubmit="submitSplitCategorySearch(event)" class="flex-1 flex items-center gap-1.5">
           <input id="splitCategorySearchInput" type="search" placeholder="Search Sekiflex Collections..."
@@ -848,9 +862,9 @@
     <header class="sticky top-0 z-40 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/25 px-3 py-2.5 shadow-lg">
       <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <button type="button" onclick="switchBottomTab('home')"
+          <button type="button" onclick="stepBackView()"
             class="bg-stone-900 hover:bg-stone-800 border border-amber-400/25 text-amber-300 text-xs font-bold px-3 py-1.5 rounded-full">
-            ← Home
+            ← Back
           </button>
           <h1 class="font-editorial text-base font-bold text-white">My Account</h1>
         </div>
@@ -865,7 +879,7 @@
       <div class="luxury-glass-card border border-amber-400/35 rounded-2xl p-4 flex items-center justify-between gap-3">
         <div class="min-w-0">
           <h2 id="menuCustomerName" class="font-editorial text-lg font-bold text-amber-300 truncate">Welcome</h2>
-          <p id="menuCustomerEmail" class="text-xs text-stone-300 truncate">Sign in or register to manage orders across web &amp; app</p>
+          <p id="menuCustomerEmail" class="text-xs text-stone-300 truncate">Sign in or register to view order history &amp; alerts</p>
         </div>
         <button type="button" id="accountSignInActionBtn" onclick="openAuthGate('signup', false)"
           class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-4 py-2.5 rounded-xl shrink-0 transition shadow">
@@ -877,30 +891,47 @@
         </button>
       </div>
 
-      <!-- ORDER & LIVE TRACKING TOGGLE BOX -->
+      <!-- ORDER HISTORY & LIVE TRACKING BOX -->
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <button type="button" onclick="toggleOrderHistoryBox()"
             class="flex items-center gap-2 text-left text-xs font-extrabold text-amber-300 hover:text-amber-200">
             <span>📦</span>
-            <span id="orderHistoryToggleLabel">Order &amp; Live Tracking (Tap to Toggle)</span>
+            <span id="orderHistoryToggleLabel">Order History &amp; Live Tracking</span>
           </button>
-          <a href="track.html"
+          <a href="track.html" onclick="return promptLeavePage(event, 'track.html', 'Open live order tracking?');"
             class="inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-stone-950 text-[10px] font-extrabold px-3 py-1.5 rounded-full transition">
             <span>Live Tracking</span>
             <span>→</span>
           </a>
         </div>
-        <div id="accountOrderHistoryBox" class="hidden space-y-2 text-xs pt-1 border-t border-stone-800/80"></div>
+        <div id="accountOrderHistoryBox" class="space-y-2 text-xs pt-1 border-t border-stone-800/80"></div>
+      </div>
+
+      <!-- CUSTOMER IN-APP / WEB NOTIFICATIONS CENTER -->
+      <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="flex items-center gap-2 text-xs font-extrabold text-amber-300">
+            <span>🔔</span>
+            <span>My Notifications (<span id="customerNotifCountLabel">0</span>)</span>
+          </span>
+          <button type="button" onclick="requestNotificationPermissionAlways(true)"
+            class="inline-flex items-center gap-1 bg-stone-900 hover:bg-stone-800 border border-amber-400/40 text-amber-300 text-[10px] font-extrabold px-3 py-1.5 rounded-full transition">
+            <span>Allow Push Alerts</span>
+          </button>
+        </div>
+        <div id="customerNotificationsList" class="space-y-2 text-xs pt-1 border-t border-stone-800/80 max-h-60 overflow-y-auto"></div>
       </div>
 
       <div class="grid grid-cols-2 gap-2.5">
-        <a href="https://wa.me/2349069037617?text=Hello%20Sekiflex%20Collections%2C%20I%20need%20help%20with%20an%20order." target="_blank" rel="noopener"
+        <a href="https://wa.me/2349069037617?text=Hello%20Sekiflex%20Collections%2C%20I%20need%20help%20with%20an%20order."
+          onclick="return promptLeavePage(event, 'https://wa.me/2349069037617?text=Hello%20Sekiflex%20Collections%2C%20I%20need%20help%20with%20an%20order.', 'Open WhatsApp Live Chat?');"
           class="bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-xs py-3 px-3 rounded-2xl flex items-center justify-center gap-2 shadow transition">
           <span>💬</span>
           <span>Live Chat</span>
         </a>
-        <a href="https://wa.me/2349069037617" target="_blank" rel="noopener"
+        <a href="https://wa.me/2349069037617"
+          onclick="return promptLeavePage(event, 'https://wa.me/2349069037617', 'Open WhatsApp?');"
           class="bg-[#16130f] hover:bg-[#211b13] border border-emerald-400/45 text-emerald-300 font-extrabold text-xs py-3 px-3 rounded-2xl flex items-center justify-center gap-2 transition">
           <span>📱</span>
           <span>WhatsApp</span>
@@ -933,17 +964,17 @@
           <button type="button" onclick="openInfoModal('orders')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5 transition">
             <span class="flex items-center gap-3 text-xs font-bold text-stone-100">
               <span>📦</span>
-              <span>Order &amp; Live Tracking</span>
+              <span>Order History &amp; Live Tracking</span>
             </span>
             <span class="text-amber-400 font-bold">›</span>
           </button>
-          <button type="button" onclick="enableCustomerPushNotifications(true)"
+          <button type="button" onclick="requestNotificationPermissionAlways(true)"
             class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5 transition">
             <span class="flex items-center gap-3 text-xs font-bold text-stone-100">
               <span>🔔</span>
-              <span>Inbox &amp; Promotional Alerts</span>
+              <span>In-App &amp; Push Notifications</span>
             </span>
-            <span id="pushAlertStatusBadge" class="text-[10px] font-extrabold text-amber-400">Enable ›</span>
+            <span id="pushAlertStatusBadge" class="text-[10px] font-extrabold text-amber-400">Ask Permission ›</span>
           </button>
           <button type="button" onclick="openInfoModal('reviews')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5 transition">
             <span class="flex items-center gap-3 text-xs font-bold text-stone-100">
@@ -992,12 +1023,14 @@
       <div class="luxury-glass-card border border-amber-400/30 rounded-2xl p-4 text-center space-y-2.5">
         <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Follow Sekiflex Collections</p>
         <div class="grid grid-cols-2 gap-2.5 text-xs font-extrabold">
-          <a href="https://www.facebook.com/share/1G3ErASdHa/" target="_blank" rel="noopener"
+          <a href="https://www.facebook.com/share/1G3ErASdHa/"
+            onclick="return promptLeavePage(event, 'https://www.facebook.com/share/1G3ErASdHa/', 'Open Sekiflex Collections on Facebook?');"
             class="flex items-center justify-center gap-2 bg-[#1a1610] hover:bg-amber-500/15 border border-amber-400/35 text-amber-200 py-2.5 px-3 rounded-xl transition">
             <span class="text-[#1877F2] text-sm">●</span>
             <span>Facebook</span>
           </a>
-          <a href="https://www.tiktok.com/@sekiflex_collections?_r=1&_t=ZS-9BbSAFjxrZW" target="_blank" rel="noopener"
+          <a href="https://www.tiktok.com/@sekiflex_collections?_r=1&_t=ZS-9BbSAFjxrZW"
+            onclick="return promptLeavePage(event, 'https://www.tiktok.com/@sekiflex_collections?_r=1&_t=ZS-9BbSAFjxrZW', 'Open Sekiflex Collections on TikTok?');"
             class="flex items-center justify-center gap-2 bg-[#1a1610] hover:bg-amber-500/15 border border-amber-400/35 text-white py-2.5 px-3 rounded-xl transition">
             <span class="text-amber-400 text-sm">♪</span>
             <span>TikTok</span>
@@ -1015,7 +1048,7 @@
     <header class="sticky top-0 z-40 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/25 px-3 py-2.5 shadow-lg">
       <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
-          <button type="button" onclick="skfHandleKeepShopping(event)"
+          <button type="button" onclick="stepBackView()"
             class="bg-stone-900 hover:bg-stone-800 border border-amber-400/25 text-amber-300 text-xs font-bold px-3 py-1.5 rounded-full">
             ← Back
           </button>
@@ -1043,7 +1076,7 @@
       <div id="cartItems" class="space-y-2.5"></div>
 
       <div id="cartSummaryActions" class="flex items-center gap-2.5 pt-1">
-        <a href="tel:09069037617" aria-label="Call Sekiflex"
+        <a href="tel:09069037617" onclick="return promptLeavePage(event, 'tel:09069037617', 'Call Sekiflex Collections at 09069037617?');" aria-label="Call Sekiflex"
           class="w-12 h-11 rounded-2xl bg-[#16130f] border border-amber-400/40 text-amber-400 flex items-center justify-center text-base shrink-0">
           📞
         </a>
@@ -1099,7 +1132,7 @@
 
         <div id="pickupInfoBox" class="hidden bg-amber-500/10 border border-amber-400/30 rounded-xl p-2.5 text-xs space-y-1">
           <p class="font-bold text-amber-300 text-xs">Store Pickup — Uyo HQ (FREE)</p>
-          <p class="text-stone-200 text-[11px]">Urua Ekpa, Uyo, Akwa Ibom State</p>
+          <p class="text-stone-200 text-[11px]">Uyo, Akwa Ibom State</p>
           <p class="text-stone-400 text-[11px]">Mon–Sat: 7:30 AM – 9:00 PM &bull; Sun: 2:00 PM – 9:00 PM</p>
         </div>
 
@@ -1191,12 +1224,16 @@
   </div>
 
   <!-- FULL-SCREEN PRODUCT DETAIL VIEW (WITH PER-PRODUCT RATINGS & REVIEWS) -->
-  <div id="productDetailModal" onclick="if(event.target === this) closeProductDetailModal();" class="fixed inset-0 z-[75] hidden bg-[#0d0c0a] overflow-y-auto">
+  <div id="productDetailModal" onclick="if(event.target === this) stepBackView();" class="fixed inset-0 z-[75] hidden bg-[#0d0c0a] overflow-y-auto">
     <div class="min-h-screen w-full bg-[#14110c] text-stone-100 flex flex-col justify-between pb-24">
       <div>
         <div class="relative bg-stone-950">
           <img id="detailModalImg" src="" alt="" loading="eager" decoding="sync" onerror="handleCatalogImgError(this, this.alt)" class="catalog-img-smooth w-full max-h-80 object-contain object-top mx-auto bg-stone-950" />
-          <button type="button" onclick="closeProductDetailModal()"
+          <button type="button" onclick="stepBackView()"
+            class="absolute top-3 left-3 px-3 h-8 rounded-full bg-stone-900/90 hover:bg-stone-800 text-amber-300 font-bold text-xs border border-amber-400/30 flex items-center justify-center">
+            ← Back
+          </button>
+          <button type="button" onclick="stepBackView()"
             class="absolute top-3 right-3 w-8 h-8 rounded-full bg-stone-900/90 hover:bg-stone-800 text-white font-bold text-base border border-white/15 flex items-center justify-center">
             &times;
           </button>
@@ -1224,9 +1261,9 @@
           </button>
 
           <div class="flex gap-2 pt-1">
-            <button type="button" onclick="closeProductDetailModal()"
+            <button type="button" onclick="stepBackView()"
               class="px-3.5 py-2.5 rounded-xl border border-stone-700 text-xs font-bold text-stone-300 hover:bg-stone-800 transition">
-              Close
+              ← Back
             </button>
             <button type="button" id="detailShareBtn"
               class="px-3.5 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-xs font-extrabold text-amber-300 transition">
@@ -1310,7 +1347,7 @@
   </nav>
 
   <!-- REVIEWS MODAL -->
-  <div id="reviewsModal" onclick="if(event.target === this) closeReviewsModal();" class="fixed inset-0 z-[75] hidden bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 overflow-y-auto">
+  <div id="reviewsModal" onclick="if(event.target === this) stepBackView();" class="fixed inset-0 z-[75] hidden bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 overflow-y-auto">
     <div class="bg-[#12141a] text-white border border-amber-400/25 w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl my-auto max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2 border-b border-stone-800 pb-2.5">
         <div>
@@ -1319,7 +1356,7 @@
         </div>
         <div class="flex items-center gap-2">
           <span class="text-xs font-extrabold text-amber-400">★ <span id="avgRatingText" class="text-white">5.0</span></span>
-          <button type="button" onclick="closeReviewsModal()" class="w-7 h-7 rounded-full bg-stone-900 text-stone-400 hover:text-white font-bold text-base">&times;</button>
+          <button type="button" onclick="stepBackView()" class="w-7 h-7 rounded-full bg-stone-900 text-stone-400 hover:text-white font-bold text-base">&times;</button>
         </div>
       </div>
 
@@ -1350,14 +1387,14 @@
   </div>
 
   <!-- STORE SETTINGS MODAL -->
-  <div id="storeSettingsModal" onclick="if(event.target === this) closeStoreSettingsModal();" class="fixed inset-0 z-[75] hidden bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 overflow-y-auto">
+  <div id="storeSettingsModal" onclick="if(event.target === this) stepBackView();" class="fixed inset-0 z-[75] hidden bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 overflow-y-auto">
     <div class="bg-[#12141a] text-white border border-amber-400/25 w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl my-auto">
       <div class="flex items-center justify-between border-b border-stone-800 pb-2.5">
         <div>
           <h3 class="font-editorial text-lg font-bold text-white">Account Settings</h3>
           <p class="text-[11px] text-stone-400">Password &amp; notification preferences</p>
         </div>
-        <button type="button" onclick="closeStoreSettingsModal()" class="w-7 h-7 rounded-full bg-stone-900 hover:bg-stone-800 text-stone-400 hover:text-white font-bold text-base">&times;</button>
+        <button type="button" onclick="stepBackView()" class="w-7 h-7 rounded-full bg-stone-900 hover:bg-stone-800 text-stone-400 hover:text-white font-bold text-base">&times;</button>
       </div>
 
       <form onsubmit="handleAccountPasswordChange(event)" class="bg-stone-950 border border-stone-800 rounded-2xl p-3 space-y-2">
@@ -1380,22 +1417,22 @@
           class="w-4 h-4 accent-amber-500 rounded" />
       </label>
 
-      <button type="button" onclick="closeStoreSettingsModal()" class="w-full bg-stone-800 hover:bg-stone-700 text-white py-2.5 rounded-xl text-xs font-bold">
+      <button type="button" onclick="stepBackView()" class="w-full bg-stone-800 hover:bg-stone-700 text-white py-2.5 rounded-xl text-xs font-bold">
         Done
       </button>
     </div>
   </div>
 
   <!-- INFO MODAL -->
-  <div id="infoModal" onclick="if(event.target === this) this.classList.add('hidden');" class="fixed inset-0 z-[75] hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+  <div id="infoModal" onclick="if(event.target === this) stepBackView();" class="fixed inset-0 z-[75] hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-[#12141a] text-white border border-amber-400/25 rounded-3xl max-w-md w-full p-5 space-y-3.5 shadow-2xl my-auto max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-stone-800 pb-2.5">
         <h3 id="infoModalTitle" class="font-editorial text-lg font-bold text-amber-300">About Sekiflex Collections</h3>
-        <button type="button" onclick="document.getElementById('infoModal').classList.add('hidden')" class="w-7 h-7 rounded-full bg-stone-900 text-stone-400 hover:text-white font-bold">&times;</button>
+        <button type="button" onclick="stepBackView()" class="w-7 h-7 rounded-full bg-stone-900 text-stone-400 hover:text-white font-bold">&times;</button>
       </div>
       <div id="infoModalBody" class="skf-policy-wrap text-xs text-stone-300 leading-relaxed"></div>
-      <button type="button" onclick="document.getElementById('infoModal').classList.add('hidden')" class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 py-2.5 rounded-xl text-xs font-extrabold">
-        Close
+      <button type="button" onclick="stepBackView()" class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 py-2.5 rounded-xl text-xs font-extrabold">
+        ← Back
       </button>
     </div>
   </div>
@@ -1427,7 +1464,7 @@
       </a>
       <div class="flex gap-2">
         <button type="button" onclick="copyTracking()" class="flex-1 border border-stone-700 py-2 rounded-xl text-xs font-bold text-stone-200 hover:bg-stone-800">Copy Code</button>
-        <a id="trackNowLink" href="track.html" class="flex-1 bg-stone-950 border border-amber-400/30 text-amber-300 py-2 rounded-xl text-xs font-bold hover:bg-stone-900">Track Order</a>
+        <a id="trackNowLink" href="track.html" onclick="return promptLeavePage(event, this.href, 'Open live order tracking?');" class="flex-1 bg-stone-950 border border-amber-400/30 text-amber-300 py-2 rounded-xl text-xs font-bold hover:bg-stone-900">Track Order</a>
       </div>
       <button type="button" onclick="closeSuccessModalToStore()"
         class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 py-2.5 rounded-xl text-xs font-extrabold transition">
@@ -1446,7 +1483,7 @@
   <div id="skfAiDrawer" class="hidden fixed inset-x-3 bottom-36 z-[85] max-w-md mx-auto bg-[#0f172a] border-2 border-rose-400 rounded-2xl p-4 shadow-[0_18px_45px_rgba(0,0,0,0.9)] space-y-3">
     <div class="flex items-center justify-between border-b border-slate-700 pb-2">
       <span class="text-xs font-extrabold text-rose-300">✦ Sekiflex AI Assistant</span>
-      <button type="button" onclick="toggleSkfAiDrawer()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-200 hover:text-white text-sm font-bold flex items-center justify-center">&times;</button>
+      <button type="button" onclick="stepBackView()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-200 hover:text-white text-sm font-bold flex items-center justify-center">&times;</button>
     </div>
     <div id="skfAiMessages" class="space-y-2 max-h-56 overflow-y-auto text-xs">
       <div class="bg-slate-800 border border-slate-600 rounded-xl p-2.5 text-white">
@@ -1464,7 +1501,9 @@
     const PAYSTACK_PUBLIC_KEY = 'pk_live_1b96132a42dfe8760366742a9b2505443b828274';
     const STORE_WHATSAPP_NUMBER = '2349069037617';
     const STORE_ADMIN_EMAIL = 'Sekiflexcollections@gmail.com';
+    const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
     const CUSTOMER_ORDERS_KEY = 'sekiflex_customer_orders_v1';
+    const CUSTOMER_NOTIFS_KEY = 'sekiflex_customer_notifications_v1';
     const ADMIN_PROMO_CODES_KEY = 'sekiflex_promo_codes_v1';
     const USED_PROMO_CODES_KEY = 'sekiflex_used_promo_codes_v1';
     const PRODUCT_REVIEWS_KEY = 'sekiflex_product_reviews_v1';
@@ -1497,8 +1536,10 @@
     let adminPromoCodes = JSON.parse(localStorage.getItem(ADMIN_PROMO_CODES_KEY) || '[]');
     let usedPromoCodes = JSON.parse(localStorage.getItem(USED_PROMO_CODES_KEY) || '[]');
     let customerOrdersHistory = JSON.parse(localStorage.getItem(CUSTOMER_ORDERS_KEY) || '[]');
+    let customerNotifications = JSON.parse(localStorage.getItem(CUSTOMER_NOTIFS_KEY) || '[]');
     let wallPromoCards = JSON.parse(localStorage.getItem('sekiflex_wall_promo_cards_v1') || 'null') || [...DEFAULT_WALL_PROMO_CARDS];
     let followedVendorIds = new Set(JSON.parse(localStorage.getItem('skf_followed_vendors_v1') || '[]'));
+    let viewHistoryStack = ['home'];
     let activeProductDetailId = null;
     let selectedProductStarRating = 5;
     let liveBannerMediaUrls = [];
@@ -1539,23 +1580,23 @@
       },
       delivery: {
         title: 'Delivery & Shipping – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Website &amp; Mobile App Fleet</span><p>We deliver across all <strong>36 states in Nigeria</strong> (1–4 business days) and international destinations (5–10 business days).</p><div class="skf-policy-tagline">Sekiflex Collections – We Deliver Beyond Boundaries.</div>`
+        html: `<span class="skf-policy-badge">Website &amp; Mobile App Fleet</span><p>We deliver across all <strong>36 states in Nigeria</strong> (1–4 business days) and international destinations (5–10 business days), with store pickup in <strong>Uyo, Akwa Ibom State</strong>.</p><div class="skf-policy-tagline">Sekiflex Collections – We Deliver Beyond Boundaries.</div>`
       },
       support: {
         title: 'Help & Customer Support – Sekiflex Collections',
         html: `<span class="skf-policy-badge">Website &amp; Mobile App Support</span><p>Reach us via Live Chat or WhatsApp for order, payment, delivery, or tracking help.</p><div class="skf-policy-tagline">Sekiflex Collections – Your Satisfaction Is Our Priority.</div>`
       },
       orders: {
-        title: 'Order & Live Tracking – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Real-Time Order Tracking</span><p>Use your tracking code on <a href="track.html" class="underline font-bold text-amber-300">Order &amp; Live Tracking</a> to check live status updates.</p><div class="skf-policy-tagline">Sekiflex Collections – Shop with Confidence. Track with Ease.</div>`
+        title: 'Order History & Live Tracking – Sekiflex Collections',
+        html: `<span class="skf-policy-badge">Real-Time Order Tracking</span><p>View your order history in <strong>My Account</strong> or use your tracking code on <a href="track.html" class="underline font-bold text-amber-300">Order &amp; Live Tracking</a> to check live status updates.</p><div class="skf-policy-tagline">Sekiflex Collections – Shop with Confidence. Track with Ease.</div>`
       },
       inbox: {
-        title: 'Inbox & Promotional Alerts – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Web &amp; Mobile App Alerts</span><p>Stay tuned for new arrivals, special deals, and store announcements.</p><div class="skf-policy-tagline">Sekiflex Collections – Stay Connected.</div>`
+        title: 'In-App & Promotional Alerts – Sekiflex Collections',
+        html: `<span class="skf-policy-badge">Web &amp; Mobile App Alerts</span><p>Receive alerts whenever you place an order, when your order status changes, or when new products and promos are uploaded.</p><div class="skf-policy-tagline">Sekiflex Collections – Stay Connected.</div>`
       },
       reviews: {
         title: 'Ratings & Reviews – Sekiflex Collections',
-        html: `<span class="skf-policy-badge">Shopper Community Feedback</span><p><button type="button" onclick="document.getElementById('infoModal').classList.add('hidden'); openReviewsModal();" class="underline font-bold text-amber-300">Open Ratings &amp; Reviews Box →</button></p><div class="skf-policy-tagline">Sekiflex Collections – Your Feedback Makes Us Better.</div>`
+        html: `<span class="skf-policy-badge">Shopper Community Feedback</span><p><button type="button" onclick="stepBackView(); openReviewsModal();" class="underline font-bold text-amber-300">Open Ratings &amp; Reviews Box →</button></p><div class="skf-policy-tagline">Sekiflex Collections – Your Feedback Makes Us Better.</div>`
       },
       privacy: {
         title: 'Privacy Policy – Sekiflex Collections',
@@ -1580,7 +1621,152 @@
         .replace(/'/g, '&#39;');
     }
 
-    function promptLeavePage(event, url, messageText = 'Do you want to leave this page now?') {
+    function dismissInAppToast() {
+      document.getElementById('skfInAppToast')?.classList.add('hidden');
+    }
+
+    function pushCustomerNotification({ badge = '✦ Store Alert', title = '', body = '', link = '' }) {
+      if (!title && !body) return;
+      const item = {
+        id: 'notif_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        badge,
+        title,
+        body,
+        link,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      customerNotifications = JSON.parse(localStorage.getItem(CUSTOMER_NOTIFS_KEY) || '[]');
+      customerNotifications.unshift(item);
+      customerNotifications = customerNotifications.slice(0, 40);
+      localStorage.setItem(CUSTOMER_NOTIFS_KEY, JSON.stringify(customerNotifications));
+      renderCustomerNotifications();
+
+      const toast = document.getElementById('skfInAppToast');
+      const bEl = document.getElementById('skfInAppToastBadge');
+      const tEl = document.getElementById('skfInAppToastTitle');
+      const pEl = document.getElementById('skfInAppToastBody');
+      if (toast && tEl && pEl) {
+        if (bEl) bEl.textContent = badge;
+        tEl.textContent = title;
+        pEl.textContent = body;
+        toast.classList.remove('hidden');
+      }
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(title, { body }); } catch {}
+      }
+    }
+
+    function renderCustomerNotifications() {
+      const box = document.getElementById('customerNotificationsList');
+      const countEl = document.getElementById('customerNotifCountLabel');
+      customerNotifications = JSON.parse(localStorage.getItem(CUSTOMER_NOTIFS_KEY) || '[]');
+      if (countEl) countEl.textContent = String(customerNotifications.length);
+      if (!box) return;
+      if (!customerNotifications.length) {
+        box.innerHTML = '<p class="text-stone-400 text-xs py-1">No notifications yet. Order updates, new uploads, and promos appear here.</p>';
+        return;
+      }
+      box.innerHTML = customerNotifications.slice(0, 12).map(n => `
+        <div class="bg-stone-950/85 border border-amber-400/20 rounded-xl p-2.5 space-y-0.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-extrabold text-amber-300">${escapeHtml(n.badge || 'Alert')}</span>
+            <span class="text-[10px] text-stone-500">${escapeHtml(n.time || '')}</span>
+          </div>
+          <p class="font-bold text-white text-xs">${escapeHtml(n.title || '')}</p>
+          <p class="text-[11px] text-stone-300 leading-snug">${escapeHtml(n.body || '')}</p>
+        </div>
+      `).join('');
+    }
+
+    async function requestNotificationPermissionAlways(showMessageIfDenied = false) {
+      if (!('Notification' in window)) {
+        updatePushBadge();
+        return;
+      }
+      try {
+        await Notification.requestPermission();
+      } catch {}
+      updatePushBadge();
+      if (Notification.permission !== 'granted' && showMessageIfDenied) {
+        pushCustomerNotification({
+          badge: '🔔 In-App Alerts Active',
+          title: 'In-App Notifications Enabled',
+          body: 'Browser push is off or blocked, so you will still receive all order and store alerts right inside the app.'
+        });
+      }
+    }
+
+    function recordNavState(stateName) {
+      const top = viewHistoryStack[viewHistoryStack.length - 1];
+      if (top !== stateName) {
+        viewHistoryStack.push(stateName);
+      }
+    }
+
+    function stepBackView() {
+      const productModal = document.getElementById('productDetailModal');
+      if (productModal && !productModal.classList.contains('hidden')) {
+        closeProductDetailModal();
+        if (viewHistoryStack[viewHistoryStack.length - 1] === 'product_detail') {
+          viewHistoryStack.pop();
+        }
+        return;
+      }
+
+      const openModals = ['storeSettingsModal', 'reviewsModal', 'infoModal', 'customerAuthGate', 'skfAiDrawer'];
+      for (const id of openModals) {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden')) {
+          el.classList.add('hidden');
+          if (viewHistoryStack[viewHistoryStack.length - 1] === id) {
+            viewHistoryStack.pop();
+          }
+          return;
+        }
+      }
+
+      const checkoutForm = document.getElementById('checkoutForm');
+      const cartView = document.getElementById('cartFullPageView');
+      if (cartView && !cartView.classList.contains('hidden') && checkoutForm && !checkoutForm.classList.contains('hidden')) {
+        backToCartReviewOnly();
+        return;
+      }
+
+      if (viewHistoryStack.length > 1) {
+        viewHistoryStack.pop();
+        const prev = viewHistoryStack[viewHistoryStack.length - 1] || 'home';
+        applyViewStateWithoutRecording(prev);
+        return;
+      }
+
+      applyViewStateWithoutRecording('home');
+    }
+
+    function applyViewStateWithoutRecording(viewName) {
+      if (viewName === 'categories') {
+        setActiveBottomTab('categories');
+        showOnlyMainView('splitCategoryStoreView');
+        renderCategoryViewTopAndMedallions();
+        renderSplitCategoryPanel();
+      } else if (viewName === 'cart') {
+        backToCartReviewOnly();
+        setActiveBottomTab('cart');
+        showOnlyMainView('cartFullPageView');
+      } else if (viewName === 'account') {
+        updatePushBadge();
+        renderAccountOrderHistory();
+        renderCustomerNotifications();
+        setActiveBottomTab('account');
+        showOnlyMainView('accountFullPageView');
+      } else {
+        setActiveBottomTab('home');
+        showOnlyMainView('storeMainWrapper');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function promptLeavePage(event, url, messageText = 'Are you sure you want to leave Sekiflex Collections?') {
       if (event) event.preventDefault();
       pendingLeaveUrl = url || '';
       const msgEl = document.getElementById('leaveConfirmMessage');
@@ -1598,8 +1784,8 @@
       const target = pendingLeaveUrl;
       cancelLeavePage();
       if (target) {
-        if (/^https?:\/\//i.test(target)) {
-          window.open(target, '_blank', 'noopener');
+        if (/^(https?:|tel:)/i.test(target)) {
+          window.open(target, target.startsWith('tel:') ? '_self' : '_blank', 'noopener');
         } else {
           window.location.href = target;
         }
@@ -1608,46 +1794,90 @@
 
     function toggleOrderHistoryBox() {
       const box = document.getElementById('accountOrderHistoryBox');
-      const label = document.getElementById('orderHistoryToggleLabel');
       if (!box) return;
-      const opening = box.classList.contains('hidden');
-      box.classList.toggle('hidden', !opening);
-      if (label) {
-        label.textContent = opening
-          ? 'Hide Order & Live Tracking (Tap to Close)'
-          : `Order & Live Tracking (${customerOrdersHistory.length})`;
-      }
-      if (opening) renderAccountOrderHistory();
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) renderAccountOrderHistory();
     }
 
     function renderAccountOrderHistory() {
       const box = document.getElementById('accountOrderHistoryBox');
       const label = document.getElementById('orderHistoryToggleLabel');
-      if (label && box && box.classList.contains('hidden')) {
-        label.textContent = `Order & Live Tracking (${customerOrdersHistory.length})`;
+      customerOrdersHistory = JSON.parse(localStorage.getItem(CUSTOMER_ORDERS_KEY) || '[]');
+      if (label) {
+        label.textContent = `Order History & Live Tracking (${customerOrdersHistory.length})`;
       }
       if (!box) return;
       if (!Array.isArray(customerOrdersHistory) || !customerOrdersHistory.length) {
-        box.innerHTML = `<div class="flex items-center justify-between gap-2 text-stone-400 text-xs"><span>No orders recorded yet on this device.</span><a href="track.html" class="px-2.5 py-1 rounded-lg bg-amber-500 text-stone-950 font-extrabold text-[10px] shrink-0">Live Tracking →</a></div>`;
+        box.innerHTML = `<div class="flex items-center justify-between gap-2 text-stone-400 text-xs py-1"><span>No orders in your order history yet.</span><a href="track.html" onclick="return promptLeavePage(event, 'track.html', 'Open live order tracking?');" class="px-2.5 py-1 rounded-lg bg-amber-500 text-stone-950 font-extrabold text-[10px] shrink-0">Track Code →</a></div>`;
         return;
       }
-      box.innerHTML = customerOrdersHistory.slice(0, 10).map(ord => `
-        <div class="flex items-center justify-between gap-2 bg-stone-950/80 border border-amber-400/20 rounded-xl p-2.5">
+      box.innerHTML = customerOrdersHistory.slice(0, 15).map(ord => `
+        <div class="flex items-center justify-between gap-2 bg-stone-950/85 border border-amber-400/20 rounded-xl p-2.5">
           <div class="min-w-0">
             <p class="font-mono font-bold text-xs text-amber-300">${escapeHtml(ord.tracking_number)}</p>
             <p class="text-[11px] text-stone-200 truncate">${escapeHtml(ord.package_description)}</p>
-            <p class="text-[10px] text-stone-400">₦${Number(ord.total_amount || 0).toLocaleString()} • ${escapeHtml(ord.status)}</p>
+            <p class="text-[10px] text-emerald-300 font-semibold">₦${Number(ord.total_amount || 0).toLocaleString()} • ${escapeHtml(ord.status || 'Order processing')}</p>
           </div>
-          <a href="track.html?tracking=${encodeURIComponent(ord.tracking_number)}"
+          <a href="track.html?tracking=${encodeURIComponent(ord.tracking_number)}" onclick="return promptLeavePage(event, this.href, 'Track order ${escapeHtml(ord.tracking_number)}?');"
             class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-stone-950 font-extrabold text-[10px] shrink-0">
-            Live Tracking
+            Track
           </a>
         </div>
       `).join('');
     }
 
+    async function syncCustomerOrdersAndStoreAlerts(cfg) {
+      try {
+        if (window.SekiflexStore && typeof window.SekiflexStore.getOrders === 'function') {
+          const remoteOrders = await window.SekiflexStore.getOrders();
+          if (Array.isArray(remoteOrders) && remoteOrders.length) {
+            const custEmail = String(currentCustomer?.email || document.getElementById('custEmail')?.value || '').trim().toLowerCase();
+            const matching = custEmail
+              ? remoteOrders.filter(o => String(o.customer_email || '').trim().toLowerCase() === custEmail)
+              : remoteOrders;
+            const sourceList = matching.length ? matching : remoteOrders;
+
+            const prevMap = new Map((customerOrdersHistory || []).map(o => [String(o.tracking_number), o]));
+            sourceList.forEach(ro => {
+              const prev = prevMap.get(String(ro.tracking_number));
+              if (prev && prev.status && ro.status && String(prev.status) !== String(ro.status)) {
+                pushCustomerNotification({
+                  badge: '📦 Order Status Changed',
+                  title: `Order ${ro.tracking_number}: ${ro.status}`,
+                  body: `Your order status is now "${ro.status}".`
+                });
+              }
+            });
+
+            customerOrdersHistory = sourceList.slice(0, 30);
+            localStorage.setItem(CUSTOMER_ORDERS_KEY, JSON.stringify(customerOrdersHistory));
+            renderAccountOrderHistory();
+          }
+        }
+      } catch {}
+
+      if (cfg && Array.isArray(cfg.store_settings)) {
+        const mainB = cfg.store_settings.find(s => s.id === 'main');
+        const secB = cfg.store_settings.find(s => s.id === 'second');
+        const alertText = (secB?.banner_active && secB?.banner_text) || (mainB?.banner_active && mainB?.banner_text) || '';
+        const lastAlertSeen = localStorage.getItem('skf_last_seen_store_alert_v1') || '';
+        if (alertText && alertText !== lastAlertSeen) {
+          localStorage.setItem('skf_last_seen_store_alert_v1', alertText);
+          pushCustomerNotification({
+            badge: '✦ Store Update',
+            title: 'New Announcement from Sekiflex Collections',
+            body: alertText
+          });
+        }
+      }
+    }
+
     window.toggleSkfAiDrawer = function () {
-      document.getElementById('skfAiDrawer')?.classList.toggle('hidden');
+      const d = document.getElementById('skfAiDrawer');
+      if (!d) return;
+      const opening = d.classList.contains('hidden');
+      d.classList.toggle('hidden', !opening);
+      if (opening) recordNavState('skfAiDrawer');
     };
 
     window.handleSkfAiPrompt = function (e) {
@@ -1671,7 +1901,7 @@
       } else if (ql.includes('promo') || ql.includes('discount') || ql.includes('code')) {
         replyHtml = 'At checkout, enter a valid active promo code generated in Store Admin in the <strong>Discount / Promo Code</strong> box and tap <strong>Apply</strong>.';
       } else if (ql.includes('deliver') || ql.includes('ship') || ql.includes('uyo') || ql.includes('akwa ibom') || ql.includes('track')) {
-        replyHtml = 'We dispatch from Urua Ekpa, Uyo, Akwa Ibom State: Akwa Ibom courier delivery is ₦2,000 (Pay on Delivery available in Akwa Ibom), other states vary by zone, and Uyo Store Pickup is free. Use Track Order at the top to check any SC code.';
+        replyHtml = 'We dispatch from Uyo, Akwa Ibom State: Akwa Ibom courier delivery is ₦2,000 (Pay on Delivery available in Akwa Ibom), other states vary by zone, and Uyo Store Pickup is free. Use Track Order at the top to check any SC code.';
       } else if (ql.includes('pay') || ql.includes('card') || ql.includes('transfer')) {
         replyHtml = 'Checkout supports online payment or <strong>Pay on Delivery</strong> for Akwa Ibom courier deliveries.';
       } else if (ql.includes('refund') || ql.includes('return') || ql.includes('policy') || ql.includes('privacy') || ql.includes('terms')) {
@@ -1747,36 +1977,18 @@
       const badge = document.getElementById('pushAlertStatusBadge');
       if (!badge) return;
       if (!('Notification' in window)) {
-        badge.textContent = 'Unsupported';
+        badge.textContent = 'In-App Active';
         return;
       }
       if (Notification.permission === 'granted') {
         badge.textContent = 'Enabled ✓';
         badge.className = 'text-[10px] font-extrabold text-emerald-400';
       } else if (Notification.permission === 'denied') {
-        badge.textContent = 'Blocked';
-        badge.className = 'text-[10px] font-extrabold text-rose-400';
+        badge.textContent = 'In-App Only';
+        badge.className = 'text-[10px] font-extrabold text-amber-300';
       } else {
-        badge.textContent = 'Enable ›';
+        badge.textContent = 'Ask Permission ›';
         badge.className = 'text-[10px] font-extrabold text-amber-400';
-      }
-    }
-
-    async function enableCustomerPushNotifications(showFeedback = false, customTitle = '', customBody = '') {
-      if (!('Notification' in window)) {
-        if (showFeedback) alert('Push notifications are not supported on this browser.');
-        return;
-      }
-      if (Notification.permission === 'default' && showFeedback) {
-        await Notification.requestPermission();
-      }
-      updatePushBadge();
-      if (Notification.permission === 'granted' && customTitle) {
-        try { new Notification(customTitle, { body: customBody || 'Sekiflex Collections update' }); } catch (nErr) {}
-      } else if (showFeedback) {
-        alert(Notification.permission === 'granted'
-          ? 'Push alerts are active for orders, promos & updates.'
-          : 'Allow notifications in your browser to receive order & promo alerts.');
       }
     }
 
@@ -1954,6 +2166,7 @@
       const modal = document.getElementById('successModal');
       if (modal) modal.classList.add('hidden');
       closeAllDrawers();
+      viewHistoryStack = ['home'];
       switchBottomTab('home');
     }
 
@@ -2006,6 +2219,7 @@
     function jumpToAllItems() {
       showOnlyMainView('storeMainWrapper');
       setActiveBottomTab('home');
+      recordNavState('home');
       categoryBrowseMode = false;
       filterCategory('ALL');
       const sec = document.getElementById('catalogSection');
@@ -2338,6 +2552,7 @@
     function openReviewsModal() {
       renderReviews();
       document.getElementById('reviewsModal').classList.remove('hidden');
+      recordNavState('reviewsModal');
     }
 
     function closeReviewsModal() {
@@ -2451,10 +2666,11 @@
       addBtn.onclick = () => {
         const sourceImg = document.getElementById('detailModalImg');
         addToCart(prod.id, addBtn, sourceImg);
-        closeProductDetailModal();
+        stepBackView();
       };
 
       document.getElementById('productDetailModal').classList.remove('hidden');
+      recordNavState('product_detail');
     }
 
     function closeProductDetailModal() {
@@ -2473,6 +2689,7 @@
       document.getElementById('accountNewPassword').value = '';
       document.getElementById('accountConfirmPassword').value = '';
       document.getElementById('storeSettingsModal').classList.remove('hidden');
+      recordNavState('storeSettingsModal');
     }
 
     function closeStoreSettingsModal() {
@@ -2539,6 +2756,7 @@
       markScreenActive(6000);
       setActiveBottomTab('categories');
       showOnlyMainView('splitCategoryStoreView');
+      recordNavState('categories');
       renderCategoryViewTopAndMedallions();
       renderSplitCategoryPanel();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2611,6 +2829,7 @@
       categoryBrowseMode = true;
       markScreenActive(6000);
       setActiveBottomTab('home');
+      recordNavState('home');
       filterCategory(catId);
       setTimeout(() => {
         const sec = document.getElementById('catalogSection');
@@ -2624,6 +2843,7 @@
       setActiveBottomTab(tab);
       if (tab === 'home') {
         showOnlyMainView('storeMainWrapper');
+        recordNavState('home');
         categoryBrowseMode = false;
         activeCategory = 'ALL';
         renderCategoryButtons(allCategories);
@@ -2636,7 +2856,9 @@
       } else if (tab === 'account') {
         updatePushBadge();
         renderAccountOrderHistory();
+        renderCustomerNotifications();
         showOnlyMainView('accountFullPageView');
+        recordNavState('account');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
@@ -2647,6 +2869,7 @@
       clearPictureSearch();
       clearSearch();
       filterCategory('ALL');
+      viewHistoryStack = ['home'];
       switchBottomTab('home');
     }
 
@@ -2658,6 +2881,7 @@
       body.innerHTML = page.html;
       body.scrollTop = 0;
       document.getElementById('infoModal').classList.remove('hidden');
+      recordNavState('infoModal');
     }
 
     function dismissMobileKeyboard() {
@@ -2763,6 +2987,7 @@
       switchAuthView(defaultTab);
       if (noticeText) showAuthMessage(noticeText, true);
       document.getElementById('customerAuthGate').classList.remove('hidden');
+      recordNavState('customerAuthGate');
     }
 
     function closeAuthGate() {
@@ -2862,6 +3087,7 @@
       document.getElementById('accountSignOutActionBtn').classList.remove('hidden');
       prefillCustomerCheckout();
       updatePushBadge();
+      renderAccountOrderHistory();
     }
 
     function prefillCustomerCheckout() {
@@ -2942,6 +3168,7 @@
       }
 
       syncAdminPromoCodesFromConfig(cfg);
+      await syncCustomerOrdersAndStoreAlerts(cfg);
 
       if (Array.isArray(cfg.shipping_zones)) {
         shippingZones = cfg.shipping_zones;
@@ -3332,8 +3559,10 @@
       bindScrollPauseWatcher();
       trackShopVisitor();
       bindCategoryDelegationOnce();
+      requestNotificationPermissionAlways(false);
       updatePushBadge();
       renderAccountOrderHistory();
+      renderCustomerNotifications();
       lastRotationSlot = Math.floor(Date.now() / (ROTATION_MINUTES * 60 * 1000));
       selectStarRating(5);
       selectProductStarRating(5);
@@ -3705,6 +3934,7 @@
       backToCartReviewOnly();
       setActiveBottomTab('cart');
       showOnlyMainView('cartFullPageView');
+      recordNavState('cart');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -3720,6 +3950,7 @@
       document.getElementById('checkoutForm').classList.add('hidden');
       showOnlyMainView('storeMainWrapper');
       setActiveBottomTab('home');
+      recordNavState('home');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -3739,6 +3970,7 @@
       if (show) {
         setActiveBottomTab('cart');
         showOnlyMainView('cartFullPageView');
+        recordNavState('cart');
         if (showWaybillImmediately) skfHandleProceedToCheckout();
         else backToCartReviewOnly();
       } else {
@@ -3797,47 +4029,46 @@
       }
       renderAccountOrderHistory();
 
+      pushCustomerNotification({
+        badge: '✓ Order Placed',
+        title: `Order Confirmed (${tracking})`,
+        body: `Thank you ${custName}! Your order for ₦${total.toLocaleString()} is now ${orderStatus}.`
+      });
+
       try {
         if (window.SekiflexStore && typeof window.SekiflexStore.createOrder === 'function') {
           await window.SekiflexStore.createOrder(orderRecord);
-        } else {
-          await fetch('https://sekiflex-collections.vercel.app/api/send-email', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              type: 'new_order',
-              adminEmail: STORE_ADMIN_EMAIL,
-              customerEmail: custEmail,
-              customerName: custName,
-              customerPhone: custPhone,
-              trackingNumber: tracking,
-              items: summary,
-              promoCode: appliedPromoCode || '',
-              discountAmount: currentDiscountAmount,
-              totalAmount: total,
-              status: orderStatus,
-              paymentStatus: payStatus,
-              paymentRef: gatewayRef || '',
-              destination
-            })
-          });
         }
+        await fetch(SEND_EMAIL_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'new_order',
+            notifyAdmin: true,
+            notifyCustomer: true,
+            adminEmail: STORE_ADMIN_EMAIL,
+            customerEmail: custEmail,
+            customerName: custName,
+            customerPhone: custPhone,
+            trackingNumber: tracking,
+            items: summary,
+            promoCode: appliedPromoCode || '',
+            discountAmount: currentDiscountAmount,
+            totalAmount: total,
+            status: orderStatus,
+            paymentStatus: payStatus,
+            paymentRef: gatewayRef || '',
+            destination
+          })
+        });
       } catch (err) {
         console.warn('Order save/email note:', err);
-      }
-
-      if ('Notification' in window && Notification.permission === 'granted') {
-        try {
-          new Notification('Sekiflex Collections Order Placed', {
-            body: `Tracking ${tracking} • ₦${total.toLocaleString()} • ${custName}`
-          });
-        } catch (nErr) {}
       }
 
       const promoLine = appliedPromoCode ? `\nPromo Code: ${appliedPromoCode} (-₦${currentDiscountAmount.toLocaleString()})` : '';
       const refLine = gatewayRef ? `\nPayment Ref: ${gatewayRef}` : '';
       const waOrderText = encodeURIComponent(
-        `Hello Sekiflex Collections! Thank you—I have placed an order.\nTracking Code: ${tracking}\nStatus: ${orderStatus} (${payStatus})\nName: ${custName}\nPhone: ${custPhone}\nItems: ${summary}${promoLine}\nProduct Links:\n${productLinksText}\nMethod: ${fulfillmentMode === 'pickup' ? 'Walk-In Store Pickup (Urua Ekpa, Uyo)' : destination}\nTotal Amount (incl. shipping): ₦${total.toLocaleString()}\nPayment Option: ${isPod ? 'Payment on Delivery (Akwa Ibom)' : 'Online Payment'}${refLine}`
+        `Hello Sekiflex Collections! Thank you—I have placed an order.\nTracking Code: ${tracking}\nStatus: ${orderStatus} (${payStatus})\nName: ${custName}\nPhone: ${custPhone}\nItems: ${summary}${promoLine}\nProduct Links:\n${productLinksText}\nMethod: ${fulfillmentMode === 'pickup' ? 'Walk-In Store Pickup (Uyo, Akwa Ibom State)' : destination}\nTotal Amount (incl. shipping): ₦${total.toLocaleString()}\nPayment Option: ${isPod ? 'Payment on Delivery (Akwa Ibom)' : 'Online Payment'}${refLine}`
       );
       document.getElementById('orderWhatsappConfirmBtn').href = `https://wa.me/${STORE_WHATSAPP_NUMBER}?text=${waOrderText}`;
 
@@ -3885,7 +4116,7 @@
       if (!cart.length) return alert('Add at least one item to your cart first.');
 
       let country = 'Nigeria';
-      let destination = 'Store Pickup — Sekiflex HQ, Urua Ekpa, Uyo, Akwa Ibom State';
+      let destination = 'Store Pickup — Sekiflex HQ, Uyo, Akwa Ibom State';
       if (fulfillmentMode === 'delivery') {
         country = document.getElementById('custCountry').value.trim();
         const state = getSelectedState();
@@ -3949,18 +4180,17 @@
         return;
       }
 
-      const amountKobo = Math.max(100, Math.round(total * 100));
       const handler = window.PaystackPop.setup({
         key: PAYSTACK_PUBLIC_KEY,
         email: custEmail,
-        amount: amountKobo,
+        amount: Math.max(100, Math.round(total * 100)),
         currency: 'NGN',
         ref: tracking + '-' + Date.now(),
         metadata: {
           custom_fields: [
+            { display_name: 'Tracking Code', variable_name: 'tracking_code', value: tracking },
             { display_name: 'Customer Name', variable_name: 'customer_name', value: custName },
             { display_name: 'Phone', variable_name: 'customer_phone', value: custPhone },
-            { display_name: 'Tracking Code', variable_name: 'tracking_number', value: tracking },
             { display_name: 'Destination', variable_name: 'destination', value: destination }
           ]
         },
@@ -3987,6 +4217,7 @@
           }
         }
       });
+
       handler.openIframe();
     }
 
@@ -3995,6 +4226,21 @@
       navigator.clipboard?.writeText(code);
       alert('Tracking code copied: ' + code);
     }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === ADMIN_PROMO_CODES_KEY || e.key === USED_PROMO_CODES_KEY) {
+        adminPromoCodes = JSON.parse(localStorage.getItem(ADMIN_PROMO_CODES_KEY) || '[]');
+        usedPromoCodes = JSON.parse(localStorage.getItem(USED_PROMO_CODES_KEY) || '[]');
+        updateShippingFee();
+      }
+      if (e.key === CUSTOMER_ORDERS_KEY) {
+        customerOrdersHistory = JSON.parse(localStorage.getItem(CUSTOMER_ORDERS_KEY) || '[]');
+        renderAccountOrderHistory();
+      }
+      if (e.key === CUSTOMER_NOTIFS_KEY) {
+        renderCustomerNotifications();
+      }
+    });
 
     init();
   </script>
