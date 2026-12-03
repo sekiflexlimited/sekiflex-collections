@@ -216,6 +216,13 @@
       window.location.href = 'index.html';
     }
 
+    function showHubError(msg) {
+      const errEl = document.getElementById('hubAuthError');
+      if (!errEl) return;
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    }
+
     function decodeUtf8Base64(b64) {
       const clean = String(b64 || '').replace(/\s+/g, '');
       const bin = atob(clean);
@@ -287,8 +294,7 @@
           localStorage.setItem(LOCAL_VISITOR_KEY, JSON.stringify(parsed));
           renderVisitorCards(computeVisitorCounts(parsed));
         }
-        if (noteEl) noteEl.textContent = 'Live';
-      } catch {
+      } catch {} finally {
         if (noteEl) noteEl.textContent = 'Live';
       }
     }
@@ -302,7 +308,7 @@
       const rem = getRemainingSessionMs();
       const lbl = document.getElementById('hubSessionTimerLabel');
       if (rem <= 0) {
-        lockSekiflexHub();
+        lockSekiflexHub('Your 15-minute session expired. Please sign in again.');
         return;
       }
       if (lbl) {
@@ -312,17 +318,20 @@
       }
     }
 
+    function clearHubTimers() {
+      if (visitorPollTimer) { clearInterval(visitorPollTimer); visitorPollTimer = null; }
+      if (timerTick) { clearInterval(timerTick); timerTick = null; }
+    }
+
     function syncUnlockedState(showPanel) {
       document.getElementById('hubLoginSection')?.classList.toggle('hidden', showPanel);
       document.getElementById('hubUnlockedSection')?.classList.toggle('hidden', !showPanel);
+      clearHubTimers();
       if (showPanel) {
         updateSessionTimerText();
         refreshVisitorStats(false);
-        if (!visitorPollTimer) visitorPollTimer = setInterval(() => refreshVisitorStats(false), 15000);
-        if (!timerTick) timerTick = setInterval(updateSessionTimerText, 1000);
-      } else {
-        if (visitorPollTimer) { clearInterval(visitorPollTimer); visitorPollTimer = null; }
-        if (timerTick) { clearInterval(timerTick); timerTick = null; }
+        visitorPollTimer = setInterval(() => refreshVisitorStats(false), 15000);
+        timerTick = setInterval(updateSessionTimerText, 1000);
       }
     }
 
@@ -333,23 +342,23 @@
       const errEl = document.getElementById('hubAuthError');
 
       if (enteredEmail !== HUB_ADMIN_EMAIL.toLowerCase() || enteredPass !== HUB_ADMIN_PASS) {
-        errEl.textContent = 'Invalid admin email or password.';
-        errEl.classList.remove('hidden');
+        showHubError('Invalid admin email or password.');
         return;
       }
 
-      errEl.classList.add('hidden');
+      if (errEl) errEl.classList.add('hidden');
       localStorage.setItem(HUB_SESSION_EXP_KEY, String(Date.now() + HUB_SESSION_MS));
       syncUnlockedState(true);
     }
 
-    function lockSekiflexHub() {
+    function lockSekiflexHub(noticeMsg = '') {
       localStorage.removeItem(HUB_SESSION_EXP_KEY);
       syncUnlockedState(false);
       const emailEl = document.getElementById('hubEmailInput');
       const passEl = document.getElementById('hubPassInput');
       if (emailEl) emailEl.value = '';
       if (passEl) passEl.value = '';
+      if (noticeMsg) showHubError(noticeMsg);
     }
 
     if (getRemainingSessionMs() > 0) {
