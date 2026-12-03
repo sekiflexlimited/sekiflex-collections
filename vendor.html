@@ -155,7 +155,7 @@
             <input id="vprodImageUrl" type="url" placeholder="Product Image URL (https://...) or upload below" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
           </div>
           <label class="block bg-[#0e0b07] border border-amber-500/25 rounded-xl p-2.5 cursor-pointer">
-            <span class="block text-[11px] font-bold text-amber-200 mb-1">Upload Product Photo (Optional)</span>
+            <span class="block text-[11px] font-bold text-amber-200 mb-1">Upload Product Photo (Optional, max 1.5 MB)</span>
             <input id="vprodImageFile" type="file" accept="image/*" class="block w-full text-[11px] text-stone-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 file:font-bold" />
           </label>
           <textarea id="vprodDesc" rows="2" required placeholder="Describe item condition, specs, and what is included *" class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs"></textarea>
@@ -756,6 +756,15 @@
     let loginCodeEmail = '';
     let activeVendorSession = null;
 
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function clearActiveVendorSessionState() {
       activeVendorSession = null;
       try {
@@ -926,7 +935,10 @@
 
     async function readImageFileAsDataUrl(file) {
       if (!file || !String(file.type || '').startsWith('image/')) return '';
-      if (file.size > 1.5 * 1024 * 1024) return '';
+      if (file.size > 1.5 * 1024 * 1024) {
+        showLoginNotice('Image exceeds 1.5 MB; please upload a smaller image or provide an image URL.', false);
+        return '';
+      }
       return await new Promise(resolve => {
         const reader = new FileReader();
         reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
@@ -1045,8 +1057,8 @@
         return `
           <div class="bg-[#120e08] border border-stone-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <p class="font-bold text-white truncate">${p.name || 'Product'}</p>
-              <p class="text-[11px] text-amber-400 font-semibold">₦${Number(p.base_price || 0).toLocaleString()} • Stock: ${p.stock_quantity ?? 0}</p>
+              <p class="font-bold text-white truncate">${escapeHtml(p.name || 'Product')}</p>
+              <p class="text-[11px] text-amber-400 font-semibold">₦${Number(p.base_price || 0).toLocaleString()} • Stock: ${Number(p.stock_quantity ?? 0)}</p>
             </div>
             <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
               isLive
