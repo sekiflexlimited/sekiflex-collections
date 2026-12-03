@@ -272,23 +272,47 @@ export default async function handler(req, res) {
   }
 
   // 2. VENDOR STATUS UPDATE (APPROVE, DECLINE, BLOCK, UNBLOCK, REMOVE, CATEGORY UPDATE)
-  if (type === 'vendor_status_update') {
+  if (
+    type === 'vendor_status_update' ||
+    type === 'vendor_application_approved' ||
+    type === 'vendor_application_declined'
+  ) {
     const vEmail = String(customerEmail || '').trim();
     const vOwner = String(customerName || 'Vendor').trim();
     const vStore = String(storeName || 'Your Store').trim();
-    const vAction = String(action || status || 'Updated').trim().toLowerCase();
+
+    let inferredAction = String(action || status || '').trim().toLowerCase();
+    if (!inferredAction) {
+      if (type === 'vendor_application_approved') inferredAction = 'approved';
+      else if (type === 'vendor_application_declined') inferredAction = 'declined';
+      else inferredAction = 'updated';
+    }
+
     const vNote = String(note || customNote || '').trim();
-    const vSubject = String(incomingSubject || '').trim()
-      || `Vendor Account Update (${vAction.toUpperCase()}) — ${vStore}`;
-    const vBodyText = String(incomingMessage || '').trim()
-      || `Hello ${vOwner}, your vendor store "${vStore}" status has been updated to ${vAction.toUpperCase()}.`;
+    const isApproved = inferredAction === 'approved';
+    const isDeclined = inferredAction === 'declined' || inferredAction === 'rejected';
+    const isPositive = isApproved || inferredAction === 'unblocked';
+    const isNegative = isDeclined || inferredAction === 'blocked' || inferredAction === 'suspended' || inferredAction === 'deleted';
+
+    const defaultSubject = isApproved
+      ? `Your Sekiflex Collections Vendor Application Is Approved — ${vStore}`
+      : isDeclined
+      ? `Sekiflex Collections Vendor Application Update — ${vStore}`
+      : `Vendor Account Update (${inferredAction.toUpperCase()}) — ${vStore}`;
+
+    const defaultBodyText = isApproved
+      ? `Hello ${vOwner}, congratulations! Your vendor registration for "${vStore}" on Sekiflex Collections has been approved. You can now sign in to your vendor portal, start uploading eligible non-fashion products for review, and follow our Vendor Terms & Conditions and Seller Agreement.`
+      : isDeclined
+      ? `Hello ${vOwner}, thank you for applying to become a vendor on Sekiflex Collections with "${vStore}". After reviewing your application, we regret to inform you that your application has been declined at this time.`
+      : `Hello ${vOwner}, your vendor store "${vStore}" status has been updated to ${inferredAction.toUpperCase()}.`;
+
+    const vSubject = String(incomingSubject || '').trim() || defaultSubject;
+    const vBodyText = String(incomingMessage || '').trim() || defaultBodyText;
 
     if (!vEmail) {
       return res.status(400).json({ ok: false, message: 'Missing vendor email address' });
     }
 
-    const isPositive = vAction === 'approved' || vAction === 'unblocked';
-    const isNegative = vAction === 'declined' || vAction === 'blocked' || vAction === 'deleted';
     const badgeBg = isPositive ? '#064e3b' : (isNegative ? '#450a0a' : '#422006');
     const badgeText = isPositive ? '#6ee7b7' : (isNegative ? '#fca5a5' : '#fde047');
     const badgeBorder = isPositive ? '#10b981' : (isNegative ? '#ef4444' : '#facc15');
@@ -304,18 +328,24 @@ export default async function handler(req, res) {
           <div style="padding:22px;">
             <div style="margin-bottom:14px;">
               <span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;background:${badgeBg};color:${badgeText};border:1px solid ${badgeBorder};">
-                Status: ${escapeHtml(vAction)}
+                Status: ${escapeHtml(inferredAction)}
               </span>
             </div>
-            <p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#f5f5f4;">
+            <p style="margin:0 0 12px;font-size:14px;line-height:1.65;color:#f5f5f4;">
               ${escapeHtml(vBodyText)}
             </p>
             <div style="background:#0f0c08;border:1px solid rgba(251,191,36,0.25);border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.7;">
               <div><strong style="color:#fbbf24;">Store Name:</strong> ${escapeHtml(vStore)}</div>
               <div><strong style="color:#fbbf24;">Applicant:</strong> ${escapeHtml(vOwner)}</div>
-              <div><strong style="color:#fbbf24;">Account Status:</strong> ${escapeHtml(vAction.toUpperCase())}</div>
+              <div><strong style="color:#fbbf24;">Account Status:</strong> ${escapeHtml(inferredAction.toUpperCase())}</div>
+              ${uyoPickupAddress ? `<div><strong style="color:#fbbf24;">Uyo Pickup Address:</strong> ${escapeHtml(uyoPickupAddress)}</div>` : ''}
               ${vNote ? `<div><strong style="color:#fbbf24;">Admin Note:</strong> <span style="color:#fde68a;">${escapeHtml(vNote)}</span></div>` : ''}
             </div>
+            ${isApproved ? `
+              <p style="margin:14px 0 0;font-size:12.5px;line-height:1.6;color:#d6d3d1;">
+                Remember that fashion and apparel items remain exclusive to Sekiflex Collections, and all submitted products require approval before going live. Please continue to follow our Vendor Terms &amp; Conditions and Seller Agreement.
+              </p>
+            ` : ''}
             ${isPositive ? `
               <div style="margin-top:18px;text-align:center;">
                 <a href="${escapeHtml(vendorHubUrl)}" target="_blank" rel="noopener" style="display:inline-block;background:#f59e0b;color:#0d0c0a;font-weight:800;font-size:13px;text-decoration:none;padding:11px 22px;border-radius:12px;">
