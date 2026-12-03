@@ -2,7 +2,7 @@
   const GH_PROXY_URL = 'https://sekiflex-collections.vercel.app/api/github';
   const EMAIL_PROXY_URL = 'https://sekiflex-collections.vercel.app/api/send-email';
   const STORE_ADMIN_PASS = '1465884925Ab!';
-  const STORE_ADMIN_EMAIL = 'Sekiflexcollections@gmail.com';
+  const STORE_ADMIN_EMAIL = 'sekiflexcollections@gmail.com';
   const ORDERS_FILE = 'data/orders.json';
   const CUSTOMERS_FILE = 'data/customers.json';
   const VISITORS_FILE = 'data/visitors.json';
@@ -122,6 +122,18 @@
     }
   }
 
+  function dedupeByKey(items, keyFn) {
+    const map = new Map();
+    (Array.isArray(items) ? items : []).forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      const key = String(keyFn(item) || '').trim().toLowerCase();
+      if (!key) return;
+      const prev = map.get(key) || {};
+      map.set(key, { ...prev, ...item });
+    });
+    return Array.from(map.values());
+  }
+
   function getLocalOrders() {
     return readArrayStorage(LOCAL_ORDERS_KEY);
   }
@@ -147,10 +159,11 @@
   }
 
   function getLocalVendors() {
-    return [
-      ...readArrayStorage(LOCAL_VENDORS_KEY),
-      ...readArrayStorage(LEGACY_LOCAL_VENDORS_KEY)
+    const combined = [
+      ...readArrayStorage(LEGACY_LOCAL_VENDORS_KEY),
+      ...readArrayStorage(LOCAL_VENDORS_KEY)
     ];
+    return dedupeByKey(combined, v => normalizeEmail(v.email) || v.id || v.store_name);
   }
 
   function saveLocalVendors(list) {
@@ -175,10 +188,11 @@
   }
 
   function getLocalVendorProducts() {
-    return [
-      ...readArrayStorage(LOCAL_VENDOR_PRODUCTS_KEY),
-      ...readArrayStorage(LEGACY_LOCAL_VENDOR_PRODUCTS_KEY)
+    const combined = [
+      ...readArrayStorage(LEGACY_LOCAL_VENDOR_PRODUCTS_KEY),
+      ...readArrayStorage(LOCAL_VENDOR_PRODUCTS_KEY)
     ].map(normalizeVendorProductRecord);
+    return dedupeByKey(combined, p => p.id);
   }
 
   function saveLocalVendorProducts(list) {
@@ -291,9 +305,10 @@
 
     const local = getLocalVendors();
     const map = new Map();
-    [...remote, ...local].forEach(v => {
+    // Local first, then remote so GitHub updates (such as admin approval/decline) take precedence
+    [...local, ...remote].forEach(v => {
       if (!v) return;
-      const key = String(v.id || v.email || v.store_name || '').trim().toLowerCase();
+      const key = normalizeEmail(v.email) || String(v.id || v.store_name || '').trim().toLowerCase();
       if (!key) return;
       const prev = map.get(key) || {};
       const mergedItem = { ...prev, ...v };
@@ -379,7 +394,7 @@
 
     const local = getLocalVendorProducts();
     const map = new Map();
-    [...remote, ...local].forEach(p => {
+    [...local, ...remote].forEach(p => {
       if (!p || !p.id) return;
       map.set(String(p.id), normalizeVendorProductRecord({ ...(map.get(String(p.id)) || {}), ...p }));
     });
@@ -493,7 +508,7 @@
 
     const local = getLocalVisitors();
     const map = new Map();
-    [...remote, ...local].forEach(v => {
+    [...local, ...remote].forEach(v => {
       if (!v || !v.session_id) return;
       map.set(String(v.session_id), { ...(map.get(String(v.session_id)) || {}), ...v });
     });
@@ -702,7 +717,7 @@
 
     const local = getLocalCustomers();
     const map = new Map();
-    [...remote, ...local].forEach(c => {
+    [...local, ...remote].forEach(c => {
       const key = normalizeEmail(c?.email) || normalizePhone(c?.phone);
       if (!key) return;
       map.set(key, { ...(map.get(key) || {}), ...c });
