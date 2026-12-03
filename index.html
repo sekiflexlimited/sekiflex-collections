@@ -230,10 +230,17 @@
     .skf-market-img-tall,
     .skf-market-img-compact {
       width: 100%;
-      height: 162px;
+      height: 170px;
       object-fit: cover;
       object-position: top;
       display: block;
+    }
+
+    @media (min-width: 640px) {
+      .skf-market-img-tall,
+      .skf-market-img-compact {
+        height: 205px;
+      }
     }
 
     .skf-catalog-heart-btn {
@@ -540,7 +547,7 @@
   <!-- MAIN STOREFRONT -->
   <div id="storeMainWrapper">
 
-    <!-- LUXURY STICKY HEADER (CLEAN TRACK ORDER SPACING) -->
+    <!-- LUXURY STICKY HEADER -->
     <header class="sticky top-0 z-40 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/25 px-3 pt-2.5 pb-2 shadow-xl">
       <div class="max-w-5xl mx-auto space-y-2">
         <div class="flex items-center justify-between gap-2">
@@ -762,13 +769,7 @@
 
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <h2 id="catalogHeading" class="font-editorial font-bold text-sm sm:text-base text-amber-300">All Items</h2>
-          <div class="flex items-center gap-2">
-            <span id="productResultCount" class="text-[10px] font-medium text-amber-100/70 shrink-0"></span>
-            <button type="button" onclick="resetAndAutoFixCategories()"
-              class="text-[10px] font-extrabold bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-300 px-2.5 py-1 rounded-full transition shrink-0">
-              ↻ Reset &amp; Auto-Fix Categories
-            </button>
-          </div>
+          <span id="productResultCount" class="text-[10px] font-medium text-amber-100/70 shrink-0"></span>
         </div>
 
         <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="categoryBar">
@@ -812,13 +813,6 @@
     </header>
 
     <div class="max-w-5xl mx-auto px-3 pt-2.5 pb-24 space-y-3">
-      <div class="flex justify-end">
-        <button type="button" onclick="resetAndAutoFixCategories()"
-          class="text-[10px] font-extrabold bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-300 px-3 py-1 rounded-full transition">
-          ↻ Reset &amp; Auto-Fix Categories
-        </button>
-      </div>
-
       <section id="categoryTopFourSpotlight" class="skf-cat-promo4-grid">
         <div onclick="handleCategoryPromoBoxClick(0)" class="skf-cat-promo4-card">
           <div class="space-y-1 flex-1 min-w-0">
@@ -1052,25 +1046,6 @@
           Sekiflex Collections • Operated under <span class="text-amber-300 font-semibold">Sekiflex LTD</span> • Uyo, Akwa Ibom State, Nigeria
         </p>
       </div>
-
-      <!-- MARKETPLACE CARD AT RED-CIRCLED ACCOUNT BOTTOM SLOT -->
-      <div class="luxury-glass-card border border-amber-400/45 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-lg">
-        <div class="min-w-0 space-y-0.5">
-          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Vendor Hub</p>
-          <h3 class="font-editorial text-sm font-bold text-white">Sekiflex Marketplace</h3>
-          <p class="text-[11px] text-stone-300 truncate">Submit eligible items or manage vendor listings</p>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <a href="marketplace.html" onclick="return promptLeavePage(event, 'marketplace.html', 'Open Sekiflex Marketplace?');"
-            class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
-            Open →
-          </a>
-          <a href="marketplace.admin.html" onclick="return promptLeavePage(event, 'marketplace.admin.html', 'Open Marketplace Admin?');"
-            class="bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-300 text-xs font-extrabold px-3 py-2 rounded-xl transition">
-            Admin
-          </a>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -1154,7 +1129,7 @@
               <option value="">Select State...</option>
             </select>
 
-            <input id="custStateText" oninput="updateShippingFee()" type="text" placeholder="State / Province" class="hidden w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
+            <input id="custStateText" oninput="updateShippingFee()" type="text" placeholder="State / Province" class="hidden col-span-2 w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
           </div>
 
           <input required id="custCity" type="text" placeholder="City" class="w-full border border-stone-800 bg-[#12141a] text-white placeholder:text-stone-500 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-amber-400" />
@@ -1258,7 +1233,7 @@
     <div class="min-h-screen w-full bg-[#14110c] text-stone-100 flex flex-col justify-between pb-24">
       <div>
         <div class="relative bg-stone-950">
-          <img id="detailModalImg" src="" alt="" loading="eager" decoding="sync" onerror="handleCatalogImgError(this, this.alt)" class="catalog-img-smooth w-full max-h-80 object-contain object-top mx-auto bg-stone-950" />
+          <img id="detailModalImg" src="" alt="" loading="eager" decoding="sync" onerror="handleCatalogImgError(this, this.alt)" class="catalog-img-smooth w-full max-h-96 object-cover object-top mx-auto bg-stone-950" />
           <button type="button" onclick="stepBackView()"
             class="absolute top-3 left-3 px-3 h-8 rounded-full bg-stone-900/90 hover:bg-stone-800 text-amber-300 font-bold text-xs border border-amber-400/30 flex items-center justify-center">
             ← Back
@@ -1617,33 +1592,17 @@
           <p>We are committed to making shopping convenient, accessible and enjoyable by bringing quality products, style, innovation and a variety of shopping opportunities closer to customers.</p>
           <h4>Our Business</h4>
           <p>Sekiflex Collections offers a wide range of fashion and lifestyle products, including men's and women's clothing, footwear, sneakers, luxury bags, watches, jewelry and fashion accessories.</p>
-          <p>Beyond our own collections, our platform also provides opportunities for approved independent vendors and businesses to register and showcase eligible products to customers through our marketplace.</p>
-          <h4>Our Marketplace</h4>
-          <p>We believe in creating opportunities for both customers and businesses.</p>
-          <p>Our marketplace allows approved vendors to list eligible products, reach potential customers and grow their businesses through our platform.</p>
-          <p>To maintain quality and customer confidence, vendor registrations and product listings are subject to review and approval by Sekiflex Collections.</p>
           <h4>Our Commitment</h4>
           <ul>
             <li>Providing a convenient and reliable shopping experience.</li>
             <li>Offering a variety of quality products.</li>
-            <li>Supporting business opportunities through our vendor marketplace.</li>
             <li>Maintaining a secure and trustworthy shopping environment.</li>
             <li>Improving our services through technology and innovation.</li>
             <li>Providing responsive customer support.</li>
           </ul>
-          <h4>Our Vision</h4>
-          <p>Our vision is to build a recognised and trusted shopping destination that connects customers with quality products and creates opportunities for businesses to grow.</p>
-          <p>We aim to continue expanding our services, improving our platform and making shopping easier for customers in Nigeria and beyond.</p>
           <h4>Our Location and Delivery</h4>
           <p>Headquarters: Uyo, Akwa Ibom State, Nigeria.</p>
           <p>Delivery: Across Nigeria and worldwide, subject to available shipping arrangements.</p>
-          <h4>Thank You</h4>
-          <p>Thank you for choosing Sekiflex Collections. Whether you are shopping with us or joining our marketplace as a vendor, we appreciate your trust and support.</p>
-          <p>We look forward to serving you.</p>
-          <h4>Additional Helpful Clauses</h4>
-          <ul>
-            <li><strong>Standalone Marketplace Structure:</strong> Our marketplace operates in a standalone structure designed to keep core storefront shopping reliable while giving approved vendors a dedicated space for eligible non-restricted products.</li>
-          </ul>
           <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • More Than Just Fashion.</div>
         `
       },
@@ -1652,9 +1611,9 @@
         html: `
           <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
           <p>Sekiflex Collections provides delivery services across Nigeria and internationally, subject to available shipping arrangements, logistics coverage, and destination requirements.</p>
-          <h4>Additional Helpful Clauses</h4>
+          <h4>Key Delivery Details</h4>
           <ul>
-            <li><strong>Dispatch &amp; Tracking Updates:</strong> Customers receive order and shipping status updates through their account dashboard and notifications once dispatch details are assigned.</li>
+            <li><strong>Dispatch &amp; Tracking Updates:</strong> Customers receive order and shipping status updates through their account dashboard and order tracking page once dispatch details are assigned.</li>
             <li><strong>Address Accuracy &amp; Failed Deliveries:</strong> Customers must ensure phone numbers, street addresses, landmarks, and postal codes are accurate before checkout; re-delivery or return fees may apply if a delivery fails due to incomplete or unreachable details.</li>
             <li><strong>Customs, Duties &amp; Cross-Border Clearance:</strong> For international orders outside Nigeria, import taxes, customs duties, or carrier clearance fees imposed by destination authorities are the buyer's responsibility unless stated otherwise at checkout.</li>
           </ul>
@@ -1665,597 +1624,89 @@
         title: 'Help & Customer Support',
         html: `
           <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
-          <p>At Sekiflex Collections, customer satisfaction is important to us. We are committed to providing helpful support and making your shopping experience as convenient, reliable and enjoyable as possible.</p>
-          <h4>1. Customer Assistance</h4>
-          <p>Our customer support team is available to assist customers with questions, enquiries and concerns relating to our website, products, purchases and services.</p>
-          <h4>2. Orders and Purchases</h4>
-          <p>Customers can contact us for assistance with:</p>
+          <p>At Sekiflex Collections, customer satisfaction is important to us. We are committed to providing helpful support and making your shopping experience smooth and reliable.</p>
+          <h4>How We Assist</h4>
           <ul>
-            <li>Placing and managing orders.</li>
-            <li>Order confirmation and payment enquiries.</li>
-            <li>Order history and purchase information.</li>
-            <li>Order tracking and delivery updates.</li>
-            <li>Cancellations, returns and refund enquiries.</li>
+            <li>Placing orders, payment verification, and receipts.</li>
+            <li>Order history, tracking codes, and delivery updates.</li>
+            <li>Product sizing, availability, and care questions.</li>
+            <li>Returns, exchanges, and refund enquiries.</li>
           </ul>
-          <h4>3. Products and Services</h4>
-          <p>Customers may contact our support team for product information, availability, descriptions, pricing and other enquiries before making a purchase.</p>
-          <h4>4. Payments and Transactions</h4>
-          <p>For payment difficulties, unsuccessful transactions, duplicate payments or other payment-related concerns, customers can contact our support team for assistance and verification.</p>
-          <h4>5. Returns, Refunds and Complaints</h4>
-          <p>Customers experiencing issues with purchased products, damaged items, incorrect orders or delivery concerns may contact our support team.</p>
-          <p>All complaints and requests will be reviewed in accordance with our Refund, Returns and Payment Policy.</p>
-          <h4>6. Website and Account Support</h4>
-          <p>We provide assistance with account registration, login difficulties, account updates, website navigation and other technical issues affecting the use of our platform.</p>
-          <h4>7. Vendor Support</h4>
-          <p>Approved vendors may contact Sekiflex Collections for assistance with vendor registration, account approval, product listing approval, orders, payment enquiries and other marketplace-related matters.</p>
-          <h4>8. Contacting Us</h4>
-          <p>Customers and vendors can reach Sekiflex Collections through our official support channels:</p>
-          <p>Email: sekiflexcollections@gmail.com</p>
-          <p>Additional contact options, including available website messaging and telephone support, may be accessed through our official website.</p>
-          <h4>9. Response Time</h4>
-          <p>We make reasonable efforts to respond to enquiries and resolve complaints as quickly as possible. Response and resolution times may vary depending on the nature and complexity of the request.</p>
-          <h4>10. Our Commitment</h4>
-          <p>We value every customer and vendor who chooses Sekiflex Collections. We are committed to treating enquiries respectfully, handling complaints responsibly and continuously improving our services.</p>
-          <h4>Additional Helpful Clauses</h4>
-          <ul>
-            <li><strong>Information to Include When Contacting Support:</strong> To speed up resolution, customers and vendors should include their full name, registered email or phone number, order reference number (where applicable), and clear details or screenshots of the issue.</li>
-            <li><strong>Official Channel Safety:</strong> Always verify communication comes from official Sekiflex Collections channels and sekiflexcollections@gmail.com; never share passwords or one-time verification codes with anyone claiming to be support.</li>
-          </ul>
-          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Headquarters: Uyo, Akwa Ibom State, Nigeria • Worldwide Delivery.</div>
+          <p>Email: <strong>sekiflexcollections@gmail.com</strong></p>
+          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Uyo, Akwa Ibom State, Nigeria.</div>
         `
       },
       orders: {
         title: 'Order History Policy',
         html: `
           <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
-          <p>Sekiflex Collections provides customers with an order history feature that allows them to view and keep track of their purchases made through our website.</p>
-          <h4>1. Accessing Order History</h4>
-          <p>Customers with registered accounts can access their order history through their personal account dashboard.</p>
-          <h4>2. Order Information</h4>
-          <p>Depending on the information available, order history may include:</p>
+          <p>Sekiflex Collections provides an order history feature so you can review your purchases, tracking codes, order totals, and status updates in one place.</p>
           <ul>
-            <li>Order numbers and purchase dates.</li>
-            <li>Products purchased and quantities.</li>
-            <li>Order amounts and payment information.</li>
-            <li>Delivery details.</li>
-            <li>Order status and updates.</li>
-            <li>Available tracking information.</li>
+            <li>Order records may take a short time to reflect payment verification or courier dispatch updates.</li>
+            <li>If an order is missing or shows incorrect details, reach out with your tracking code or receipt to <strong>sekiflexcollections@gmail.com</strong>.</li>
           </ul>
-          <h4>3. Order Status</h4>
-          <p>Customers may view the status of their orders through their account dashboard. Status information may include pending, processing, confirmed, dispatched, delivered, cancelled or other applicable updates.</p>
-          <h4>4. Order Records</h4>
-          <p>Order history is provided to help customers review their previous purchases and access relevant transaction information.</p>
-          <p>Customers are encouraged to keep their account login details secure to prevent unauthorized access.</p>
-          <h4>5. Order Updates</h4>
-          <p>Order information may be updated as purchases move through the processing, payment, dispatch and delivery stages.</p>
-          <p>Customers should understand that some updates may take time to appear due to payment verification or logistics processes.</p>
-          <h4>6. Missing or Incorrect Orders</h4>
-          <p>If an order does not appear in the customer's order history or contains incorrect information, the customer should contact Sekiflex Collections through our official support channels for assistance.</p>
-          <h4>7. Account Closure and Order Records</h4>
-          <p>If a customer requests account closure or deletion of personal information, the request will be handled in accordance with our Privacy Policy and applicable data protection laws.</p>
-          <p>Certain order and transaction records may be retained where required by law or necessary for legitimate financial, security and dispute-resolution purposes.</p>
-          <h4>8. Customer Responsibility</h4>
-          <p>Customers are responsible for providing accurate information when placing orders and maintaining the security of their accounts.</p>
-          <h4>9. Support</h4>
-          <p>For assistance with order history, missing purchases or order information, please contact:</p>
-          <p>Email: sekiflexcollections@gmail.com</p>
-          <h4>Additional Helpful Clauses</h4>
-          <ul>
-            <li><strong>Itemized Totals &amp; Promo Codes:</strong> Order records may display applied discounts, delivery charges, and payment status so customers can verify order summaries alongside receipts.</li>
-            <li><strong>Verification Before Checkout:</strong> Requiring registered and verified account access helps ensure orders placed on the platform are properly tied to the customer's account history.</li>
-          </ul>
-          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Headquarters: Uyo, Akwa Ibom State, Nigeria.</div>
+          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Uyo, Akwa Ibom State, Nigeria.</div>
         `
       },
       inbox: {
         title: 'In-App & Push Notifications Policy',
         html: `
           <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
-          <p>Sekiflex Collections uses in-app notifications and push notifications to keep customers and approved vendors informed about important activities, updates, announcements and relevant information relating to our platform.</p>
-          <h4>1. In-App Notifications</h4>
-          <p>In-app notifications are messages displayed within the Sekiflex Collections website or application (where available).</p>
-          <p>These notifications may include:</p>
+          <p>In-app and push notifications keep you updated on order confirmations, shipping status changes, new arrivals, and store announcements.</p>
           <ul>
-            <li>Order confirmations and purchase updates.</li>
-            <li>Payment confirmations and transaction updates.</li>
-            <li>Shipping and delivery notifications.</li>
-            <li>Account-related information and security alerts.</li>
-            <li>Important announcements and service updates.</li>
-            <li>Promotional offers, discounts and special announcements.</li>
-            <li>Vendor registration, product approval and account updates.</li>
+            <li>Tapping a notification opens the related order tracking screen, store announcement, or page when available.</li>
+            <li>You can delete individual notifications from your list at any time without affecting underlying order records.</li>
           </ul>
-          <h4>2. Push Notifications</h4>
-          <p>Push notifications are messages that may be delivered to a customer's or vendor's device when notification permissions have been granted.</p>
-          <p>They may provide updates about orders, deliveries, promotions, important announcements, account activities and other relevant platform information.</p>
-          <h4>3. Order and Delivery Notifications</h4>
-          <p>Customers may receive notifications when important changes occur during the ordering and delivery process.</p>
-          <p>These updates are intended to help customers stay informed about their purchases and order progress.</p>
-          <h4>4. Promotional Notifications</h4>
-          <p>Sekiflex Collections may send promotional messages about new products, special offers, discounts, campaigns, sales events and other marketing activities.</p>
-          <p>Customers may manage or disable promotional notifications through available notification settings or device settings, where supported.</p>
-          <h4>5. Vendor Notifications</h4>
-          <p>Approved vendors may receive notifications relating to:</p>
-          <ul>
-            <li>Vendor registration and account approval.</li>
-            <li>Product listing submissions and approvals.</li>
-            <li>New customer orders.</li>
-            <li>Order processing and fulfilment.</li>
-            <li>Payment and transaction updates.</li>
-            <li>Important marketplace announcements.</li>
-            <li>Account restrictions or policy updates.</li>
-          </ul>
-          <h4>6. Managing Notifications</h4>
-          <p>Customers and vendors may manage notification preferences through the available settings on the platform or their device.</p>
-          <p>Disabling push notifications may prevent certain messages from appearing on the device, but important information may still be available through the website or account dashboard.</p>
-          <h4>7. Notification Delivery</h4>
-          <p>Although we make reasonable efforts to deliver notifications promptly, we cannot guarantee that every notification will arrive immediately or successfully.</p>
-          <p>Delivery may be affected by internet connectivity, device settings, notification permissions, technical issues or third-party service providers.</p>
-          <h4>8. Privacy and Security</h4>
-          <p>Notifications may contain information relating to customer accounts, orders, transactions and marketplace activities.</p>
-          <p>Sekiflex Collections will handle personal information in accordance with its Privacy Policy and applicable data protection laws.</p>
-          <p>Customers and vendors are encouraged to keep their devices and accounts secure.</p>
-          <h4>9. Changes to Notification Services</h4>
-          <p>Sekiflex Collections reserves the right to modify, improve or discontinue certain notification features when necessary to maintain or improve the platform.</p>
-          <h4>10. Support</h4>
-          <p>For questions or difficulties relating to notifications, customers and vendors may contact:</p>
-          <p>Email: sekiflexcollections@gmail.com</p>
-          <h4>Additional Helpful Clauses</h4>
-          <ul>
-            <li><strong>Interactive &amp; Clickable Notifications:</strong> Supported in-app and push notifications are designed to be interactive and clickable so selecting a notification routes users to the relevant screen, order update, product, or link where available.</li>
-            <li><strong>Deleting Notifications:</strong> Users may remove individual notifications from their notification list using the delete option where provided; deleting a notification removes it from the visible list without altering underlying order or account records.</li>
-          </ul>
-          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Headquarters: Uyo, Akwa Ibom State, Nigeria.</div>
+          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Uyo, Akwa Ibom State, Nigeria.</div>
         `
       },
       reviews: {
         title: 'Ratings & Reviews Policy',
         html: `
           <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
-          <p>At Sekiflex Collections, we value customer feedback. Our Ratings &amp; Reviews feature allows customers to share their experiences, rate purchased products and help other customers make informed purchasing decisions.</p>
-          <h4>1. Submitting Ratings and Reviews</h4>
-          <p>Customers may submit ratings and reviews for products purchased through Sekiflex Collections, subject to the available platform features and review requirements.</p>
-          <p>Reviews should reflect genuine experiences and provide helpful information to other customers.</p>
-          <h4>2. Honest and Genuine Feedback</h4>
-          <p>All customers are expected to provide honest, respectful and accurate feedback.</p>
-          <p>Reviews must not contain false information, misleading claims, fabricated experiences or intentionally harmful statements.</p>
-          <h4>3. Prohibited Reviews</h4>
-          <p>The following are not permitted:</p>
+          <p>Customer ratings and reviews help shoppers make confident choices. Please keep feedback honest, respectful, and relevant to the item or shopping experience.</p>
           <ul>
-            <li>Fake or purchased reviews.</li>
-            <li>Reviews submitted to manipulate product ratings.</li>
-            <li>Abusive, threatening or discriminatory language.</li>
-            <li>Harassment, personal attacks or defamatory content.</li>
-            <li>Spam, advertisements or unrelated promotional content.</li>
-            <li>Private information belonging to another person.</li>
-            <li>Misleading claims or reviews submitted by someone who has not genuinely experienced the product.</li>
-          </ul>
-          <h4>4. Review Moderation</h4>
-          <p>Sekiflex Collections reserves the right to review, moderate, reject, hide or remove ratings and reviews that violate this policy, applicable laws or platform standards.</p>
-          <p>We may also investigate suspicious reviewing activities and take appropriate action against accounts involved in review manipulation.</p>
-          <h4>5. Product Ratings</h4>
-          <p>Customers may rate products based on their personal shopping experiences.</p>
-          <p>Product ratings displayed on the platform are intended to help other customers understand general customer satisfaction.</p>
-          <p>Ratings may change as additional reviews are submitted.</p>
-          <h4>6. Vendor Responsibilities</h4>
-          <p>Vendors must not create fake customer accounts, submit dishonest reviews, purchase positive ratings or pressure customers into providing favourable feedback.</p>
-          <p>Vendors must not threaten, harass or improperly influence customers because of their reviews.</p>
-          <h4>7. Customer Responsibility</h4>
-          <p>Customers are responsible for the content they submit.</p>
-          <p>By submitting a rating or review, customers confirm that their contributions are genuine, lawful and do not violate the rights of others.</p>
-          <h4>8. Use of Submitted Reviews</h4>
-          <p>By submitting a review, customers grant Sekiflex Collections permission to display, reproduce and use that review within its website, application and related promotional materials.</p>
-          <p>Reviews may be displayed with the customer's chosen display name or other permitted account information, subject to our Privacy Policy.</p>
-          <h4>9. No Guarantee of Review Publication</h4>
-          <p>Sekiflex Collections does not guarantee that every submitted review will be published.</p>
-          <p>We reserve the right to moderate content to maintain a safe, trustworthy and respectful marketplace.</p>
-          <h4>10. Reporting Reviews</h4>
-          <p>Customers and vendors may report reviews they believe are fake, abusive, misleading or in violation of this policy.</p>
-          <p>Reported reviews may be investigated and appropriate action taken where necessary.</p>
-          <h4>11. Policy Updates</h4>
-          <p>Sekiflex Collections reserves the right to update this policy when necessary to improve our platform and maintain the integrity of its ratings and reviews system.</p>
-          <h4>12. Contact and Support</h4>
-          <p>For questions, complaints or concerns regarding ratings and reviews, please contact:</p>
-          <p>Email: sekiflexcollections@gmail.com</p>
-          <h4>Additional Helpful Clauses</h4>
-          <ul>
-            <li><strong>Verified Purchase Context:</strong> Where available, review badges or order checks help indicate genuine customer purchases and discourage unverified or automated submissions.</li>
-            <li><strong>Editorial &amp; Policy Enforcement:</strong> Repeated policy violations or coordinated rating manipulation may result in review removal, loss of review privileges, or account restriction under our Terms &amp; Conditions.</li>
+            <li>Abusive language, spam, or fabricated reviews may be moderated or removed.</li>
           </ul>
           <p><button type="button" onclick="stepBackView(); openReviewsModal();" class="underline font-bold text-amber-300">Open Store Ratings &amp; Reviews Box →</button></p>
-          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Headquarters: Uyo, Akwa Ibom State, Nigeria.</div>
+          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Uyo, Akwa Ibom State, Nigeria.</div>
         `
       },
       privacy: {
         title: 'Privacy Policy',
         html: `
           <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
-          <p>At Sekiflex Collections, we respect your privacy and are committed to protecting the personal information of our customers, vendors and website visitors.</p>
-          <p>This Privacy Policy explains how we collect, use, store, protect and manage personal information when you visit our website, create an account, make a purchase or use our marketplace services.</p>
-          <p>By using our platform, you acknowledge this Privacy Policy.</p>
-          <h4>1. Information We Collect</h4>
-          <p>We may collect the following information when you use our platform:</p>
+          <p>We respect your privacy and collect only information reasonably needed to manage your account, process orders, arrange delivery, and provide support.</p>
           <ul>
-            <li>Full name and contact information.</li>
-            <li>Email address and telephone number.</li>
-            <li>Delivery and billing addresses.</li>
-            <li>Account registration and login information.</li>
-            <li>Order history and purchase details.</li>
-            <li>Payment and transaction information.</li>
-            <li>Vendor registration and business information.</li>
-            <li>Bank account details where required for verified vendor payments.</li>
-            <li>Information you provide when contacting customer support.</li>
-            <li>Technical information such as device type, browser information and website usage data.</li>
+            <li>We do not sell customer personal information to third parties.</li>
+            <li>Payments are processed through authorized payment providers; keep your account password and verification codes private.</li>
+            <li>To request account closure or data removal, contact <strong>sekiflexcollections@gmail.com</strong>.</li>
           </ul>
-          <p>We only request information reasonably necessary for providing and improving our services, fulfilling transactions, verifying accounts and meeting applicable legal requirements.</p>
-          <h4>2. How We Use Your Information</h4>
-          <p>Information collected may be used to:</p>
-          <ul>
-            <li>Create and manage customer and vendor accounts.</li>
-            <li>Process purchases and transactions.</li>
-            <li>Arrange order processing, shipping and delivery.</li>
-            <li>Verify customer and vendor information.</li>
-            <li>Process approved vendor payments.</li>
-            <li>Provide customer support and respond to enquiries.</li>
-            <li>Send order updates and important notifications.</li>
-            <li>Improve our website, services and shopping experience.</li>
-            <li>Prevent fraud, unauthorized access and suspicious activities.</li>
-            <li>Comply with applicable legal and regulatory obligations.</li>
-          </ul>
-          <h4>3. Information Sharing and Disclosure</h4>
-          <p>Sekiflex Collections respects the privacy of its users.</p>
-          <p>We do not sell customers' or vendors' personal information to third parties.</p>
-          <p>However, certain information may be shared where reasonably necessary with:</p>
-          <ul>
-            <li>Payment processors and financial institutions for transaction processing.</li>
-            <li>Shipping, dispatch and logistics partners for order delivery.</li>
-            <li>Technology and service providers who help operate our website.</li>
-            <li>Relevant authorities where disclosure is required by law.</li>
-            <li>Other parties where necessary to protect our legal rights, platform security or users.</li>
-          </ul>
-          <p>We take reasonable steps to ensure that information shared is handled responsibly and protected appropriately.</p>
-          <h4>4. Payment Information</h4>
-          <p>Payments made through our platform may be processed by third-party payment service providers.</p>
-          <p>Sekiflex Collections does not intend to collect or store customers' full payment card details where payment processing is handled by an authorized payment provider.</p>
-          <p>Vendors must provide valid bank account information for verification and payment purposes. Approved vendor payments are made to their verified bank accounts in accordance with our Vendor Terms &amp; Conditions and Seller Agreement.</p>
-          <h4>5. Account Security</h4>
-          <p>We take reasonable technical and organizational measures to protect personal information against unauthorized access, misuse, alteration, loss or disclosure.</p>
-          <p>Users are responsible for keeping their account passwords and login details confidential.</p>
-          <p>Although we take reasonable steps to protect information, no online platform or electronic transmission can be guaranteed to be completely secure.</p>
-          <h4>6. Cookies and Website Technologies</h4>
-          <p>Our website may use cookies and similar technologies to improve functionality, remember user preferences, understand website usage and enhance the shopping experience.</p>
-          <p>Users may manage or restrict cookies through their browser settings. However, disabling certain cookies may affect some website features.</p>
-          <h4>7. Notifications and Promotional Messages</h4>
-          <p>Sekiflex Collections may send customers and vendors notifications relating to orders, transactions, account activities, important announcements, promotions and special offers.</p>
-          <p>Users may manage promotional notification preferences through available platform or device settings.</p>
-          <p>Important service-related messages may still be sent where necessary to fulfil transactions, maintain account security or provide essential service information.</p>
-          <h4>8. Data Retention</h4>
-          <p>We retain personal information only for as long as reasonably necessary for the purposes explained in this policy, including account management, order records, financial transactions, legal compliance, security and dispute resolution.</p>
-          <p>Some information may be retained after an account is closed where required by law or necessary for legitimate business purposes.</p>
-          <h4>9. Account Deletion and Personal Information Removal</h4>
-          <p>Customers and vendors who wish to delete their accounts or request the deletion of their personal information must contact Sekiflex Collections through our official customer support channel.</p>
-          <p>Email: sekiflexcollections@gmail.com</p>
-          <p>Please include your registered account email address and clearly state your request for account deletion or personal data removal.</p>
-          <p>For security purposes, we may request reasonable verification to confirm that the request comes from the account owner.</p>
-          <p>Once your request has been received and verified, it will be reviewed and processed in accordance with applicable data protection laws.</p>
-          <p>Please note that certain information may need to be retained where legally required or necessary for outstanding transactions, financial records, fraud prevention, security or dispute resolution.</p>
-          <p>Closing an account does not automatically cancel outstanding orders, payments or other existing obligations.</p>
-          <h4>10. Your Privacy Rights</h4>
-          <p>Subject to applicable data protection laws, users may have the right to:</p>
-          <ul>
-            <li>Request access to their personal information.</li>
-            <li>Request correction of inaccurate information.</li>
-            <li>Request deletion of personal information.</li>
-            <li>Object to or restrict certain uses of their information.</li>
-            <li>Withdraw consent where processing is based on consent.</li>
-            <li>Request information about how their personal data is used.</li>
-            <li>Lodge a complaint with the appropriate data protection authority.</li>
-          </ul>
-          <p>Requests relating to these rights can be submitted through our official support email.</p>
-          <h4>11. Third-Party Services and Websites</h4>
-          <p>Our platform may contain links to third-party websites, payment services or other external platforms.</p>
-          <p>These services operate under their own privacy policies and terms. Sekiflex Collections is not responsible for the privacy practices of external websites or services.</p>
-          <p>Users are encouraged to review the privacy policies of third-party services before providing their information.</p>
-          <h4>12. Children's Privacy</h4>
-          <p>Our platform is not intended to knowingly collect personal information from children without appropriate authorization or consent where required by law.</p>
-          <p>Where we become aware that personal information has been collected unlawfully from a child, we will take appropriate steps in accordance with applicable laws.</p>
-          <h4>13. International Data Transfers</h4>
-          <p>Where personal information is transferred or processed outside Nigeria through our service providers or technology partners, we will take reasonable steps to ensure that such transfers comply with applicable data protection requirements.</p>
-          <h4>14. Changes to This Privacy Policy</h4>
-          <p>Sekiflex Collections reserves the right to update or modify this Privacy Policy when necessary to reflect changes in our services, business operations, technology or applicable laws.</p>
-          <p>Updated versions will be published on our website. Users are encouraged to review this page periodically.</p>
-          <h4>15. Contact Us</h4>
-          <p>If you have questions, concerns, complaints or requests relating to this Privacy Policy or the handling of your personal information, please contact us through our official support channel.</p>
-          <p>Email: sekiflexcollections@gmail.com</p>
-          <p>We value your privacy and appreciate your trust in Sekiflex Collections.</p>
-          <h4>Additional Helpful Clauses</h4>
-          <ul>
-            <li><strong>Account Verification Codes &amp; Sessions:</strong> Verification codes sent during registration or account checks are used solely to confirm ownership and protect account access; keep verification codes and passwords private.</li>
-          </ul>
-          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Headquarters: Uyo, Akwa Ibom State, Nigeria.</div>
+          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Uyo, Akwa Ibom State, Nigeria.</div>
         `
       },
       refund: {
         title: 'Returns, Refunds & Payment Policy',
         html: `
           <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
-          <p>At Sekiflex Collections, we aim to provide customers with a smooth, convenient and reliable shopping experience. This policy explains our payment procedures, order cancellations, returns, refunds and how customer complaints are handled.</p>
-          <p>By placing an order through our website, customers agree to the following terms.</p>
-          <h4>1. Payment Methods</h4>
-          <p>Sekiflex Collections may provide different payment options depending on availability and location.</p>
-          <p>Available payment methods may include:</p>
+          <p>Orders require payment confirmation or an approved payment arrangement before fulfillment. Please inspect items upon delivery and report any damaged, defective, or incorrect item within <strong>24 hours</strong>.</p>
           <ul>
-            <li>Online payments through approved payment providers.</li>
-            <li>Bank transfers.</li>
-            <li>Other payment options officially made available on our platform.</li>
+            <li>Include your order tracking code, clear description, and photos/videos when contacting <strong>sekiflexcollections@gmail.com</strong>.</li>
+            <li>Items returned should be unworn/unused in original condition and packaging where applicable.</li>
           </ul>
-          <p>Customers are responsible for ensuring that payments are made through the official payment channels provided by Sekiflex Collections.</p>
-          <h4>2. Payment Confirmation</h4>
-          <p>Orders are subject to successful payment confirmation or confirmation of an approved payment arrangement.</p>
-          <p>Customers should ensure that the correct amount is paid before completing their purchases.</p>
-          <p>Payment confirmation may take some time depending on the payment method or financial institution.</p>
-          <p>Customers experiencing unsuccessful, delayed or duplicate transactions should contact our support team with relevant payment evidence.</p>
-          <p>Sekiflex Collections will not be responsible for payments made to unauthorized personal accounts or unofficial payment channels.</p>
-          <h4>3. Order Cancellation</h4>
-          <p>Customers who wish to cancel an order should contact Sekiflex Collections as soon as possible.</p>
-          <p>Cancellation requests are subject to the order's processing, packaging and dispatch status.</p>
-          <p>Orders that have already been dispatched or delivered may not qualify for cancellation.</p>
-          <p>Where cancellation is approved, any applicable refund will be handled in accordance with this policy and applicable laws.</p>
-          <h4>4. Returns and Exchanges</h4>
-          <p>Customers may request a return or exchange where an eligible product is:</p>
-          <ul>
-            <li>Damaged upon delivery.</li>
-            <li>Defective or not functioning as expected.</li>
-            <li>Incorrectly supplied.</li>
-            <li>Significantly different from its advertised description.</li>
-          </ul>
-          <p>All return and exchange requests must be reported within the required timeframe.</p>
-          <p>Products should generally be returned in their original condition, with their packaging, accessories and other supplied items where applicable.</p>
-          <p>Products damaged through customer misuse, negligence or unauthorized modification may not qualify for a return or exchange, subject to applicable consumer protection rights.</p>
-          <h4>5. The 24-Hour Reporting Requirement</h4>
-          <p>Customers are required to take action and report any issue relating to their orders within 24 hours of receiving the product or becoming aware of the relevant payment or transaction problem.</p>
-          <p>This includes:</p>
-          <ul>
-            <li>Damaged or defective products.</li>
-            <li>Incorrect or missing items.</li>
-            <li>Wrong product deliveries.</li>
-            <li>Payment difficulties or duplicate transactions.</li>
-            <li>Other concerns relating to an order or purchase.</li>
-          </ul>
-          <p>Customers should contact our official support team within this period and provide their order number, a clear explanation of the problem and supporting photographs, videos or payment evidence where applicable.</p>
-          <p>Requests reported after 24 hours may be subject to additional review and verification. Sekiflex Collections reserves the right to assess each case individually.</p>
-          <p>However, the 24-hour reporting requirement does not remove or restrict any consumer rights or legal remedies that cannot lawfully be excluded under applicable Nigerian law.</p>
-          <h4>6. Refund Policy</h4>
-          <p>Refunds may be considered and approved in situations including:</p>
-          <ul>
-            <li>An eligible order cancellation.</li>
-            <li>A confirmed duplicate payment.</li>
-            <li>A successful payment where the order cannot be fulfilled.</li>
-            <li>An eligible return involving a damaged, defective, incorrect or misrepresented product.</li>
-            <li>Other circumstances where a refund is required under applicable law.</li>
-          </ul>
-          <p>All refund requests are subject to verification and review.</p>
-          <p>Where a refund is approved, it will generally be processed through the original payment method or another appropriate verified payment channel.</p>
-          <p>Refund processing times may vary depending on the payment provider, bank or financial institution.</p>
-          <h4>7. Non-Refundable Situations</h4>
-          <p>Refunds may not be approved for:</p>
-          <ul>
-            <li>A change of mind after an order has been properly fulfilled, except where required by law.</li>
-            <li>Incorrect delivery information supplied by the customer.</li>
-            <li>Damage caused by customer misuse or negligence.</li>
-            <li>Products returned without reasonable evidence of the reported problem.</li>
-            <li>Unauthorized purchases made outside our official platform.</li>
-          </ul>
-          <p>These exclusions do not override statutory consumer rights or any refund entitlement required by applicable law.</p>
-          <h4>8. Payment on Delivery</h4>
-          <p>Where payment on delivery is available, customers must ensure that they have the required payment ready when their orders arrive.</p>
-          <p>Payment-on-delivery availability may depend on the customer's location, product, delivery arrangements and other operational conditions.</p>
-          <p>Customers who refuse or fail to complete an approved delivery arrangement may be responsible for applicable additional delivery or return charges, where lawful and properly disclosed.</p>
-          <h4>9. Order Disputes and Investigations</h4>
-          <p>Sekiflex Collections reserves the right to investigate payment disputes, refund requests, suspicious transactions and customer complaints before making a decision.</p>
-          <p>Customers may be asked to provide additional information or evidence to support their requests.</p>
-          <p>We aim to review complaints fairly and communicate the outcome through our available support channels.</p>
-          <h4>10. Shipping and Return Costs</h4>
-          <p>Return shipping or collection costs will depend on the reason for the return and the circumstances of the case.</p>
-          <p>Where an issue is confirmed to have resulted from an incorrect, defective or damaged product supplied by us or an approved vendor, the responsible party will be handled in accordance with our policies and applicable consumer protection laws.</p>
-          <p>Where a return is requested for reasons attributable to the customer, the customer may be responsible for applicable return or delivery costs, where permitted by law.</p>
-          <h4>11. Vendor Marketplace Purchases</h4>
-          <p>For products purchased from independent vendors through the Sekiflex Collections marketplace:</p>
-          <ul>
-            <li>Vendors are expected to supply products that match their approved descriptions and listings.</li>
-            <li>Vendors must cooperate with eligible returns, refunds and customer complaints.</li>
-            <li>Sekiflex Collections may review and coordinate disputes involving customers and vendors.</li>
-            <li>Vendors may be held responsible for incorrect, defective, damaged or misrepresented products they supply.</li>
-            <li>Customers should report marketplace-related issues through Sekiflex Collections' official support channels rather than relying solely on direct arrangements with individual vendors.</li>
-          </ul>
-          <h4>12. How to Request a Return or Refund</h4>
-          <p>Customers wishing to request a return, exchange or refund should contact us through our official support channel.</p>
-          <p>Email: sekiflexcollections@gmail.com</p>
-          <p>Please provide:</p>
-          <ul>
-            <li>Your full name.</li>
-            <li>Order number or transaction reference.</li>
-            <li>Date of purchase or delivery.</li>
-            <li>A clear explanation of the issue.</li>
-            <li>Supporting photographs, videos or payment evidence where applicable.</li>
-          </ul>
-          <p>Incomplete requests may require additional information before they can be reviewed.</p>
-          <h4>13. Policy Updates</h4>
-          <p>Sekiflex Collections reserves the right to update or modify this policy when necessary to improve our services, protect customers and maintain our business operations.</p>
-          <p>Updated versions will be published on our website.</p>
-          <h4>14. Contact Information</h4>
-          <p>For questions, complaints, return requests, refund enquiries or payment-related assistance, please contact:</p>
-          <p>Email: sekiflexcollections@gmail.com</p>
-          <h4>Additional Helpful Clauses</h4>
-          <ul>
-            <li><strong>Promo Code &amp; Discount Adjustments:</strong> Valid promotional discounts apply only to eligible items at checkout; invalid or expired promo codes display "Invalid promo code" and do not reduce order totals.</li>
-          </ul>
-          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Headquarters: Uyo, Akwa Ibom State, Nigeria • Worldwide Delivery.</div>
+          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Uyo, Akwa Ibom State, Nigeria.</div>
         `
       },
       terms: {
         title: 'Terms & Conditions',
         html: `
           <span class="skf-policy-badge">Sekiflex Collections • Sekiflex LTD</span>
-          <p>Welcome to Sekiflex Collections. These Terms &amp; Conditions govern your access to and use of our website, application (where available), shopping services and online marketplace.</p>
-          <p>By accessing our platform, creating an account, placing an order or registering as a vendor, you agree to comply with these Terms &amp; Conditions and all applicable policies.</p>
-          <p>If you do not agree with these terms, you should discontinue using our services.</p>
-          <h4>1. About Sekiflex Collections</h4>
-          <p>Sekiflex Collections is a Nigerian-owned retail and online marketplace brand operating under Sekiflex LTD, with its headquarters in Uyo, Akwa Ibom State, Nigeria.</p>
-          <p>Our platform provides customers with access to products offered by Sekiflex Collections and approved independent vendors.</p>
-          <p>We aim to provide a convenient shopping experience while creating opportunities for eligible businesses to showcase and sell their products through our marketplace.</p>
-          <h4>2. Eligibility and Account Registration</h4>
-          <p>Users may be required to create an account to access certain platform features and services.</p>
-          <p>Users must provide accurate, complete and up-to-date registration information.</p>
-          <p>Users are responsible for maintaining the confidentiality of their account login details.</p>
-          <p>Users must not create accounts using false identities or misleading information.</p>
-          <p>Sekiflex Collections reserves the right to review, approve, reject or restrict account registrations.</p>
-          <p>Users must promptly notify us if they suspect unauthorized access to their accounts.</p>
-          <h4>3. Products and Product Information</h4>
-          <p>We make reasonable efforts to ensure that product descriptions, photographs, prices and other information displayed on our platform are accurate.</p>
-          <p>Product availability may change without prior notice.</p>
-          <p>Actual product appearance, colour or packaging may differ slightly from displayed photographs due to lighting, photography or manufacturer variations.</p>
-          <p>Sekiflex Collections reserves the right to correct errors, update product information, remove listings or discontinue products when necessary.</p>
-          <p>Customers should review product descriptions and specifications carefully before placing orders.</p>
-          <h4>4. Independent Vendor Marketplace</h4>
-          <p>Sekiflex Collections provides a marketplace where approved independent vendors may list eligible products for sale.</p>
-          <p>All vendor registrations are subject to approval.</p>
-          <p>Every product listing must be reviewed and approved before appearing publicly on the platform.</p>
-          <p>Independent vendors are responsible for the accuracy, quality, authenticity and legality of their products.</p>
-          <p>Vendors must comply with the Vendor Terms &amp; Conditions and Seller Agreement.</p>
-          <p>Sekiflex Collections reserves the right to reject, hide, remove or restrict any vendor listing that violates platform requirements.</p>
-          <p>Approval of a vendor or product listing does not mean that Sekiflex Collections manufactured or independently guaranteed the product.</p>
-          <h4>Fashion and Apparel Restriction</h4>
-          <p>Fashion and apparel products, including clothing and other fashion-related collections reserved for Sekiflex Collections, are exclusively managed and sold by Sekiflex Collections.</p>
-          <p>Independent vendors are not permitted to list or sell these restricted products through the vendor marketplace.</p>
-          <h4>5. Prices and Payments</h4>
-          <p>Product prices will be displayed on the platform and may change without prior notice.</p>
-          <p>Customers must ensure that the correct payment amount is made through approved payment channels.</p>
-          <p>Orders are subject to successful payment confirmation or an approved payment arrangement.</p>
-          <p>Available payment methods may vary depending on location and platform arrangements.</p>
-          <p>Sekiflex Collections reserves the right to correct pricing errors and cancel affected orders where necessary, with appropriate notification and refunds where payment has been collected.</p>
-          <p>Customers must not attempt to manipulate payment processes or engage in fraudulent transactions.</p>
-          <h4>6. Orders and Order Confirmation</h4>
-          <p>Placing an order constitutes a request to purchase the selected products.</p>
-          <p>An order is not necessarily accepted until the required payment or payment arrangement has been confirmed.</p>
-          <p>Sekiflex Collections reserves the right to reject or cancel orders where necessary due to stock unavailability, pricing errors, suspected fraud, incorrect information or other legitimate operational reasons.</p>
-          <p>Customers may receive order confirmations and updates through available platform notifications or contact channels.</p>
-          <p>Customers are responsible for checking their order information before completing a purchase.</p>
-          <h4>7. Delivery and Shipping</h4>
-          <p>Sekiflex Collections offers delivery services across Nigeria and internationally, subject to available destinations and logistics arrangements.</p>
-          <p>Deliveries may be handled through our cargo and dispatch services and trusted shipping partners.</p>
-          <p>Delivery times vary depending on location, product availability, shipping method and logistics conditions.</p>
-          <p>Customers must provide accurate delivery information.</p>
-          <p>Additional shipping charges, customs duties or other applicable fees may apply.</p>
-          <p>Delivery estimates are not absolute guarantees.</p>
-          <p>Customers should refer to our Delivery &amp; Shipping Policy for additional information.</p>
-          <h4>8. Returns, Refunds and Cancellations</h4>
-          <p>Customers may request eligible returns, refunds or cancellations in accordance with our Returns, Refunds &amp; Payment Policy.</p>
-          <p>Customers are expected to report order-related issues within 24 hours of receiving their products or becoming aware of a relevant payment or transaction problem.</p>
-          <p>Requests will be reviewed and verified before an appropriate decision is made.</p>
-          <p>Refunds are subject to approval, verification and applicable payment processing timelines.</p>
-          <p>Nothing in these terms removes consumer rights or legal remedies that cannot lawfully be excluded under Nigerian law.</p>
-          <h4>9. Customer Accounts and Responsibilities</h4>
-          <p>Customers agree to:</p>
+          <p>By using Sekiflex Collections, creating an account, or placing an order, you agree to provide accurate details, use the platform lawfully, and follow our store policies.</p>
           <ul>
-            <li>Provide accurate registration and delivery information.</li>
-            <li>Use the platform lawfully and responsibly.</li>
-            <li>Avoid fraudulent purchases and payment activities.</li>
-            <li>Respect other users and platform rules.</li>
-            <li>Keep account credentials secure.</li>
-            <li>Avoid activities that disrupt or compromise the platform.</li>
-            <li>Contact customer support when assistance is required.</li>
+            <li>Prices and stock availability may change without prior notice.</li>
+            <li>Governed by the laws of the Federal Republic of Nigeria.</li>
           </ul>
-          <h4>10. Prohibited Activities</h4>
-          <p>Users must not:</p>
-          <ul>
-            <li>Use the platform for illegal or fraudulent activities.</li>
-            <li>Submit false registration or payment information.</li>
-            <li>Attempt unauthorized access to other accounts or platform systems.</li>
-            <li>Upload harmful software, malicious files or unauthorized content.</li>
-            <li>Manipulate product ratings, reviews or marketplace activities.</li>
-            <li>Harass, threaten or abuse customers, vendors or staff.</li>
-            <li>Sell prohibited, counterfeit, stolen or illegal products.</li>
-            <li>Misuse customer or vendor information.</li>
-            <li>Copy or exploit our website content, branding or intellectual property without permission.</li>
-          </ul>
-          <p>Sekiflex Collections reserves the right to investigate suspected violations and take appropriate action.</p>
-          <h4>11. Ratings and Reviews</h4>
-          <p>Customers may submit genuine ratings and reviews based on their shopping experiences.</p>
-          <p>Reviews must not contain fabricated information, harassment, threats, spam or misleading content.</p>
-          <p>Sekiflex Collections reserves the right to moderate, reject or remove reviews that violate our Ratings &amp; Reviews Policy or applicable laws.</p>
-          <h4>12. Notifications and Communication</h4>
-          <p>Sekiflex Collections may communicate with customers and vendors through email, website messages, in-app notifications, push notifications or other available contact channels.</p>
-          <p>Communications may include:</p>
-          <ul>
-            <li>Order confirmations and updates.</li>
-            <li>Payment and transaction information.</li>
-            <li>Delivery notifications.</li>
-            <li>Account and security information.</li>
-            <li>Important service announcements.</li>
-            <li>Promotional offers and marketing messages.</li>
-          </ul>
-          <p>Users may manage promotional communication preferences through available settings.</p>
-          <h4>13. Privacy and Personal Information</h4>
-          <p>We respect the privacy of our users and handle personal information in accordance with our Privacy Policy and applicable Nigerian data protection laws.</p>
-          <p>Information may be collected and used for account management, order processing, payment verification, delivery arrangements, customer support, security and other legitimate business purposes.</p>
-          <p>Users who wish to request account closure or deletion of their personal information must contact Sekiflex Collections through our official customer support channel.</p>
-          <p>Email: sekiflexcollections@gmail.com</p>
-          <p>Certain records may be retained where legally required or necessary for legitimate financial, security or dispute-resolution purposes.</p>
-          <h4>14. Intellectual Property</h4>
-          <p>All Sekiflex Collections branding, logos, website design, original content, business materials, graphics and other intellectual property belonging to Sekiflex Collections or Sekiflex LTD are protected by applicable intellectual property laws.</p>
-          <p>Users must not copy, reproduce, distribute, modify or commercially exploit our intellectual property without prior written authorization.</p>
-          <p>The Sekiflex Collections name, brand and platform remain the property of their respective lawful owner.</p>
-          <h4>15. Account Suspension and Termination</h4>
-          <p>Sekiflex Collections reserves the right to suspend, restrict, deactivate or permanently terminate any customer or vendor account where necessary.</p>
-          <p>This may occur due to:</p>
-          <ul>
-            <li>Violation of these Terms &amp; Conditions.</li>
-            <li>Fraudulent or suspicious activities.</li>
-            <li>Misuse of the platform.</li>
-            <li>False or misleading information.</li>
-            <li>Security concerns.</li>
-            <li>Abusive or harmful conduct.</li>
-            <li>Other legitimate reasons relating to platform operations or legal compliance.</li>
-          </ul>
-          <p>Where appropriate, users may be notified of account restrictions or termination.</p>
-          <p>Suspension or termination does not automatically cancel outstanding financial obligations or resolve pending transactions.</p>
-          <h4>16. Third-Party Services</h4>
-          <p>Our platform may use third-party services, including payment processors, shipping companies, logistics providers and technology services.</p>
-          <p>These providers may operate under their own terms, conditions and privacy policies.</p>
-          <p>Sekiflex Collections is not responsible for independent services outside its reasonable control, but will make reasonable efforts to assist customers where third-party services affect their purchases.</p>
-          <h4>17. Limitation of Liability</h4>
-          <p>Sekiflex Collections will make reasonable efforts to maintain the availability, security and proper operation of its platform.</p>
-          <p>However, we do not guarantee uninterrupted or error-free access to our services.</p>
-          <p>To the extent permitted by applicable law, Sekiflex Collections shall not be responsible for indirect losses arising from temporary service interruptions, technical failures or circumstances beyond our reasonable control.</p>
-          <p>Nothing in these terms excludes or limits liability where such exclusion or limitation is prohibited by applicable law, including statutory consumer rights.</p>
-          <h4>18. Changes to Our Services</h4>
-          <p>Sekiflex Collections reserves the right to improve, modify, suspend or discontinue any part of its website, application, marketplace or services when necessary.</p>
-          <p>We may introduce new features, product categories, payment arrangements or operational requirements as our business develops.</p>
-          <p>Where significant changes affect users, reasonable efforts will be made to provide relevant notice.</p>
-          <h4>19. Changes to These Terms</h4>
-          <p>These Terms &amp; Conditions may be updated from time to time to reflect changes in our business, services, policies or applicable laws.</p>
-          <p>Updated versions will be published on our website. Users are encouraged to review these terms periodically.</p>
-          <h4>20. Governing Law and Disputes</h4>
-          <p>These Terms &amp; Conditions shall be governed by the applicable laws of the Federal Republic of Nigeria.</p>
-          <p>Any disputes arising from the use of our platform or services shall be addressed in accordance with applicable Nigerian laws and legal procedures.</p>
-          <p>We encourage customers and vendors to contact our support team first so that concerns may be reviewed and resolved where possible.</p>
-          <h4>21. Contact Information</h4>
-          <p>For questions, complaints, enquiries or assistance relating to these Terms &amp; Conditions, please contact:</p>
-          <p>Business Name: Sekiflex Collections</p>
-          <p>Operating Company: Sekiflex LTD</p>
-          <p>Email: sekiflexcollections@gmail.com</p>
-          <p>Headquarters: Uyo, Akwa Ibom State, Nigeria.</p>
-          <p>Worldwide Delivery.</p>
-          <h4>22. Acceptance of Terms</h4>
-          <p>By accessing, registering on or using Sekiflex Collections, you confirm that you have read, understood and agreed to these Terms &amp; Conditions and the applicable policies governing our services.</p>
-          <p>If you do not agree with these terms, please discontinue using our platform.</p>
-          <p>Thank you for choosing Sekiflex Collections.</p>
-          <p>More Than Just Fashion.</p>
-          <h4>Additional Helpful Clauses</h4>
-          <ul>
-            <li><strong>Checkout Authentication &amp; Standalone Marketplace Separation:</strong> Checkout requires a verified or logged-in customer account where enforced by platform security, and marketplace features operate in a standalone setup so core storefront shopping remains uninterrupted.</li>
-          </ul>
-          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Headquarters: Uyo, Akwa Ibom State, Nigeria • Worldwide Delivery.</div>
+          <div class="skf-policy-tagline">Sekiflex Collections • Operated under Sekiflex LTD • Uyo, Akwa Ibom State, Nigeria.</div>
         `
       }
     };
@@ -2914,22 +2365,6 @@
       closeAllDrawers();
       viewHistoryStack = ['home'];
       switchBottomTab('home');
-    }
-
-    function getStatusColor(value) {
-      const status = String(value || '').toLowerCase();
-      if (status.includes('delayed') || status.includes('returned') || status.includes('attempted') || status.includes('cancel')) return '#D93636';
-      if (status.includes('delivered') || status.includes('arrived') || status.includes('confirmed') || status.includes('ready for collection') || status.includes('payment confirmed') || status.includes('payment received')) return '#239B59';
-      return '#D6A500';
-    }
-
-    function applyStatusBadgeStyle(el, statusText) {
-      if (!el) return;
-      const color = getStatusColor(statusText);
-      el.textContent = statusText;
-      el.style.color = color;
-      el.style.border = `1px solid ${color}`;
-      el.style.backgroundColor = color === '#239B59' ? '#EAF7EF' : color === '#D93636' ? '#FDECEC' : '#FFF8DB';
     }
 
     function getProductPricing(prod) {
@@ -4829,147 +4264,171 @@
         linksBox.classList.remove('hidden');
       }
 
-      openSuccessModalWithHistory();
       cart = [];
       clearDiscountCode();
       saveCart();
       renderCart();
+      document.getElementById('checkoutForm').reset();
+      backToCartReviewOnly();
+      openSuccessModalWithHistory();
     }
 
     async function placeOrder(e) {
       e.preventDefault();
-      if (!cart.length) return alert('Cart is empty');
+      if (!cart.length) return alert('Your cart is empty.');
       if (!isCustomerAuthenticated()) {
-        openAuthGate('signup', true, 'Please register and verify your email code (or sign in) before checkout.');
-        return;
+        return openAuthGate('signup', true, 'Please verify your account first to complete checkout.');
       }
 
-      const termsChecked = document.getElementById('checkoutTermsCheck')?.checked;
-      const confirmChecked = document.getElementById('paymentConfirmCheck')?.checked;
-      if (!termsChecked || !confirmChecked) {
-        alert('Please accept the Terms & Conditions and confirm your order details to continue.');
-        return;
+      const termsCheck = document.getElementById('checkoutTermsCheck');
+      if (termsCheck && !termsCheck.checked) {
+        return alert('Please accept the Terms & Conditions and Refund & Return Policy before placing your order.');
+      }
+
+      const confirmCheck = document.getElementById('paymentConfirmCheck');
+      if (!confirmCheck || !confirmCheck.checked) {
+        return alert('Please confirm your order details and policy acceptance.');
+      }
+
+      const promoInputVal = (document.getElementById('promoCodeInput')?.value || '').trim().toUpperCase();
+      if (promoInputVal && promoInputVal !== appliedPromoCode) {
+        applyDiscountCode();
+        if (promoInputVal !== appliedPromoCode) {
+          return alert('Invalid promo code. Please enter a valid promo code or clear the field.');
+        }
       }
 
       const custName = document.getElementById('custName').value.trim();
-      const custEmail = document.getElementById('custEmail').value.trim() || currentCustomer?.email || '';
+      const custEmail = document.getElementById('custEmail').value.trim();
       const custPhone = document.getElementById('custPhone').value.trim();
       const custNotes = document.getElementById('custNotes').value.trim();
 
-      let fullAddress = '';
-      let shippingLabel = '';
-      if (fulfillmentMode === 'pickup') {
-        fullAddress = 'Uyo Store Pickup, Akwa Ibom State';
-        shippingLabel = 'Store Pickup (Free)';
-      } else {
-        const country = document.getElementById('custCountry').value;
-        const state = country === 'Nigeria'
-          ? document.getElementById('custStateSelect').value
-          : document.getElementById('custStateText').value.trim();
-        const city = document.getElementById('custCity').value.trim();
-        const addr = document.getElementById('custAddress').value.trim();
-        if (!state) return alert('Please select or enter your state/province.');
-        fullAddress = `${addr}, ${city}, ${state}, ${country}`;
-        shippingLabel = `${state} (${currentEstDays})`;
+      let country = 'Nigeria', state = 'Akwa Ibom', city = 'Uyo', address = 'Store Pickup — Uyo HQ';
+      if (fulfillmentMode === 'delivery') {
+        country = document.getElementById('custCountry').value;
+        state = (country === 'Nigeria' ? document.getElementById('custStateSelect').value : document.getElementById('custStateText').value).trim();
+        city = document.getElementById('custCity').value.trim();
+        address = document.getElementById('custAddress').value.trim();
+        if (!state || !city || !address) return alert('Please fill in state, city, and full street address.');
       }
 
       if (paymentOption === 'pod' && !isAkwaIbomSelected()) {
-        alert('Payment on Delivery is available for Akwa Ibom courier deliveries only.');
-        return;
+        return alert('Payment on Delivery is available for Akwa Ibom courier deliveries only.');
       }
 
+      updateShippingFee();
       const subTotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
       const discountedSubtotal = Math.max(0, subTotal - currentDiscountAmount);
       const grandTotal = discountedSubtotal + currentShippingFee;
-      const summary = cart.map(i => `${i.name} (x${i.qty})`).join(', ');
-      const itemsList = cart.map(i => `${i.name} x${i.qty} (₦${(i.price * i.qty).toLocaleString()})`).join('; ');
-      const trackingCode = 'SC-' + Math.floor(100000 + Math.random() * 900000);
-      const paymentLabel = paymentOption === 'pod'
-        ? 'Pay on Delivery (Akwa Ibom)'
-        : 'Online Checkout';
+      const itemsList = cart.map(i => `${i.name} x${i.qty}`).join(', ');
+      const promoSummaryPart = appliedPromoCode ? ` [Promo: ${appliedPromoCode} -₦${currentDiscountAmount.toLocaleString()}]` : '';
+      const summary = `${cart.reduce((s, i) => s + i.qty, 0)} item(s): ${itemsList}${promoSummaryPart}`;
+      const fullAddress = fulfillmentMode === 'pickup' ? 'Store Pickup — Uyo HQ' : `${address}, ${city}, ${state}, ${country}`;
+      const shippingLabel = fulfillmentMode === 'pickup'
+        ? 'Store Pickup (Free)'
+        : `${state} — ₦${currentShippingFee.toLocaleString()}${freeShippingMode ? ' (Free Promo)' : ''}`;
+      const paymentLabel = paymentOption === 'pod' ? 'Pay on Delivery (Akwa Ibom)' : 'Pay Online (Paystack)';
 
       const btn = document.getElementById('submitBtn');
-      const prevBtnText = btn.textContent;
+      const prevText = btn.textContent;
       btn.disabled = true;
       btn.textContent = 'Processing...';
 
-      const createBackendOrder = async (paymentRef = '') => {
-        if (!window.SekiflexStore) return;
-        await window.SekiflexStore.createOrder({
-          tracking_number: trackingCode,
-          customer_name: custName,
-          customer_email: custEmail,
-          customer_phone: custPhone,
-          delivery_address: fullAddress,
-          package_description: summary,
-          total_amount: grandTotal,
-          payment_method: paymentLabel,
-          payment_reference: paymentRef,
-          promo_code: appliedPromoCode || '',
-          discount_amount: currentDiscountAmount,
-          notes: `${custNotes ? custNotes + ' | ' : ''}Delivery: ${shippingLabel} | Payment: ${paymentLabel}`
-        });
-      };
+      const trackingCode = 'SC' + Math.floor(100000 + Math.random() * 900000);
 
-      const finishOrderFlow = async (paymentRef = '') => {
+      async function finalizeOrder(paymentRef = 'POD') {
+        let savedRemote = false;
         try {
-          await createBackendOrder(paymentRef);
-          await sendOrderEmails({
-            trackingCode, custName, custEmail, custPhone,
-            summary, itemsList, grandTotal, paymentLabel, shippingLabel, fullAddress
+          if (window.SekiflexStore) {
+            await window.SekiflexStore.createOrder({
+              tracking_number: trackingCode,
+              customer_name: custName,
+              customer_email: custEmail,
+              customer_phone: custPhone,
+              delivery_country: country,
+              delivery_state: state,
+              delivery_city: city,
+              delivery_address: fullAddress,
+              package_description: summary,
+              shipping_fee: currentShippingFee,
+              total_amount: grandTotal,
+              notes: `${paymentLabel}${paymentRef ? ' | Ref: ' + paymentRef : ''}${custNotes ? ' | ' + custNotes : ''}`,
+              status: paymentOption === 'pod' ? 'Order processing • Pay on Delivery' : 'Order processing • Payment confirmed'
+            });
+            savedRemote = true;
+          }
+        } catch (err) {}
+
+        if (!savedRemote) {
+          const fallbackOrders = JSON.parse(localStorage.getItem('sekiflex_orders_fallback') || '[]');
+          fallbackOrders.unshift({
+            tracking_number: trackingCode,
+            customer_name: custName,
+            customer_email: custEmail,
+            customer_phone: custPhone,
+            delivery_country: country,
+            delivery_state: state,
+            delivery_city: city,
+            delivery_address: fullAddress,
+            package_description: summary,
+            shipping_fee: currentShippingFee,
+            total_amount: grandTotal,
+            notes: `${paymentLabel}${paymentRef ? ' | Ref: ' + paymentRef : ''}${custNotes ? ' | ' + custNotes : ''}`,
+            status: paymentOption === 'pod' ? 'Order processing • Pay on Delivery' : 'Order processing • Payment confirmed',
+            created_at: new Date().toISOString()
           });
-          openReceiptAndWhatsApp(trackingCode, custName, custPhone, summary, grandTotal, paymentLabel, shippingLabel, fullAddress, itemsList);
-        } catch (err) {
-          alert('Order error: ' + (err.message || err));
-        } finally {
-          btn.disabled = false;
-          btn.textContent = prevBtnText;
+          localStorage.setItem('sekiflex_orders_fallback', JSON.stringify(fallbackOrders));
         }
-      };
+
+        await sendOrderEmails({
+          trackingCode, custName, custEmail, custPhone, summary, itemsList, grandTotal, paymentLabel, shippingLabel, fullAddress
+        });
+
+        btn.disabled = false;
+        btn.textContent = prevText;
+        openReceiptAndWhatsApp(trackingCode, custName, custPhone, summary, grandTotal, paymentLabel, shippingLabel, fullAddress, itemsList);
+      }
 
       if (paymentOption === 'pod') {
-        await finishOrderFlow('POD-' + trackingCode);
+        await finalizeOrder('POD-AKWAIBOM');
         return;
       }
 
-      if (typeof PaystackPop !== 'undefined' && PAYSTACK_PUBLIC_KEY) {
-        const handler = PaystackPop.setup({
-          key: PAYSTACK_PUBLIC_KEY,
-          email: custEmail,
-          amount: Math.max(100, Math.round(grandTotal * 100)),
-          currency: 'NGN',
-          ref: trackingCode + '-' + Date.now(),
-          metadata: {
-            custom_fields: [
-              { display_name: 'Customer Name', variable_name: 'customer_name', value: custName },
-              { display_name: 'Phone', variable_name: 'customer_phone', value: custPhone },
-              { display_name: 'Tracking Code', variable_name: 'tracking_code', value: trackingCode }
-            ]
-          },
-          callback: function (response) {
-            finishOrderFlow(response.reference || trackingCode);
-          },
-          onClose: function () {
-            btn.disabled = false;
-            btn.textContent = prevBtnText;
-          }
-        });
-        handler.openIframe();
-      } else {
-        await finishOrderFlow(trackingCode);
+      if (typeof PaystackPop === 'undefined') {
+        btn.disabled = false;
+        btn.textContent = prevText;
+        return alert('Online payment gateway failed to load. Please refresh and try again.');
       }
+
+      const handler = PaystackPop.setup({
+        key: PAYSTACK_PUBLIC_KEY,
+        email: custEmail,
+        amount: Math.round(grandTotal * 100),
+        currency: 'NGN',
+        ref: 'SKF_' + trackingCode + '_' + Date.now(),
+        metadata: {
+          custom_fields: [
+            { display_name: 'Customer Name', variable_name: 'customer_name', value: custName },
+            { display_name: 'Phone', variable_name: 'customer_phone', value: custPhone },
+            { display_name: 'Tracking Code', variable_name: 'tracking_code', value: trackingCode },
+            { display_name: 'Delivery', variable_name: 'delivery_address', value: fullAddress }
+          ]
+        },
+        callback: function (response) {
+          finalizeOrder(response.reference || '');
+        },
+        onClose: function () {
+          btn.disabled = false;
+          btn.textContent = prevText;
+        }
+      });
+      handler.openIframe();
     }
 
     function copyTracking() {
       const code = document.getElementById('newTrackingCode').textContent;
-      navigator.clipboard.writeText(code);
+      navigator.clipboard?.writeText(code);
       alert('Copied tracking code: ' + code);
-    }
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
-      });
     }
 
     loadStoreData();
