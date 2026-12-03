@@ -6,9 +6,13 @@
   const ORDERS_FILE = 'data/orders.json';
   const CUSTOMERS_FILE = 'data/customers.json';
   const VISITORS_FILE = 'data/visitors.json';
+  const VENDORS_FILE = 'data/vendors.json';
+  const VENDOR_PRODUCTS_FILE = 'data/vendor-products.json';
   const LOCAL_ORDERS_KEY = 'sekiflex_customer_orders_v1';
   const LOCAL_CUSTOMERS_KEY = 'sekiflex_customers_v1';
   const LOCAL_VISITORS_KEY = 'sekiflex_shared_visitors_v1';
+  const LOCAL_VENDORS_KEY = 'sekiflex_vendors_v1';
+  const LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_vendor_products_v1';
   const LOCAL_OTP_KEY = 'sekiflex_pending_otps_v1';
   const MAX_STORED_VISITORS = 500;
 
@@ -97,6 +101,36 @@
     } catch {}
   }
 
+  function getLocalVendors() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveLocalVendors(list) {
+    try {
+      localStorage.setItem(LOCAL_VENDORS_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+    } catch {}
+  }
+
+  function getLocalVendorProducts() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveLocalVendorProducts(list) {
+    try {
+      localStorage.setItem(LOCAL_VENDOR_PRODUCTS_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+    } catch {}
+  }
+
   function getPendingOtps() {
     try {
       return JSON.parse(localStorage.getItem(LOCAL_OTP_KEY) || '{}') || {};
@@ -179,6 +213,174 @@
   }
 
   window.SekiflexStore = window.SekiflexStore || {};
+
+  window.SekiflexStore.getVendors = async function () {
+    let remote = [];
+    try {
+      const { items } = await readGithubJsonFile(VENDORS_FILE);
+      if (Array.isArray(items)) remote = items;
+    } catch {
+      try {
+        const res = await fetch(`./${VENDORS_FILE}?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) remote = data;
+        }
+      } catch {}
+    }
+
+    const local = getLocalVendors();
+    const map = new Map();
+    [...remote, ...local].forEach(v => {
+      if (!v) return;
+      const key = String(v.id || v.email || v.store_name || '').trim().toLowerCase();
+      if (!key) return;
+      map.set(key, { ...(map.get(key) || {}), ...v });
+    });
+    const merged = Array.from(map.values()).sort(
+      (a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0)
+    );
+    saveLocalVendors(merged);
+    return merged;
+  };
+
+  window.SekiflexStore.saveVendor = async function (vendorObj) {
+    const nowIso = new Date().toISOString();
+    const record = {
+      ...vendorObj,
+      id: vendorObj.id || ('vnd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+      email: normalizeEmail(vendorObj.email),
+      phone: normalizePhone(vendorObj.phone),
+      is_approved: Boolean(vendorObj.is_approved === true),
+      status: vendorObj.status || (vendorObj.is_approved === true ? 'approved' : 'pending'),
+      created_at: vendorObj.created_at || nowIso,
+      updated_at: nowIso
+    };
+
+    const local = getLocalVendors().filter(
+      v => String(v.id) !== String(record.id) && normalizeEmail(v.email) !== record.email
+    );
+    local.unshift(record);
+    saveLocalVendors(local);
+
+    try {
+      const { items, sha } = await readGithubJsonFile(VENDORS_FILE);
+      const filtered = items.filter(
+        v => String(v.id) !== String(record.id) && normalizeEmail(v.email) !== record.email
+      );
+      filtered.unshift(record);
+      await writeGithubJsonFile(VENDORS_FILE, filtered, sha, `Save vendor ${record.store_name || record.email}`);
+    } catch (e) {
+      console.warn('GitHub vendor write note:', e);
+    }
+
+    return record;
+  };
+
+  window.SekiflexStore.updateVendor = async function (vendorId, updates) {
+    const existingList = await window.SekiflexStore.getVendors();
+    const target = existingList.find(
+      v => String(v.id) === String(vendorId) || normalizeEmail(v.email) === normalizeEmail(vendorId)
+    );
+    if (!target) return null;
+    const nextVendor = {
+      ...target,
+      ...(updates || {}),
+      updated_at: new Date().toISOString()
+    };
+    return window.SekiflexStore.saveVendor(nextVendor);
+  };
+
+  window.SekiflexStore.getVendorProducts = async function (options = {}) {
+    let remote = [];
+    try {
+      const { items } = await readGithubJsonFile(VENDOR_PRODUCTS_FILE);
+      if (Array.isArray(items)) remote = items;
+    } catch {
+      try {
+        const res = await fetch(`./${VENDOR_PRODUCTS_FILE}?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) remote = data;
+        }
+      } catch {}
+    }
+
+    const local = getLocalVendorProducts();
+    const map = new Map();
+    [...remote, ...local].forEach(p => {
+      if (!p || !p.id) return;
+      map.set(String(p.id), { ...(map.get(String(p.id)) || {}), ...p });
+    });
+    let merged = Array.from(map.values()).sort(
+      (a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0)
+    );
+    saveLocalVendorProducts(merged);
+
+    if (options.vendorId) {
+      merged = merged.filter(p => String(p.vendor_id) === String(options.vendorId));
+    }
+    if (options.status) {
+      merged = merged.filter(p => String(p.status || 'pending').toLowerCase() === String(options.status).toLowerCase());
+    }
+    if (options.approvedOnly) {
+      merged = merged.filter(p => p.is_approved === true && String(p.status || '').toLowerCase() === 'approved');
+    }
+    return merged;
+  };
+
+  window.SekiflexStore.createVendorProduct = async function (prodObj) {
+    const nowIso = new Date().toISOString();
+    const record = {
+      ...prodObj,
+      id: prodObj.id || ('vprod_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+      is_approved: false,
+      status: 'pending',
+      created_at: nowIso,
+      updated_at: nowIso
+    };
+
+    const local = getLocalVendorProducts().filter(p => String(p.id) !== String(record.id));
+    local.unshift(record);
+    saveLocalVendorProducts(local);
+
+    try {
+      const { items, sha } = await readGithubJsonFile(VENDOR_PRODUCTS_FILE);
+      const filtered = items.filter(p => String(p.id) !== String(record.id));
+      filtered.unshift(record);
+      await writeGithubJsonFile(VENDOR_PRODUCTS_FILE, filtered, sha, `Submit vendor product ${record.name}`);
+    } catch (e) {
+      console.warn('GitHub vendor product write note:', e);
+    }
+
+    return record;
+  };
+
+  window.SekiflexStore.updateVendorProduct = async function (productId, updates) {
+    const all = await window.SekiflexStore.getVendorProducts();
+    const target = all.find(p => String(p.id) === String(productId));
+    if (!target) return null;
+    const nextProd = {
+      ...target,
+      ...(updates || {}),
+      updated_at: new Date().toISOString()
+    };
+
+    const local = getLocalVendorProducts().filter(p => String(p.id) !== String(nextProd.id));
+    local.unshift(nextProd);
+    saveLocalVendorProducts(local);
+
+    try {
+      const { items, sha } = await readGithubJsonFile(VENDOR_PRODUCTS_FILE);
+      const filtered = items.filter(p => String(p.id) !== String(nextProd.id));
+      filtered.unshift(nextProd);
+      await writeGithubJsonFile(VENDOR_PRODUCTS_FILE, filtered, sha, `Update vendor product ${nextProd.id} -> ${nextProd.status}`);
+    } catch (e) {
+      console.warn('GitHub vendor product update note:', e);
+    }
+
+    return nextProd;
+  };
 
   window.SekiflexStore.getProducts = async function () {
     try {
