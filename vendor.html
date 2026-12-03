@@ -1083,17 +1083,8 @@
         signed_in_at: new Date().toISOString()
       };
       localStorage.setItem(LOCAL_VENDOR_SESSION_KEY, JSON.stringify(sessionPayload));
-      showLoginNotice(`Sign-in verified for ${matched.store_name}. Opening your vendor portal...`, true);
-
-      try {
-        const probe = await fetch(VENDOR_WORKSPACE_PAGE, { method: 'HEAD' }).catch(() => null);
-        if (probe && probe.ok) {
-          window.location.href = `${VENDOR_WORKSPACE_PAGE}?vendor=${encodeURIComponent(matched.id || matched.email)}`;
-          return;
-        }
-      } catch {}
-
-      window.location.href = `${VENDOR_WORKSPACE_PAGE}?vendor=${encodeURIComponent(matched.id || matched.email)}`;
+      showLoginNotice(`Sign-in verified for ${matched.store_name}. Redirecting to your vendor portal...`, true);
+      window.location.replace(`${VENDOR_WORKSPACE_PAGE}?vendor=${encodeURIComponent(matched.id || matched.email)}`);
     }
 
     function initStateDropdown(defaultState = 'Akwa Ibom') {
