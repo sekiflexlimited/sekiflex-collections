@@ -19,6 +19,13 @@
   const MAX_STORED_VISITORS = 500;
   const MAX_INLINE_DOC_CHARS = 650000; // ~485 KB base64 safe budget
 
+  function withTimeout(promise, ms = 3500, fallbackValue = null) {
+    return Promise.race([
+      Promise.resolve().then(() => promise).catch(() => fallbackValue),
+      new Promise(resolve => setTimeout(() => resolve(fallbackValue), ms))
+    ]);
+  }
+
   function encodeUtf8Base64(str) {
     const bytes = new TextEncoder().encode(str);
     let bin = '';
@@ -228,16 +235,24 @@
 
   async function readGithubJsonFile(filePath) {
     try {
-      const res = await fetch(GH_PROXY_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          adminPass: STORE_ADMIN_PASS,
-          path: `contents/${filePath}?ref=main&t=${Date.now()}`,
-          method: 'GET',
-          body: null
-        })
-      });
+      const res = await withTimeout(
+        fetch(GH_PROXY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminPass: STORE_ADMIN_PASS,
+            path: `contents/${filePath}?ref=main&t=${Date.now()}`,
+            method: 'GET',
+            body: null
+          })
+        }),
+        3500,
+        null
+      );
+      if (!res) {
+        const fallback = await readStaticJsonFallback(filePath);
+        return { items: fallback, sha: null };
+      }
       const data = await res.json().catch(() => ({}));
       let items = [];
       if (data && data.content) {
@@ -292,30 +307,29 @@
 
   async function triggerOrderEmail(payload) {
     try {
-      const res = await fetch(EMAIL_PROXY_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          adminEmail: STORE_ADMIN_EMAIL,
-          ...payload
-        })
-      });
+      const res = await withTimeout(
+        fetch(EMAIL_PROXY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminEmail: STORE_ADMIN_EMAIL,
+            ...payload
+          })
+        }),
+        4000,
+        null
+      );
+      if (!res) return { ok: false, error: 'email timeout' };
       return await res.json().catch(() => ({}));
     } catch (e) {
       return { ok: false, error: String(e?.message || e) };
     }
   }
 
-  window.SekiflexStore = window.SekiflexStore || {};
-
-  window.SekiflexStore.getVendors = async function () {
-    const { items: remote } = await readGithubJsonFile(VENDORS_FILE);
-    const local = getLocalVendors();
+  function mergeVendorRecords(localList, remoteList) {
     const map = new Map();
-
-    // Merge local and remote, preserving latest non-empty status/approval/docs
-    [...local, ...remote].forEach(v => {
-      if (!v) return;
+    [...(Array.isArray(localList) ? localList : []), ...(Array.isArray(remoteList) ? remoteList : [])].forEach(v => {
+      if (!v || typeof v !== 'object') return;
       const key = normalizeEmail(v.email) || String(v.id || v.store_name || '').trim().toLowerCase();
       if (!key) return;
       const prev = map.get(key) || {};
@@ -326,9 +340,21 @@
       map.set(key, mergedItem);
     });
 
-    const merged = Array.from(map.values()).sort(
+    return Array.from(map.values()).sort(
       (a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0)
     );
+  }
+
+  window.SekiflexStore = window.SekiflexStore || {};
+
+  window.SekiflexStore.getVendors = async function () {
+    const local = getLocalVendors();
+    const { items: remote } = await withTimeout(
+      readGithubJsonFile(VENDORS_FILE),
+      3500,
+      { items: [], sha: null }
+    );
+    const merged = mergeVendorRecords(local, remote);
     saveLocalVendors(merged);
     return merged;
   };
@@ -336,7 +362,7 @@
   window.SekiflexStore.saveVendor = async function (vendorObj) {
     const nowIso = new Date().toISOString();
     const cleanEmail = normalizeEmail(vendorObj.email);
-    const existingList = await window.SekiflexStore.getVendors();
+    const existingList = getLocalVendors();
     const existing = existingList.find(
       v => (vendorObj.id && String(v.id) === String(vendorObj.id)) || (cleanEmail && normalizeEmail(v.email) === cleanEmail)
     ) || {};
@@ -358,7 +384,7 @@
       updated_at: nowIso
     }, false);
 
-    const local = getLocalVendors().filter(
+    const local = existingList.filter(
       v => String(v.id) !== String(record.id) && (!record.email || normalizeEmail(v.email) !== record.email)
     );
     local.unshift(record);
@@ -384,7 +410,7 @@
   };
 
   window.SekiflexStore.updateVendor = async function (vendorId, updates) {
-    const existingList = await window.SekiflexStore.getVendors();
+    const existingList = getLocalVendors();
     const target = existingList.find(
       v => String(v.id) === String(vendorId) || (normalizeEmail(vendorId) && normalizeEmail(v.email) === normalizeEmail(vendorId))
     );
@@ -398,9 +424,13 @@
   };
 
   window.SekiflexStore.getVendorProducts = async function (options = {}) {
-    const { items: rawRemote } = await readGithubJsonFile(VENDOR_PRODUCTS_FILE);
-    const remote = (Array.isArray(rawRemote) ? rawRemote : []).map(normalizeVendorProductRecord);
     const local = getLocalVendorProducts();
+    const { items: rawRemote } = await withTimeout(
+      readGithubJsonFile(VENDOR_PRODUCTS_FILE),
+      3500,
+      { items: [], sha: null }
+    );
+    const remote = (Array.isArray(rawRemote) ? rawRemote : []).map(normalizeVendorProductRecord);
     const map = new Map();
 
     [...local, ...remote].forEach(p => {
@@ -456,7 +486,7 @@
   };
 
   window.SekiflexStore.updateVendorProduct = async function (productId, updates) {
-    const all = await window.SekiflexStore.getVendorProducts();
+    const all = getLocalVendorProducts();
     const target = all.find(p => String(p.id) === String(productId));
     if (!target) return null;
     const nextProd = normalizeVendorProductRecord({
@@ -465,7 +495,7 @@
       updated_at: new Date().toISOString()
     });
 
-    const local = getLocalVendorProducts().filter(p => String(p.id) !== String(nextProd.id));
+    const local = all.filter(p => String(p.id) !== String(nextProd.id));
     local.unshift(nextProd);
     saveLocalVendorProducts(local);
 
@@ -502,7 +532,11 @@
   };
 
   window.SekiflexStore.getVisitors = async function () {
-    const { items: remote } = await readGithubJsonFile(VISITORS_FILE);
+    const { items: remote } = await withTimeout(
+      readGithubJsonFile(VISITORS_FILE),
+      3500,
+      { items: [], sha: null }
+    );
     const local = getLocalVisitors();
     const map = new Map();
     [...local, ...remote].forEach(v => {
@@ -581,8 +615,8 @@
   window.SekiflexStore.getOrders = async function () {
     let remote = [];
     try {
-      const { orders } = await readGithubOrdersFile();
-      remote = orders;
+      const { orders } = await withTimeout(readGithubOrdersFile(), 3500, { orders: [] });
+      remote = Array.isArray(orders) ? orders : [];
     } catch {
       remote = await readStaticJsonFallback(ORDERS_FILE);
     }
@@ -666,10 +700,14 @@
       ? target.product_links
       : (Array.isArray(target.productLinks) ? target.productLinks : []);
 
-    const nextRemote = orders.some(o => String(o.tracking_number || '').toUpperCase() === code)
-      ? orders.map(o => String(o.tracking_number || '').toUpperCase() === code ? target : o)
-      : [target, ...orders];
-    await writeGithubOrdersFile(nextRemote, sha, `Update order ${code} -> ${target.status || 'updated'}`);
+    try {
+      const nextRemote = orders.some(o => String(o.tracking_number || '').toUpperCase() === code)
+        ? orders.map(o => String(o.tracking_number || '').toUpperCase() === code ? target : o)
+        : [target, ...orders];
+      await writeGithubOrdersFile(nextRemote, sha, `Update order ${code} -> ${target.status || 'updated'}`);
+    } catch (e) {
+      console.warn('GitHub order update note:', e);
+    }
 
     const nextLocal = getLocalOrders().some(o => String(o.tracking_number || '').toUpperCase() === code)
       ? getLocalOrders().map(o => String(o.tracking_number || '').toUpperCase() === code ? target : o)
@@ -695,7 +733,11 @@
   };
 
   window.SekiflexStore.getCustomers = async function () {
-    const { items: remote } = await readGithubJsonFile(CUSTOMERS_FILE);
+    const { items: remote } = await withTimeout(
+      readGithubJsonFile(CUSTOMERS_FILE),
+      3500,
+      { items: [], sha: null }
+    );
     const local = getLocalCustomers();
     const map = new Map();
     [...local, ...remote].forEach(c => {
