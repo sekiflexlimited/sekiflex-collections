@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f59e0b" />
+  <title>Sekiflex Collections | Approved Vendor Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./data/store-client.js"></script>
+  <style>
+    body {
+      background-color: #090704;
+      background-image: radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.22) 0%, rgba(16, 13, 9, 0.96) 52%, #070605 100%);
+      color: #f5f0e6;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .font-editorial { font-family: 'Playfair Display', serif; }
+    .skf-card {
+      background: linear-gradient(165deg, rgba(28, 21, 12, 0.96) 0%, rgba(15, 11, 7, 0.98) 100%);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(253, 224, 71, 0.14);
+    }
+    .skf-input {
+      background-color: #0e0b07;
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      color: #faf6ee;
+    }
+    .skf-input::placeholder { color: #9c8f7a; }
+    .skf-input:focus { outline: none; border-color: #fbbf24; }
+  </style>
+</head>
+<body class="min-h-screen pb-16 antialiased">
+
+  <header class="sticky top-0 z-30 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/35 px-4 py-3 shadow-lg">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-amber-400">SEKIFLEX COLLECTIONS · APPROVED VENDOR WORKSPACE</p>
+        <h1 id="portalStoreHeading" class="font-editorial text-base sm:text-lg font-bold text-white leading-tight truncate">Vendor Portal</h1>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="index.html"
+          class="bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-200 text-xs font-bold px-3 py-1.5 rounded-full transition">
+          Store ↗
+        </a>
+        <button type="button" onclick="signOutVendorPortal()"
+          class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3.5 py-1.5 rounded-full transition">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="vendorPortalMain" class="hidden max-w-5xl mx-auto px-4 pt-6 space-y-6">
+    <!-- VENDOR PROFILE SUMMARY -->
+    <section class="skf-card rounded-3xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1 min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+            Approved Vendor
+          </span>
+          <span id="vendorIdBadge" class="text-[11px] font-mono text-stone-400"></span>
+        </div>
+        <h2 id="vendorStoreName" class="font-editorial text-xl sm:text-2xl font-bold text-amber-200"></h2>
+        <p id="vendorMetaLine" class="text-xs text-stone-300"></p>
+        <p id="vendorPickupLine" class="text-xs text-amber-300/90"></p>
+        <p id="vendorCategoriesLine" class="text-[11px] text-stone-400"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 shrink-0 text-center">
+        <div class="bg-[#0d0a06] border border-amber-500/25 rounded-2xl px-4 py-3">
+          <p class="text-[10px] uppercase font-bold text-stone-400">Pending Items</p>
+          <p id="statVendorPending" class="text-lg font-extrabold text-amber-400 mt-0.5">0</p>
+        </div>
+        <div class="bg-[#0d0a06] border border-amber-500/25 rounded-2xl px-4 py-3">
+          <p class="text-[10px] uppercase font-bold text-stone-400">Approved Items</p>
+          <p id="statVendorApproved" class="text-lg font-extrabold text-emerald-400 mt-0.5">0</p>
+        </div>
+      </div>
+    </section>
+
+    <p id="portalNoticeBanner" class="hidden text-xs font-semibold p-3.5 rounded-xl"></p>
+
+    <!-- SUBMIT PRODUCT FORM -->
+    <section class="skf-card rounded-3xl p-4 sm:p-6 space-y-4">
+      <div class="border-b border-stone-800/80 pb-3">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">NON-FASHION PRODUCTS ONLY</p>
+        <h3 class="font-editorial text-lg sm:text-xl font-bold text-white mt-0.5">Submit New Product for Approval</h3>
+        <p class="text-xs text-stone-300 mt-1">
+          Uploaded products enter <strong class="text-amber-300">Pending Approval</strong> and go live on the storefront once approved by Sekiflex Collections. Fashion and apparel items are not permitted.
+        </p>
+      </div>
+
+      <form id="vendorProductUploadForm" onsubmit="handleVendorProductSubmit(event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="space-y-1 sm:col-span-2">
+            <label for="prodNameInput" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">Product Name *</label>
+            <input id="prodNameInput" type="text" required placeholder="e.g. Oraimo 20,000mAh Power Bank"
+              class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+          </div>
+
+          <div class="space-y-1">
+            <label for="prodCategorySelect" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">Category *</label>
+            <select id="prodCategorySelect" required class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs"></select>
+          </div>
+
+          <div class="space-y-1">
+            <label for="prodPriceInput" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">Price in Naira (₦) *</label>
+            <input id="prodPriceInput" type="number" required min="1" step="any" placeholder="e.g. 25000"
+              class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+          </div>
+
+          <div class="space-y-1">
+            <label for="prodStockInput" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">Stock Quantity *</label>
+            <input id="prodStockInput" type="number" required min="1" value="1"
+              class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+          </div>
+
+          <div class="space-y-1">
+            <label for="prodImageUrlInput" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">Image Link (Optional)</label>
+            <input id="prodImageUrlInput" type="url" placeholder="https://..."
+              class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label for="prodImageFileInput" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">Product Photo File</label>
+          <input id="prodImageFileInput" type="file" accept="image/*"
+            class="block w-full skf-input rounded-xl p-2.5 text-xs text-stone-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 file:font-bold" />
+        </div>
+
+        <div class="space-y-1">
+          <label for="prodDescInput" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">Product Description *</label>
+          <textarea id="prodDescInput" rows="3" required placeholder="Describe specifications, condition, warranty, and what is included..."
+            class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs"></textarea>
+        </div>
+
+        <div class="flex justify-end">
+          <button id="submitVendorProdBtn" type="submit"
+            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-stone-950 font-extrabold text-xs transition shadow-md">
+            Submit Product for Approval →
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- MY SUBMITTED PRODUCTS -->
+    <section class="skf-card rounded-3xl p-4 sm:p-6 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-editorial text-lg font-bold text-amber-200">My Submitted Products</h3>
+          <p class="text-xs text-stone-400">Track approval status for items you have uploaded.</p>
+        </div>
+        <button type="button" onclick="loadVendorProducts()"
+          class="px-3.5 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-xs font-bold text-amber-200">
+          Refresh
+        </button>
+      </div>
+      <div id="myVendorProductsList" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <script>
+    const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
+    const ADMIN_ALERT_EMAIL = 'sekiflexcollections@gmail.com';
+    const LOCAL_VENDORS_KEY = 'sekiflex_local_vendors_v1';
+    const LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_local_vendor_products_v1';
+    const LOCAL_VENDOR_SESSION_KEY = 'sekiflex_logged_in_vendor_v1';
+    const FORBIDDEN_PATTERN = /(fashion|apparel|clothing|wear|gown|dress|shirt|trouser|jean|skirt|suit|ankara|senator)/i;
+
+    let activeVendor = null;
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function isSafeImageUrl(url) {
+      const s = String(url || '').trim();
+      if (!s) return false;
+      if (s.startsWith('data:image/') || s.startsWith('blob:')) return true;
+      try {
+        const parsed = new URL(s, window.location.origin);
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+      } catch {
+        return false;
+      }
+    }
+
+    function showPortalNotice(msg, isOk = true) {
+      const el = document.getElementById('portalNoticeBanner');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `text-xs font-semibold p-3.5 rounded-xl ${
+        isOk
+          ? 'bg-emerald-950/85 text-emerald-300 border border-emerald-500/35'
+          : 'bg-rose-950/85 text-rose-300 border border-rose-500/35'
+      }`;
+      el.classList.remove('hidden');
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function signOutVendorPortal() {
+      try {
+        localStorage.removeItem(LOCAL_VENDOR_SESSION_KEY);
+      } catch {}
+      window.location.href = 'vendor.html';
+    }
+
+    function isVendorApproved(vendor) {
+      if (!vendor) return false;
+      const status = String(vendor.status || vendor.approval_status || '').trim().toLowerCase();
+      if (vendor.is_blocked === true || vendor.is_suspended === true || status === 'suspended' || status === 'declined' || status === 'rejected') {
+        return false;
+      }
+      return vendor.is_approved === true || status === 'approved' || status === 'active';
+    }
+
+    async function resolveApprovedSession() {
+      let sessionVendor = null;
+      try {
+        sessionVendor = JSON.parse(localStorage.getItem(LOCAL_VENDOR_SESSION_KEY) || 'null');
+      } catch {}
+
+      const params = new URLSearchParams(window.location.search);
+      const queryRef = String(params.get('vendor') || '').trim().toLowerCase();
+
+      let allVendors = [];
+      if (window.SekiflexStore && typeof window.SekiflexStore.getVendors === 'function') {
+        try {
+          const list = await window.SekiflexStore.getVendors();
+          if (Array.isArray(list)) allVendors = allVendors.concat(list);
+        } catch {}
+      }
+      try {
+        const localList = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
+        if (Array.isArray(localList)) allVendors = allVendors.concat(localList);
+      } catch {}
+
+      const matchTarget = sessionVendor || (queryRef ? { id: queryRef, email: queryRef } : null);
+      if (!matchTarget) return null;
+
+      const latestRecord = allVendors.find(v =>
+        (matchTarget.id && String(v?.id || '').toLowerCase() === String(matchTarget.id).toLowerCase()) ||
+        (matchTarget.email && String(v?.email || '').trim().toLowerCase() === String(matchTarget.email).trim().toLowerCase())
+      ) || sessionVendor;
+
+      if (!latestRecord || !isVendorApproved(latestRecord)) {
+        return null;
+      }
+
+      const normalized = {
+        ...latestRecord,
+        status: 'approved',
+        is_approved: true
+      };
+      try {
+        localStorage.setItem(LOCAL_VENDOR_SESSION_KEY, JSON.stringify(normalized));
+      } catch {}
+      return normalized;
+    }
+
+    function populateCategoryOptions(vendor) {
+      const sel = document.getElementById('prodCategorySelect');
+      if (!sel) return;
+      const cats = Array.isArray(vendor?.allowed_categories) && vendor.allowed_categories.length
+        ? vendor.allowed_categories.filter(c => !FORBIDDEN_PATTERN.test(String(c)))
+        : [
+            'Electronics & Gadgets',
+            'Phones & Accessories',
+            'Home Appliances & Kitchen',
+            'Home Decor & Furniture',
+            'Beauty, Skincare & Grooming',
+            'Health & Wellness',
+            'Baby & Kids Care',
+            'Groceries & Packaged Foods',
+            'Stationery & Office Supplies',
+            'Automotive & Accessories',
+            'Sports & Fitness Gear'
+          ];
+
+      sel.innerHTML = `<option value="">Select Category *</option>` +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    }
+
+    function renderVendorHeader(vendor) {
+      const storeName = vendor.store_name || 'Approved Vendor Store';
+      document.getElementById('portalStoreHeading').textContent = `${storeName} · Vendor Portal`;
+      document.getElementById('vendorStoreName').textContent = storeName;
+      document.getElementById('vendorIdBadge').textContent = vendor.id ? `ID: ${vendor.id}` : '';
+      document.getElementById('vendorMetaLine').textContent =
+        `${vendor.owner_name || ''} • ${vendor.email || ''} • ${vendor.phone || ''}`;
+      document.getElementById('vendorPickupLine').textContent = vendor.uyo_pickup_address
+        ? `Uyo Pickup Address: ${vendor.uyo_pickup_address}`
+        : '';
+      const cats = Array.isArray(vendor.allowed_categories) && vendor.allowed_categories.length
+        ? vendor.allowed_categories.join(', ')
+        : 'Approved Non-Fashion Categories';
+      document.getElementById('vendorCategoriesLine').textContent = `Allowed Categories: ${cats}`;
+      populateCategoryOptions(vendor);
+    }
+
+    function readFileAsDataUrl(file) {
+      if (!file || !String(file.type || '').startsWith('image/')) return Promise.resolve('');
+      if (file.size > 1.5 * 1024 * 1024) return Promise.resolve('');
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function loadVendorProducts() {
+      if (!activeVendor) return;
+      let list = [];
+      if (window.SekiflexStore && typeof window.SekiflexStore.getVendorProducts === 'function') {
+        try {
+          const remote = await window.SekiflexStore.getVendorProducts();
+          if (Array.isArray(remote)) list = list.concat(remote);
+        } catch {}
+      }
+      try {
+        const local = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
+        if (Array.isArray(local)) list = list.concat(local);
+      } catch {}
+
+      const seen = new Set();
+      const mine = list.filter(p => {
+        if (!p || seen.has(String(p.id))) return false;
+        const sameId = activeVendor.id && String(p.vendor_id || '') === String(activeVendor.id);
+        const sameEmail = activeVendor.email && String(p.vendor_email || '').toLowerCase() === String(activeVendor.email).toLowerCase();
+        if (!sameId && !sameEmail) return false;
+        seen.add(String(p.id));
+        return true;
+      });
+
+      const approvedCount = mine.filter(p => p.is_approved === true && String(p.status || '').toLowerCase() === 'approved').length;
+      const pendingCount = mine.filter(
+        p => !(p.is_approved === true && String(p.status || '').toLowerCase() === 'approved')
+          && String(p.status || 'pending').toLowerCase() !== 'rejected'
+      ).length;
+
+      document.getElementById('statVendorPending').textContent = pendingCount;
+      document.getElementById('statVendorApproved').textContent = approvedCount;
+
+      const box = document.getElementById('myVendorProductsList');
+      if (!mine.length) {
+        box.innerHTML = '<p class="text-xs text-stone-400">You have not submitted any products yet. Use the form above to upload your first item.</p>';
+        return;
+      }
+
+      box.innerHTML = mine.map(p => {
+        const st = String(p.status || 'pending').toLowerCase();
+        const badgeCls = st === 'approved'
+          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+          : st === 'rejected'
+          ? 'bg-rose-500/20 text-rose-300 border-rose-400/40'
+          : 'bg-amber-500/20 text-amber-300 border-amber-400/40';
+        const imgUrl = p.image_url || (Array.isArray(p.images) ? p.images[0] : '') || '';
+        const imgHtml = isSafeImageUrl(imgUrl)
+          ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(p.name)}" class="w-16 h-16 rounded-xl object-cover border border-amber-500/25 shrink-0" />`
+          : '';
+
+        return `
+          <div class="bg-[#0d0a06] border border-amber-500/25 rounded-2xl p-3.5 flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              ${imgHtml}
+              <div class="min-w-0 space-y-1">
+                <p class="text-xs font-extrabold text-white truncate">${escapeHtml(p.name)}</p>
+                <p class="text-[11px] font-bold text-amber-400">₦${Number(p.base_price || 0).toLocaleString()} • Stock: ${Number(p.stock_quantity ?? 0)} • ${escapeHtml(p.category || 'Non-Fashion')}</p>
+                <p class="text-[11px] text-stone-400 line-clamp-2">${escapeHtml(p.description || '')}</p>
+              </div>
+            </div>
+            <span class="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full border shrink-0 ${badgeCls}">
+              ${escapeHtml(st)}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handleVendorProductSubmit(event) {
+      event.preventDefault();
+      if (!activeVendor) return;
+
+      const name = (document.getElementById('prodNameInput')?.value || '').trim();
+      const category = (document.getElementById('prodCategorySelect')?.value || '').trim();
+      const price = Number(document.getElementById('prodPriceInput')?.value || 0);
+      const stock = Number(document.getElementById('prodStockInput')?.value || 1);
+      const description = (document.getElementById('prodDescInput')?.value || '').trim();
+      const manualUrl = (document.getElementById('prodImageUrlInput')?.value || '').trim();
+      const fileInput = document.getElementById('prodImageFileInput');
+      const file = fileInput?.files?.[0] || null;
+
+      if (FORBIDDEN_PATTERN.test(name) || FORBIDDEN_PATTERN.test(category) || FORBIDDEN_PATTERN.test(description)) {
+        return showPortalNotice('Fashion and apparel products are exclusive to Sekiflex Collections and cannot be submitted here.', false);
+      }
+      if (!name || !category || !Number.isFinite(price) || price <= 0) {
+        return showPortalNotice('Please enter a valid product name, category, and price in Naira.', false);
+      }
+
+      const btn = document.getElementById('submitVendorProdBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+      }
+
+      try {
+        const uploadedDataUrl = await readFileAsDataUrl(file);
+        const finalImage = uploadedDataUrl || (isSafeImageUrl(manualUrl) ? manualUrl : '');
+        const prodRecord = {
+          id: 'VPROD-' + Date.now(),
+          name,
+          category,
+          base_price: price,
+          stock_quantity: Math.max(1, Math.round(stock)),
+          description,
+          image_url: finalImage,
+          images: finalImage ? [finalImage] : [],
+          vendor_id: activeVendor.id,
+          vendor_email: activeVendor.email,
+          vendor_store_name: activeVendor.store_name,
+          status: 'pending',
+          is_approved: false,
+          created_at: new Date().toISOString()
+        };
+
+        if (window.SekiflexStore && typeof window.SekiflexStore.saveVendorProduct === 'function') {
+          try {
+            await window.SekiflexStore.saveVendorProduct(prodRecord);
+          } catch {}
+        }
+
+        try {
+          const existing = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
+          const arr = Array.isArray(existing) ? existing : [];
+          arr.unshift(prodRecord);
+          localStorage.setItem(LOCAL_VENDOR_PRODUCTS_KEY, JSON.stringify(arr));
+        } catch {}
+
+        try {
+          await fetch(SEND_EMAIL_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: 'product_submitted',
+              to: ADMIN_ALERT_EMAIL,
+              adminEmail: ADMIN_ALERT_EMAIL,
+              notifyAdmin: true,
+              notifyCustomer: false,
+              storeName: activeVendor.store_name,
+              vendorStoreName: activeVendor.store_name,
+              productName: name,
+              price
+            })
+          });
+        } catch {}
+
+        document.getElementById('vendorProductUploadForm')?.reset();
+        populateCategoryOptions(activeVendor);
+        showPortalNotice(`"${name}" has been submitted and is now pending admin approval.`, true);
+        await loadVendorProducts();
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Submit Product for Approval →';
+        }
+      }
+    }
+
+    (async function initApprovedVendorPortal() {
+      const vendor = await resolveApprovedSession();
+      if (!vendor) {
+        try {
+          localStorage.removeItem(LOCAL_VENDOR_SESSION_KEY);
+        } catch {}
+        window.location.href = 'vendor.html';
+        return;
+      }
+
+      activeVendor = vendor;
+      document.getElementById('vendorPortalMain')?.classList.remove('hidden');
+      renderVendorHeader(vendor);
+      await loadVendorProducts();
+    })();
+  </script>
+</body>
+</html>
