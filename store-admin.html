@@ -56,11 +56,14 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <a href="admin.html" class="bg-[#19150e] hover:bg-[#231d14] border border-amber-400/35 text-amber-200 text-xs font-bold px-3 py-1.5 rounded-full transition">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <a href="vendors-admin.html" class="bg-[#19150e] hover:bg-[#231d14] border border-amber-400/35 text-amber-200 text-xs font-bold px-3 py-1.5 rounded-full transition">
+          Vendors
+        </a>
+        <a href="admin.html" class="hidden sm:inline-block bg-[#19150e] hover:bg-[#231d14] border border-amber-400/35 text-amber-200 text-xs font-bold px-3 py-1.5 rounded-full transition">
           Cargo
         </a>
-        <a href="index.html" class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3 py-1.5 rounded-full transition">
+        <a href="shop.html" class="bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-3 py-1.5 rounded-full transition">
           Shop ↗
         </a>
       </div>
@@ -137,9 +140,14 @@
                 Select multiple photos together—all selected images save to this product's gallery.
               </p>
             </div>
-            <span id="photoCountBadge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
-              0 photos selected
-            </span>
+            <div class="flex items-center gap-2">
+              <span id="photoCountBadge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                0 photos selected
+              </span>
+              <button type="button" onclick="clearAllSelectedPhotos()" class="text-[11px] font-bold text-rose-300 hover:underline">
+                Clear
+              </button>
+            </div>
           </div>
 
           <input id="prodMultiPhotosInput" type="file" accept="image/*" multiple onchange="handleMultiPhotoSelection(event)"
@@ -158,7 +166,7 @@
       </form>
     </section>
 
-    <!-- 2. PROMO CODE GENERATOR & MANAGER (PLACED AFTER ADD PRODUCT) -->
+    <!-- 2. PROMO CODE GENERATOR & MANAGER -->
     <section id="skfPromoAdminSection" class="bg-[#12100c] border border-amber-400/35 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
       <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-800 pb-3">
         <div>
@@ -248,7 +256,7 @@
       </div>
     </section>
 
-    <!-- ORDER STATUS & CUSTOMER EMAIL UPDATE (CUSTOMER ONLY ON STATUS CHANGE) -->
+    <!-- ORDER STATUS & CUSTOMER EMAIL UPDATE -->
     <section id="skfOrderStatusEmailSection" class="bg-[#12100c] border border-amber-400/35 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-xl">
       <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-800 pb-3">
         <div>
@@ -314,6 +322,7 @@
         </button>
       </form>
     </section>
+
     <!-- 3. COLLAPSIBLE BANNERS, HERO VIDEO & FREE SHIPPING -->
     <section class="bg-[#12100c] border border-amber-400/35 rounded-2xl overflow-hidden shadow-xl">
       <div class="px-4 py-3.5 flex items-center justify-between gap-2 flex-wrap">
@@ -998,6 +1007,11 @@
       renderSelectedPhotosPreview();
     }
 
+    function clearAllSelectedPhotos() {
+      currentProductImages = [];
+      renderSelectedPhotosPreview();
+    }
+
     function renderSelectedPhotosPreview() {
       const grid = document.getElementById('selectedPhotosPreviewGrid');
       const badge = document.getElementById('photoCountBadge');
@@ -1296,6 +1310,8 @@
       try {
         await saveConfigSnapshot(`Save shipping rate for ${state || country}: ₦${fee}`);
         if (statusEl) statusEl.textContent = `Saved ${state || country} rate (₦${fee.toLocaleString()}).`;
+        document.getElementById('shipStateInput').value = '';
+        document.getElementById('shipFeeInput').value = '';
       } catch (err) {
         if (statusEl) statusEl.textContent = 'Saved locally; sync note: ' + (err.message || err);
       }
@@ -1487,13 +1503,37 @@
                 <span class="text-[10px] font-bold text-emerald-300 truncate">${escapeHtml(catLabel)}</span>
               </div>
             </div>
-            <button type="button" onclick="editStoreProduct('${safeId}')"
-              class="w-full bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-300 text-xs font-extrabold py-2 rounded-xl transition">
-              Edit / Add More Photos
-            </button>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="editStoreProduct('${safeId}')"
+                class="flex-1 bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-amber-300 text-xs font-extrabold py-2 rounded-xl transition">
+                Edit / Photos
+              </button>
+              <button type="button" onclick="deleteStoreProduct('${safeId}')"
+                class="px-3 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 text-xs font-extrabold transition">
+                ✕
+              </button>
+            </div>
           </div>
         `;
       }).join('');
+    }
+
+    async function deleteStoreProduct(productId) {
+      const target = storeProducts.find(p => String(p.id) === String(productId));
+      if (!target) return;
+      if (!confirm(`Delete "${target.name}" from the catalog?`)) return;
+
+      const nextList = storeProducts.filter(p => String(p.id) !== String(productId));
+      storeProducts = nextList;
+      localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(storeProducts));
+      renderStoreProductsList();
+
+      try {
+        const { sha } = await readGithubFile(PRODUCTS_FILE, []);
+        await writeGithubFile(PRODUCTS_FILE, nextList, sha, `Delete product ${target.name}`);
+      } catch (err) {
+        console.warn('Product delete sync note:', err);
+      }
     }
 
     function editStoreProduct(productId) {
@@ -1592,7 +1632,7 @@
           const activePrice = (discountPrice !== null && discountPrice > 0 && discountPrice < basePrice)
             ? discountPrice
             : basePrice;
-          const prodUrl = `https://sekiflexcollections.com/?product=${encodeURIComponent(productRecord.id)}`;
+          const prodUrl = `https://sekiflexcollections.com/shop.html?product=${encodeURIComponent(productRecord.id)}`;
           showAdminLivePopup(
             '✦ New Product Published',
             `${name} — ₦${Number(activePrice || 0).toLocaleString()}`,
