@@ -109,6 +109,7 @@
   <script>
     const EXPECTED_ADMIN_PASS = '1465884925Ab!';
     const SESSION_KEY = 'sekiflex_vendors_admin_unlocked';
+    const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
     let allVendorsList = [];
     let allVendorProductsList = [];
 
@@ -179,14 +180,70 @@
       refreshAllAdminData();
     }
 
+    async function sendVendorApprovalEmail(vendor) {
+      const email = String(vendor?.email || '').trim();
+      if (!email) {
+        return { accepted: false, detail: 'missing vendor email' };
+      }
+      const ownerName = String(vendor?.owner_name || vendor?.store_name || 'Vendor').trim();
+      const storeName = String(vendor?.store_name || 'Your Store').trim();
+      const pickupNote = vendor?.uyo_pickup_address
+        ? ` Registered Uyo pickup address: ${vendor.uyo_pickup_address}.`
+        : '';
+      const subject = `Your Sekiflex Collections Vendor Application Is Approved: ${storeName}`;
+      const message = `Hello ${ownerName}, congratulations! Your vendor application for "${storeName}" on Sekiflex Collections has been approved. You can now sign in to the Vendor Portal to submit non-fashion products for approval.${pickupNote}`;
+
+      try {
+        const res = await fetch(SEND_EMAIL_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'vendor_application_approved',
+            to: email,
+            email,
+            customerEmail: email,
+            customerName: ownerName,
+            notifyCustomer: true,
+            notifyAdmin: false,
+            vendorId: vendor.id || '',
+            storeName,
+            uyoPickupAddress: vendor.uyo_pickup_address || '',
+            subject,
+            text: message,
+            message
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        return {
+          accepted: Boolean(res.ok && data?.ok !== false && !data?.error),
+          detail: data?.message || data?.error || ''
+        };
+      } catch (err) {
+        return { accepted: false, detail: err?.message || 'network error' };
+      }
+    }
+
     async function setVendorStatus(vendorId, nextStatus) {
       try {
+        const targetVendor = allVendorsList.find(v => String(v.id) === String(vendorId)) || null;
         const isApproved = nextStatus === 'approved';
         await window.SekiflexStore.updateVendor(vendorId, {
           status: nextStatus,
           is_approved: isApproved
         });
-        showAdminBanner(`Vendor status updated to "${nextStatus}".`);
+
+        let bannerMsg = `Vendor status updated to "${nextStatus}".`;
+        let bannerErr = false;
+
+        if (isApproved && targetVendor) {
+          const emailRes = await sendVendorApprovalEmail(targetVendor);
+          bannerMsg = emailRes.accepted
+            ? `Vendor "${targetVendor.store_name || vendorId}" approved and approval email sent to ${targetVendor.email}.`
+            : `Vendor "${targetVendor.store_name || vendorId}" approved, but approval email could not be sent (${emailRes.detail || 'check mail service'}).`;
+          bannerErr = !emailRes.accepted;
+        }
+
+        showAdminBanner(bannerMsg, bannerErr);
         await refreshAllAdminData();
       } catch (err) {
         showAdminBanner(err?.message || 'Could not update vendor status.', true);
