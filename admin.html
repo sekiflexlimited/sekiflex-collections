@@ -230,8 +230,27 @@
         </div>
       </div>
 
-      <label for="order-search" style="display:block;margin-top:16px;">Search by tracking number, customer or destination</label>
-      <input id="order-search" type="search" placeholder="Search orders..." style="width:100%;height:48px;padding:0 13px;border:1px solid #dcd6ca;margin-top:8px;font:inherit;font-size:12px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:16px;">
+        <div>
+          <label for="order-search" style="display:block;">Search by tracking number, customer or destination</label>
+          <input id="order-search" type="search" placeholder="Search orders..." style="width:100%;height:44px;padding:0 13px;border:1px solid #dcd6ca;margin-top:6px;font:inherit;font-size:12px;">
+        </div>
+        <div>
+          <label for="order-status-filter" style="display:block;">Filter by order status</label>
+          <select id="order-status-filter" style="width:100%;height:44px;padding:0 12px;border:1px solid #dcd6ca;margin-top:6px;font:inherit;font-size:12px;background:#fff;color:#17191d;">
+            <option value="all">All statuses</option>
+            <option value="Order processing">Order processing</option>
+            <option value="Payment confirmed">Payment confirmed</option>
+            <option value="Packed & ready">Packed &amp; ready</option>
+            <option value="In transit">In transit</option>
+            <option value="Out for delivery">Out for delivery</option>
+            <option value="Ready for collection">Ready for collection</option>
+            <option value="Delivered">Delivered</option>
+            <option value="Delayed">Delayed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+      </div>
 
       <div id="orders-list" style="margin-top:18px;">
         <p class="small-note">Loading registered orders...</p>
@@ -282,6 +301,7 @@
   (function () {
     const HUB_SESSION_EXP_KEY = "sekiflex_hub_session_exp_v1";
     const LOCAL_VENDORS_KEY = "sekiflex_local_vendors_v1";
+    const LOCAL_ORDERS_KEY = "sekiflex_customer_orders_v1";
 
     const STATUS_CHOICES = [
       "Order processing",
@@ -311,6 +331,7 @@
     const orderMsgEl = document.getElementById("order-message");
     const ordersListEl = document.getElementById("orders-list");
     const searchInput = document.getElementById("order-search");
+    const statusFilterSelect = document.getElementById("order-status-filter");
     const refreshOrdersBtn = document.getElementById("refresh-orders");
     const cancelListEl = document.getElementById("cancellation-requests-list");
     const refreshCancelBtn = document.getElementById("refresh-cancel-requests");
@@ -318,6 +339,14 @@
     let cachedOrders = [];
     let cachedVendors = [];
     let expandedDashboardOrderCode = null;
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     function loadVendorDirectory() {
       try {
@@ -384,6 +413,7 @@
         const mins = Math.floor(rem / 60000);
         const secs = Math.floor((rem % 60000) / 1000);
         clockEl.textContent = `Session ${mins}:${String(secs).padStart(2, "0")}`;
+        clockEl.style.color = rem < 60000 ? "#dc2626" : "#16a34a";
       }
       return true;
     }
@@ -392,14 +422,6 @@
       expandedDashboardOrderCode = (expandedDashboardOrderCode === trackingCode) ? null : trackingCode;
       renderOrdersList();
     };
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
 
     function updateStats(orders) {
       const total = orders.length;
@@ -466,7 +488,11 @@
     function renderOrdersList() {
       if (!ordersListEl) return;
       const q = String(searchInput?.value || "").trim().toLowerCase();
+      const statusFilter = String(statusFilterSelect?.value || "all");
+
       const filtered = cachedOrders.filter(o => {
+        const st = String(o.status || "Order processing");
+        if (statusFilter !== "all" && st !== statusFilter) return false;
         if (!q) return true;
         const hay = `${o.tracking_number || ""} ${o.customer_name || ""} ${o.customer_phone || ""} ${o.customer_email || ""} ${o.destination || ""} ${o.package_description || ""} ${o.admin_vendor_name || ""}`.toLowerCase();
         return hay.includes(q);
@@ -477,7 +503,7 @@
         return;
       }
 
-      ordersListEl.innerHTML = filtered.map((ord, idx) => {
+      ordersListEl.innerHTML = filtered.map((ord) => {
         const code = String(ord.tracking_number || "").trim();
         const safeCodeJs = code.replace(/'/g, "\\'");
         const curStatus = ord.status || "Order processing";
@@ -506,7 +532,7 @@
                   <strong>${escapeHtml(ord.customer_name || "Customer")}</strong> • <strong style="color:#eab308;">${escapeHtml(ord.currency || "NGN")} ${total.toLocaleString()}</strong>
                 </div>
               </div>
-              <span style="font-size:11px;font-weight:700;color:#eab308;border:1px solid rgba(234,179,8,0.4);padding:6px 10px;border-radius:10px;shrink:0;">
+              <span style="font-size:11px;font-weight:700;color:#eab308;border:1px solid rgba(234,179,8,0.4);padding:6px 10px;border-radius:10px;flex-shrink:0;">
                 ${isOpen ? "Hide ↑" : "Open ↓"}
               </span>
             </div>
@@ -521,19 +547,19 @@
                 <div style="color:#fde68a;margin-top:4px;"><strong>Admin Seller:</strong> ${escapeHtml(vendorInfo.vendorName)}${vendorInfo.vendorPickup ? ` • Pickup: ${escapeHtml(vendorInfo.vendorPickup)}` : ""}</div>
               </div>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px;">
-                <select id="dash_st_${idx}" style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
+                <select class="dash-st-select" style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
                   ${stOptions}
                 </select>
-                <select id="dash_pay_${idx}" style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
+                <select class="dash-pay-select" style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
                   ${payOptions}
                 </select>
-                <input id="dash_note_${idx}" type="text" value="${escapeHtml(ord.custom_note || "")}" placeholder="Dispatch note..."
+                <input class="dash-note-input" type="text" value="${escapeHtml(ord.custom_note || "")}" placeholder="Dispatch note..."
                   style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                 <a href="track.html?tracking=${encodeURIComponent(code)}" target="_blank" style="font-size:12px;color:#eab308;">Live Tracker →</a>
                 <button type="button" class="btn btn-gold" style="padding:8px 14px;font-size:12px;"
-                  onclick="window.skfSaveDashboardOrder('${safeCodeJs}', ${idx}, this)">
+                  onclick="window.skfSaveDashboardOrder('${safeCodeJs}', this)">
                   Save &amp; Notify
                 </button>
               </div>
@@ -554,7 +580,11 @@
           cachedOrders = res.ok ? await res.json() : [];
         }
       } catch {
-        cachedOrders = JSON.parse(localStorage.getItem("sekiflex_customer_orders_v1") || "[]");
+        try {
+          cachedOrders = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) || "[]");
+        } catch {
+          cachedOrders = [];
+        }
       }
       if (!Array.isArray(cachedOrders)) cachedOrders = [];
       updateStats(cachedOrders);
@@ -562,11 +592,12 @@
       renderOrdersList();
     }
 
-    window.skfSaveDashboardOrder = async function (trackingCode, idx, btnEl) {
+    window.skfSaveDashboardOrder = async function (trackingCode, btnEl) {
       if (!enforceHubFifteenMinuteSession()) return;
-      const nextStatus = document.getElementById(`dash_st_${idx}`)?.value || "Order processing";
-      const nextPay = document.getElementById(`dash_pay_${idx}`)?.value || "Awaiting payment";
-      const nextNote = (document.getElementById(`dash_note_${idx}`)?.value || "").trim();
+      const card = btnEl?.closest("div[style*='margin-top:12px']");
+      const nextStatus = card?.querySelector(".dash-st-select")?.value || "Order processing";
+      const nextPay = card?.querySelector(".dash-pay-select")?.value || "Awaiting payment";
+      const nextNote = (card?.querySelector(".dash-note-input")?.value || "").trim();
 
       if (btnEl) {
         btnEl.disabled = true;
@@ -660,6 +691,10 @@
         try {
           if (window.SekiflexStore && typeof window.SekiflexStore.createOrder === "function") {
             await window.SekiflexStore.createOrder(newOrder);
+          } else {
+            const existing = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) || "[]");
+            const next = [newOrder, ...(Array.isArray(existing) ? existing : [])];
+            localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(next));
           }
           orderForm.reset();
           document.getElementById("admin-custom-vendor-wrap").style.display = "none";
@@ -686,6 +721,7 @@
     }
 
     if (searchInput) searchInput.addEventListener("input", renderOrdersList);
+    if (statusFilterSelect) statusFilterSelect.addEventListener("change", renderOrdersList);
     if (refreshOrdersBtn) refreshOrdersBtn.addEventListener("click", loadAllDashboardOrders);
     if (refreshCancelBtn) refreshCancelBtn.addEventListener("click", loadAllDashboardOrders);
 
