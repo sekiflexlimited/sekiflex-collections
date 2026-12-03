@@ -7,12 +7,12 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
   if (req.method !== 'POST') {
-    return res.status(405).json({ message: 'Method not allowed' });
+    return res.status(405).json({ ok: false, message: 'Method not allowed' });
   }
 
   const apiKey = (process.env.RESEND_API_KEY || '').trim();
   if (!apiKey) {
-    return res.status(500).json({ message: 'Missing RESEND_API_KEY in Vercel environment' });
+    return res.status(500).json({ ok: false, message: 'Missing RESEND_API_KEY in Vercel environment' });
   }
 
   const {
@@ -34,9 +34,15 @@ export default async function handler(req, res) {
     status = 'Order processing',
     paymentStatus = '',
     destination = '',
+    uyoPickupAddress = '',
+    categories = '',
+    howHeardAboutUs = '',
+    productName = '',
+    price = 0,
     customNote = '',
     note = '',
     verificationCode = '',
+    otp = '',
     storeName = '',
     action = '',
     subject: incomingSubject = '',
@@ -46,6 +52,7 @@ export default async function handler(req, res) {
   } = req.body || {};
 
   const fromAddress = 'Sekiflex Collections <orders@send.sekiflexcollections.com>';
+  const safeAdminEmail = String(adminEmail || 'Sekiflexcollections@gmail.com').trim();
   const isStatusUpdate = type === 'status_update' || type === 'order_status_update';
   const isNewOrder = type === 'new_order';
   const shouldSendAdmin = typeof notifyAdmin === 'boolean'
@@ -53,11 +60,36 @@ export default async function handler(req, res) {
     : isNewOrder;
   const shouldSendCustomer = Boolean(notifyCustomer);
 
-  // 1. 6-DIGIT VERIFICATION CODE (CUSTOMERS & VENDORS)
-  if (type === 'verification_code') {
+  const sendViaResend = async ({ to, subject, html }) => {
+    const resp = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: fromAddress,
+        to: [to],
+        subject,
+        html
+      })
+    });
+    const data = await resp.json().catch(() => ({}));
+    return { ok: resp.ok, status: resp.status, data };
+  };
+
+  // 1. 6-DIGIT VERIFICATION CODE (SIGNUP, LOGIN & GENERAL)
+  if (
+    type === 'verification_code' ||
+    type === 'vendor_email_verification' ||
+    type === 'vendor_login_code'
+  ) {
     const verifyEmail = String(customerEmail || '').trim();
-    const verifyCode = String(verificationCode || '').trim();
+    const verifyCode = String(verificationCode || otp || '').trim();
     const verifyName = String(customerName || 'Valued Member').trim();
+    const purposeLabel = type === 'vendor_login_code'
+      ? 'Vendor Portal Sign-In Verification'
+      : 'Account Email Verification';
 
     if (!verifyEmail || !verifyCode) {
       return res.status(400).json({ ok: false, message: 'Missing customerEmail or verificationCode' });
@@ -68,7 +100,7 @@ export default async function handler(req, res) {
         <div style="max-width:480px;margin:0 auto;background:#16120c;border:1px solid rgba(251,191,36,0.45);border-radius:18px;overflow:hidden;">
           <div style="background:linear-gradient(135deg,#2b1d09 0%,#14100a 100%);padding:18px 20px;border-bottom:1px solid rgba(251,191,36,0.3);text-align:center;">
             <div style="font-size:19px;font-weight:800;color:#fbbf24;">Sekiflex Collections</div>
-            <div style="font-size:12px;color:#d6d3d1;margin-top:4px;">Account Email Verification</div>
+            <div style="font-size:12px;color:#d6d3d1;margin-top:4px;">${escapeHtml(purposeLabel)}</div>
           </div>
           <div style="padding:22px;text-align:center;">
             <p style="margin:0 0 12px;font-size:14px;color:#f5f5f4;">
@@ -86,23 +118,156 @@ export default async function handler(req, res) {
     `;
 
     try {
-      const resp = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          from: fromAddress,
-          to: [verifyEmail],
-          subject: `${verifyCode} is your Sekiflex Collections verification code`,
-          html: verifyHtml
-        })
+      const result = await sendViaResend({
+        to: verifyEmail,
+        subject: `${verifyCode} is your Sekiflex Collections verification code`,
+        html: verifyHtml
       });
-      const data = await resp.json().catch(() => ({}));
-      return res.status(resp.ok ? 200 : 500).json({ ok: resp.ok, data });
+      return res.status(result.ok ? 200 : 500).json({
+        ok: result.ok,
+        sent: result.ok,
+        message: result.ok ? 'Verification code sent' : (result.data?.message || 'Resend rejected verification email'),
+        data: result.data
+      });
     } catch (err) {
-      return res.status(500).json({ ok: false, message: err.message || 'Verification email failed' });
+      return res.status(500).json({ ok: false, sent: false, message: err.message || 'Verification email failed' });
+    }
+  }
+
+  // 1B. NEW VENDOR REGISTERED ALERT TO ADMIN (+ OPTIONAL CONFIRMATION TO VENDOR)
+  if (type === 'vendor_registered' || type === 'vendor_registration_confirmation') {
+    const vEmail = String(customerEmail || '').trim();
+    const vOwner = String(customerName || 'Vendor Applicant').trim();
+    const vStore = String(storeName || 'New Vendor Store').trim();
+    const vPhone = String(customerPhone || 'Not provided').trim();
+    const vPickup = String(uyoPickupAddress || destination || 'Not provided').trim();
+    const vCats = String(categories || 'Non-fashion').trim();
+    const vHeard = String(howHeardAboutUs || 'Not provided').trim();
+    const adminPortalUrl = 'https://sekiflexcollections.com/vendors-admin.html';
+
+    try {
+      const results = {};
+
+      if (type === 'vendor_registered' && safeAdminEmail) {
+        const adminRegHtml = `
+          <div style="background:#0d0c0a;padding:20px;font-family:'Segoe UI',Arial,sans-serif;color:#f5f5f4;">
+            <div style="max-width:560px;margin:0 auto;background:#16120c;border:1px solid rgba(251,191,36,0.45);border-radius:18px;overflow:hidden;">
+              <div style="background:#261a08;padding:18px 22px;border-bottom:1px solid rgba(251,191,36,0.3);">
+                <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#fbbf24;">Sekiflex Admin Alert</div>
+                <div style="font-size:18px;font-weight:800;color:#ffffff;margin-top:4px;">New Vendor Application Pending Approval</div>
+              </div>
+              <div style="padding:20px 22px;font-size:13px;line-height:1.7;">
+                <p style="margin:0 0 12px;color:#e7e5e4;">
+                  A new vendor has registered on Sekiflex Collections and is waiting for your review and approval.
+                </p>
+                <div style="background:#0f0c08;border:1px solid rgba(251,191,36,0.25);border-radius:14px;padding:14px 16px;">
+                  <div><strong style="color:#fbbf24;">Store Name:</strong> ${escapeHtml(vStore)}</div>
+                  <div><strong style="color:#fbbf24;">Owner / Applicant:</strong> ${escapeHtml(vOwner)}</div>
+                  <div><strong style="color:#fbbf24;">Email:</strong> ${escapeHtml(vEmail || 'Not provided')}</div>
+                  <div><strong style="color:#fbbf24;">Phone / WhatsApp:</strong> ${escapeHtml(vPhone)}</div>
+                  <div><strong style="color:#fbbf24;">Uyo Pickup Address:</strong> ${escapeHtml(vPickup)}</div>
+                  <div><strong style="color:#fbbf24;">Non-Fashion Categories:</strong> ${escapeHtml(vCats)}</div>
+                  <div><strong style="color:#fbbf24;">How Heard About Us:</strong> ${escapeHtml(vHeard)}</div>
+                </div>
+                <div style="margin-top:18px;text-align:center;">
+                  <a href="${escapeHtml(adminPortalUrl)}" target="_blank" rel="noopener" style="display:inline-block;background:#f59e0b;color:#0d0c0a;font-weight:800;font-size:13px;text-decoration:none;padding:11px 22px;border-radius:12px;">
+                    Review &amp; Approve in Vendor Admin →
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        results.admin = await sendViaResend({
+          to: safeAdminEmail,
+          subject: `[NEW VENDOR] ${vStore} (${vOwner}) — Pending Approval`,
+          html: adminRegHtml
+        });
+      }
+
+      if (type === 'vendor_registration_confirmation' && vEmail) {
+        const vendorConfirmHtml = `
+          <div style="background:#0d0c0a;padding:20px;font-family:'Segoe UI',Arial,sans-serif;color:#f5f5f4;">
+            <div style="max-width:520px;margin:0 auto;background:#16120c;border:1px solid rgba(251,191,36,0.45);border-radius:18px;overflow:hidden;">
+              <div style="background:linear-gradient(135deg,#2b1d09 0%,#14100a 100%);padding:18px 22px;border-bottom:1px solid rgba(251,191,36,0.3);text-align:center;">
+                <div style="font-size:19px;font-weight:800;color:#fbbf24;">Sekiflex Collections</div>
+                <div style="font-size:12px;color:#d6d3d1;margin-top:4px;">Vendor Application Received</div>
+              </div>
+              <div style="padding:20px 22px;font-size:13.5px;line-height:1.65;">
+                <p style="margin:0 0 12px;">Hello <strong>${escapeHtml(vOwner)}</strong>,</p>
+                <p style="margin:0 0 12px;">We have received your vendor application for <strong>${escapeHtml(vStore)}</strong>. Your account is currently <strong>Pending Approval</strong> while our team reviews your details and Uyo pickup address.</p>
+                <div style="background:#0f0c08;border:1px solid rgba(251,191,36,0.25);border-radius:14px;padding:12px 14px;font-size:12.5px;">
+                  <div><strong style="color:#fbbf24;">Store Name:</strong> ${escapeHtml(vStore)}</div>
+                  <div><strong style="color:#fbbf24;">Uyo Pickup:</strong> ${escapeHtml(vPickup)}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        results.customer = await sendViaResend({
+          to: vEmail,
+          subject: `Sekiflex Collections Vendor Application Received — ${vStore}`,
+          html: vendorConfirmHtml
+        });
+      }
+
+      const anyOk = Boolean(results.admin?.ok || results.customer?.ok);
+      return res.status(anyOk ? 200 : 500).json({ ok: anyOk, sent: anyOk, results });
+    } catch (err) {
+      return res.status(500).json({ ok: false, sent: false, message: err.message || 'Vendor registration email failed' });
+    }
+  }
+
+  // 1C. NEW VENDOR PRODUCT SUBMITTED FOR APPROVAL ALERT TO ADMIN
+  if (type === 'product_submitted') {
+    const vStore = String(storeName || vendorStoreName || vendor_store_name || 'Vendor').trim();
+    const pName = String(productName || items || 'Vendor Product').trim();
+    const pPrice = `₦${Number(price || totalAmount || 0).toLocaleString()}`;
+    const adminPortalUrl = 'https://sekiflexcollections.com/vendors-admin.html';
+
+    if (!safeAdminEmail) {
+      return res.status(400).json({ ok: false, sent: false, message: 'Missing adminEmail' });
+    }
+
+    const prodAlertHtml = `
+      <div style="background:#0d0c0a;padding:20px;font-family:'Segoe UI',Arial,sans-serif;color:#f5f5f4;">
+        <div style="max-width:560px;margin:0 auto;background:#16120c;border:1px solid rgba(251,191,36,0.45);border-radius:18px;overflow:hidden;">
+          <div style="background:#261a08;padding:18px 22px;border-bottom:1px solid rgba(251,191,36,0.3);">
+            <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#fbbf24;">Sekiflex Admin Alert</div>
+            <div style="font-size:18px;font-weight:800;color:#ffffff;margin-top:4px;">New Vendor Product Pending Approval</div>
+          </div>
+          <div style="padding:20px 22px;font-size:13px;line-height:1.7;">
+            <p style="margin:0 0 12px;color:#e7e5e4;">
+              Vendor <strong>${escapeHtml(vStore)}</strong> uploaded a new product that needs your approval before going live.
+            </p>
+            <div style="background:#0f0c08;border:1px solid rgba(251,191,36,0.25);border-radius:14px;padding:14px 16px;">
+              <div><strong style="color:#fbbf24;">Vendor Store:</strong> ${escapeHtml(vStore)}</div>
+              <div><strong style="color:#fbbf24;">Product Name:</strong> ${escapeHtml(pName)}</div>
+              <div><strong style="color:#fbbf24;">Price:</strong> <strong style="color:#fbbf24;">${escapeHtml(pPrice)}</strong></div>
+            </div>
+            <div style="margin-top:18px;text-align:center;">
+              <a href="${escapeHtml(adminPortalUrl)}" target="_blank" rel="noopener" style="display:inline-block;background:#f59e0b;color:#0d0c0a;font-weight:800;font-size:13px;text-decoration:none;padding:11px 22px;border-radius:12px;">
+                Review Product in Vendor Admin →
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    try {
+      const result = await sendViaResend({
+        to: safeAdminEmail,
+        subject: `[NEW VENDOR ITEM] ${pName} — ${vStore} (Pending Approval)`,
+        html: prodAlertHtml
+      });
+      return res.status(result.ok ? 200 : 500).json({
+        ok: result.ok,
+        sent: result.ok,
+        data: result.data
+      });
+    } catch (err) {
+      return res.status(500).json({ ok: false, sent: false, message: err.message || 'Product alert email failed' });
     }
   }
 
@@ -164,23 +329,14 @@ export default async function handler(req, res) {
     `;
 
     try {
-      const resp = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          from: fromAddress,
-          to: [vEmail],
-          subject: vSubject,
-          html: vendorHtml
-        })
+      const result = await sendViaResend({
+        to: vEmail,
+        subject: vSubject,
+        html: vendorHtml
       });
-      const data = await resp.json().catch(() => ({}));
-      return res.status(resp.ok ? 200 : 500).json({ ok: resp.ok, data });
+      return res.status(result.ok ? 200 : 500).json({ ok: result.ok, sent: result.ok, data: result.data });
     } catch (err) {
-      return res.status(500).json({ ok: false, message: err.message || 'Vendor notification email failed' });
+      return res.status(500).json({ ok: false, sent: false, message: err.message || 'Vendor notification email failed' });
     }
   }
 
@@ -214,23 +370,14 @@ export default async function handler(req, res) {
     `;
 
     try {
-      const resp = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          from: fromAddress,
-          to: [alertEmail],
-          subject: alertSubject,
-          html: alertHtml
-        })
+      const result = await sendViaResend({
+        to: alertEmail,
+        subject: alertSubject,
+        html: alertHtml
       });
-      const data = await resp.json().catch(() => ({}));
-      return res.status(resp.ok ? 200 : 500).json({ ok: resp.ok, data });
+      return res.status(result.ok ? 200 : 500).json({ ok: result.ok, sent: result.ok, data: result.data });
     } catch (err) {
-      return res.status(500).json({ ok: false, message: err.message || 'Store alert email failed' });
+      return res.status(500).json({ ok: false, sent: false, message: err.message || 'Store alert email failed' });
     }
   }
 
@@ -239,13 +386,11 @@ export default async function handler(req, res) {
   const safeCustomerName = String(customerName || 'Valued Customer').trim();
   const safeCustomerPhone = String(customerPhone || 'Not provided').trim();
   const safeCustomerEmail = String(customerEmail || '').trim();
-  const safeAdminEmail = String(adminEmail || 'Sekiflexcollections@gmail.com').trim();
   const safeItems = String(items || 'Sekiflex Collections Order').trim();
   const safeDestination = String(destination || 'Sekiflex Collections Fulfillment').trim();
   const safeNote = String(note || customNote || '').trim();
   const formattedAmount = `₦${Number(totalAmount || 0).toLocaleString()}`;
 
-  // Admin-only vendor attribution for accounting & payout accuracy (never sent in customerHtml)
   const itemVendorNames = Array.isArray(orderItems)
     ? orderItems.map((it) => String(it?.vendor_store_name || it?.vendorName || '').trim()).filter(Boolean)
     : [];
@@ -265,11 +410,7 @@ export default async function handler(req, res) {
   const getBadgeTheme = (labelText) => {
     const low = String(labelText || '').toLowerCase();
     if (low.includes('cancel') || low.includes('delay') || low.includes('fail') || low.includes('return')) {
-      return {
-        bg: '#450a0a',
-        text: '#fca5a5',
-        border: '#ef4444'
-      };
+      return { bg: '#450a0a', text: '#fca5a5', border: '#ef4444' };
     }
     if (
       (low.includes('deliver') && !low.includes('out for')) ||
@@ -279,24 +420,12 @@ export default async function handler(req, res) {
       low.includes('ready for collection') ||
       low.includes('confirm')
     ) {
-      return {
-        bg: '#064e3b',
-        text: '#6ee7b7',
-        border: '#10b981'
-      };
+      return { bg: '#064e3b', text: '#6ee7b7', border: '#10b981' };
     }
     if (low.includes('transit') || low.includes('out for delivery')) {
-      return {
-        bg: '#0c4a6e',
-        text: '#7dd3fc',
-        border: '#38bdf8'
-      };
+      return { bg: '#0c4a6e', text: '#7dd3fc', border: '#38bdf8' };
     }
-    return {
-      bg: '#422006',
-      text: '#fde047',
-      border: '#facc15'
-    };
+    return { bg: '#422006', text: '#fde047', border: '#facc15' };
   };
 
   const orderBadge = getBadgeTheme(status);
@@ -440,24 +569,6 @@ export default async function handler(req, res) {
     </div>
   `;
 
-  const sendViaResend = async ({ to, subject, html }) => {
-    const resp = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        from: fromAddress,
-        to: [to],
-        subject,
-        html
-      })
-    });
-    const data = await resp.json().catch(() => ({}));
-    return { ok: resp.ok, status: resp.status, data };
-  };
-
   try {
     const results = {};
 
@@ -477,9 +588,9 @@ export default async function handler(req, res) {
       });
     }
 
-    return res.status(200).json({ ok: true, results });
+    return res.status(200).json({ ok: true, sent: true, results });
   } catch (err) {
-    return res.status(500).json({ ok: false, message: err.message || 'Email delivery failed' });
+    return res.status(500).json({ ok: false, sent: false, message: err.message || 'Email delivery failed' });
   }
 }
 
