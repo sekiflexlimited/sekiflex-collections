@@ -138,6 +138,8 @@
     const SESSION_KEY = 'sekiflex_vendors_admin_unlocked';
     const CACHE_VENDORS_KEY = 'sekiflex_admin_vendors_cache_v1';
     const CACHE_PRODUCTS_KEY = 'sekiflex_admin_vendor_products_cache_v1';
+    const LOCAL_VENDORS_KEY = 'sekiflex_local_vendors_v1';
+    const LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_local_vendor_products_v1';
     const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
     const SUPPORT_EMAIL = 'Sekiflexcollections@gmail.com';
     const SUPPORT_WHATSAPP_URL = 'https://wa.me/2349069037617';
@@ -147,17 +149,44 @@
     const docPreviewRegistry = new Map();
     let activeBlobUrl = '';
 
-    function loadCachedAdminState() {
+    function readJsonArray(storage, key) {
       try {
-        const cachedV = JSON.parse(sessionStorage.getItem(CACHE_VENDORS_KEY) || 'null');
-        const cachedP = JSON.parse(sessionStorage.getItem(CACHE_PRODUCTS_KEY) || 'null');
-        if (Array.isArray(cachedV) && cachedV.length && !allVendorsList.length) {
-          allVendorsList = cachedV;
-        }
-        if (Array.isArray(cachedP) && cachedP.length && !allVendorProductsList.length) {
-          allVendorProductsList = cachedP;
-        }
-      } catch {}
+        const parsed = JSON.parse(storage.getItem(key) || 'null');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function mergeUniqueByIdOrEmail(primaryList, secondaryList, idField = 'id') {
+      const merged = [];
+      const seen = new Set();
+      [...(Array.isArray(primaryList) ? primaryList : []), ...(Array.isArray(secondaryList) ? secondaryList : [])].forEach(item => {
+        if (!item || typeof item !== 'object') return;
+        const idVal = String(item[idField] || '').trim().toLowerCase();
+        const emailVal = String(item.email || '').trim().toLowerCase();
+        const key = idVal || emailVal || JSON.stringify(item);
+        if (seen.has(key)) return;
+        seen.add(key);
+        merged.push(item);
+      });
+      return merged;
+    }
+
+    function loadCachedAdminState() {
+      const cachedV = readJsonArray(sessionStorage, CACHE_VENDORS_KEY);
+      const localV = readJsonArray(localStorage, LOCAL_VENDORS_KEY);
+      const combinedV = mergeUniqueByIdOrEmail(cachedV, localV, 'id');
+      if (combinedV.length && !allVendorsList.length) {
+        allVendorsList = combinedV;
+      }
+
+      const cachedP = readJsonArray(sessionStorage, CACHE_PRODUCTS_KEY);
+      const localP = readJsonArray(localStorage, LOCAL_VENDOR_PRODUCTS_KEY);
+      const combinedP = mergeUniqueByIdOrEmail(cachedP, localP, 'id');
+      if (combinedP.length && !allVendorProductsList.length) {
+        allVendorProductsList = combinedP;
+      }
     }
 
     function saveCachedAdminState() {
@@ -168,6 +197,34 @@
         if (Array.isArray(allVendorProductsList) && allVendorProductsList.length) {
           sessionStorage.setItem(CACHE_PRODUCTS_KEY, JSON.stringify(allVendorProductsList));
         }
+      } catch {}
+    }
+
+    function syncLocalVendorStatus(vendorId, patch) {
+      try {
+        const existing = readJsonArray(localStorage, LOCAL_VENDORS_KEY);
+        if (!existing.length) return;
+        const updated = existing.map(v => {
+          if (String(v?.id) === String(vendorId) || String(v?.email || '').toLowerCase() === String(vendorId).toLowerCase()) {
+            return { ...v, ...patch };
+          }
+          return v;
+        });
+        localStorage.setItem(LOCAL_VENDORS_KEY, JSON.stringify(updated));
+      } catch {}
+    }
+
+    function syncLocalProductStatus(productId, patch) {
+      try {
+        const existing = readJsonArray(localStorage, LOCAL_VENDOR_PRODUCTS_KEY);
+        if (!existing.length) return;
+        const updated = existing.map(p => {
+          if (String(p?.id) === String(productId)) {
+            return { ...p, ...patch };
+          }
+          return p;
+        });
+        localStorage.setItem(LOCAL_VENDOR_PRODUCTS_KEY, JSON.stringify(updated));
       } catch {}
     }
 
@@ -205,6 +262,9 @@
         activeBlobUrl = '';
       }
     }
+
+    window.addEventListener('pagehide', revokeActiveBlobUrl);
+    window.addEventListener('beforeunload', revokeActiveBlobUrl);
 
     function toViewableUrl(url, fileName) {
       const raw = String(url || '').trim();
@@ -531,16 +591,22 @@
         const targetVendor = allVendorsList.find(v => String(v.id) === String(vendorId) || String(v.email) === String(vendorId)) || null;
         const isApproved = nextStatus === 'approved';
         const isDeclined = nextStatus === 'declined';
-
-        await window.SekiflexStore.updateVendor(vendorId, {
+        const patch = {
           status: nextStatus,
           is_approved: isApproved,
           is_declined: isDeclined
-        });
+        };
 
+        if (window.SekiflexStore && typeof window.SekiflexStore.updateVendor === 'function') {
+          try {
+            await window.SekiflexStore.updateVendor(vendorId, patch);
+          } catch {}
+        }
+
+        syncLocalVendorStatus(vendorId, patch);
         allVendorsList = allVendorsList.map(v => {
           if (String(v.id) === String(vendorId) || String(v.email) === String(vendorId)) {
-            return { ...v, status: nextStatus, is_approved: isApproved, is_declined: isDeclined };
+            return { ...v, ...patch };
           }
           return v;
         });
@@ -568,16 +634,23 @@
       try {
         const targetProd = allVendorProductsList.find(p => String(p.id) === String(productId)) || null;
         const isApproved = nextStatus === 'approved';
-        await window.SekiflexStore.updateVendorProduct(productId, {
+        const patch = {
           status: nextStatus,
           is_approved: isApproved,
           published: isApproved,
           in_stock: isApproved ? true : targetProd?.in_stock
-        });
+        };
 
+        if (window.SekiflexStore && typeof window.SekiflexStore.updateVendorProduct === 'function') {
+          try {
+            await window.SekiflexStore.updateVendorProduct(productId, patch);
+          } catch {}
+        }
+
+        syncLocalProductStatus(productId, patch);
         allVendorProductsList = allVendorProductsList.map(p => {
           if (String(p.id) === String(productId)) {
-            return { ...p, status: nextStatus, is_approved: isApproved, published: isApproved };
+            return { ...p, ...patch };
           }
           return p;
         });
@@ -664,7 +737,7 @@
         const st = String(v.status || 'pending').toLowerCase();
         if (statusFilter !== 'all' && st !== statusFilter) return false;
         if (!q) return true;
-        const hay = `${v.store_name || ''} ${v.owner_name || ''} ${v.email || ''} ${v.phone || ''} ${v.city || ''} ${v.state || ''} ${v.address || ''}`.toLowerCase();
+        const hay = `${v.store_name || ''} ${v.owner_name || ''} ${v.email || ''} ${v.phone || ''} ${v.city || ''} ${v.lga || ''} ${v.state || ''} ${v.address || ''} ${v.business_address || ''}`.toLowerCase();
         return hay.includes(q);
       });
 
@@ -787,8 +860,18 @@
 
         const fullAddress = v.address || v.business_address || v.street_address || '';
         const stateText = v.state || '';
+        const lgaText = v.lga || '';
         const countryText = v.country || '';
+        const businessTypeText = v.business_type || '';
+        const altPhoneText = v.alt_phone || '';
+        const socialHandleText = v.social_handle || '';
+        const idSummaryText = v.id_type ? `${v.id_type}${v.id_number ? ` (${v.id_number})` : ''}` : (v.id_number || '');
+        const proofTypeText = v.proof_of_address_type || '';
+        const bankSummaryText = (v.bank_name || v.account_number || v.account_name)
+          ? `${v.bank_name || 'Bank'} • ${v.account_number || ''} • ${v.account_name || ''}`
+          : '';
         const regNumber = v.cac_number || v.registration_number || v.business_reg_no || '';
+        const howHeardText = v.how_heard_about_us || '';
         const notesText = v.notes || v.bio || v.description || v.about || '';
         const createdAtText = v.created_at || v.submitted_at || v.createdAt || '';
 
@@ -834,10 +917,18 @@
                   <p><span class="text-stone-400">Phone:</span> ${escapeHtml(v.phone || '—')}</p>
                   <p><span class="text-stone-400">Email:</span> ${escapeHtml(v.email || '—')}</p>
                   <p><span class="text-stone-400">City:</span> ${escapeHtml(v.city || '—')}</p>
+                  ${altPhoneText ? `<p><span class="text-stone-400">Alt Phone:</span> ${escapeHtml(altPhoneText)}</p>` : ''}
+                  ${businessTypeText ? `<p><span class="text-stone-400">Business Type:</span> ${escapeHtml(businessTypeText)}</p>` : ''}
+                  ${lgaText ? `<p><span class="text-stone-400">LGA:</span> ${escapeHtml(lgaText)}</p>` : ''}
                   ${stateText ? `<p><span class="text-stone-400">State:</span> ${escapeHtml(stateText)}</p>` : ''}
                   ${countryText ? `<p><span class="text-stone-400">Country:</span> ${escapeHtml(countryText)}</p>` : ''}
+                  ${socialHandleText ? `<p><span class="text-stone-400">Social / Handle:</span> ${escapeHtml(socialHandleText)}</p>` : ''}
+                  ${idSummaryText ? `<p><span class="text-stone-400">ID Details:</span> ${escapeHtml(idSummaryText)}</p>` : ''}
+                  ${proofTypeText ? `<p><span class="text-stone-400">Proof Type:</span> ${escapeHtml(proofTypeText)}</p>` : ''}
                   ${fullAddress ? `<p class="sm:col-span-2"><span class="text-stone-400">Address:</span> ${escapeHtml(fullAddress)}</p>` : ''}
+                  ${bankSummaryText ? `<p class="sm:col-span-2"><span class="text-stone-400">Bank Payout:</span> ${escapeHtml(bankSummaryText)}</p>` : ''}
                   ${regNumber ? `<p class="sm:col-span-2"><span class="text-stone-400">Registration / CAC No.:</span> ${escapeHtml(regNumber)}</p>` : ''}
+                  ${howHeardText ? `<p class="sm:col-span-2"><span class="text-stone-400">How Heard About Us:</span> ${escapeHtml(howHeardText)}</p>` : ''}
                   <p class="sm:col-span-2"><span class="text-stone-400">Allowed Categories:</span> ${cats}</p>
                   ${v.uyo_pickup_address ? `<p class="sm:col-span-2 text-amber-200/90"><span class="text-stone-400">Uyo Pickup:</span> ${escapeHtml(v.uyo_pickup_address)}</p>` : ''}
                   ${notesText ? `<p class="sm:col-span-2"><span class="text-stone-400">Details / Notes:</span> ${escapeHtml(notesText)}</p>` : ''}
@@ -870,25 +961,33 @@
         refreshBtn.textContent = 'Refreshing...';
       }
 
+      const localVendors = readJsonArray(localStorage, LOCAL_VENDORS_KEY);
+      const localProducts = readJsonArray(localStorage, LOCAL_VENDOR_PRODUCTS_KEY);
+
       try {
         const [vendors, vendorProds] = await Promise.all([
-          window.SekiflexStore.getVendors(),
-          window.SekiflexStore.getVendorProducts()
+          window.SekiflexStore && typeof window.SekiflexStore.getVendors === 'function'
+            ? window.SekiflexStore.getVendors().catch(() => [])
+            : Promise.resolve([]),
+          window.SekiflexStore && typeof window.SekiflexStore.getVendorProducts === 'function'
+            ? window.SekiflexStore.getVendorProducts().catch(() => [])
+            : Promise.resolve([])
         ]);
 
-        if (Array.isArray(vendors)) {
-          if (vendors.length > 0 || !allVendorsList.length) {
-            allVendorsList = vendors;
-          }
+        const mergedVendors = mergeUniqueByIdOrEmail(vendors, localVendors, 'id');
+        if (mergedVendors.length > 0 || !allVendorsList.length) {
+          allVendorsList = mergedVendors;
         }
-        if (Array.isArray(vendorProds)) {
-          if (vendorProds.length > 0 || !allVendorProductsList.length) {
-            allVendorProductsList = vendorProds;
-          }
+
+        const mergedProducts = mergeUniqueByIdOrEmail(vendorProds, localProducts, 'id');
+        if (mergedProducts.length > 0 || !allVendorProductsList.length) {
+          allVendorProductsList = mergedProducts;
         }
+
         saveCachedAdminState();
       } catch (err) {
-        loadCachedAdminState();
+        allVendorsList = mergeUniqueByIdOrEmail(allVendorsList, localVendors, 'id');
+        allVendorProductsList = mergeUniqueByIdOrEmail(allVendorProductsList, localProducts, 'id');
         showAdminBanner(err?.message || 'Failed to refresh live vendor data; showing saved records.', true);
       } finally {
         if (refreshBtn) {
