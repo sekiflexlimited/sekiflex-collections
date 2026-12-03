@@ -101,8 +101,11 @@
 
       <!-- VENDOR APPLICATIONS & STORES -->
       <section class="bg-stone-900 border border-stone-800 rounded-3xl p-5 space-y-3">
-        <h2 class="text-base font-extrabold text-amber-300">Vendor Applications &amp; Accounts</h2>
-        <div id="vendorAccountsList" class="space-y-4"></div>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-base font-extrabold text-amber-300">Vendor Applications &amp; Accounts</h2>
+          <span class="text-[11px] text-stone-400">All registered vendors remain listed regardless of approval/decline status.</span>
+        </div>
+        <div id="vendorAccountsList" class="space-y-3"></div>
       </section>
     </div>
   </main>
@@ -136,6 +139,7 @@
     const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
     let allVendorsList = [];
     let allVendorProductsList = [];
+    const expandedVendorIds = new Set();
     const docPreviewRegistry = new Map();
     let activeBlobUrl = '';
 
@@ -285,6 +289,16 @@
       refreshAllAdminData();
     }
 
+    function toggleVendorDetails(vendorKey) {
+      const k = String(vendorKey);
+      if (expandedVendorIds.has(k)) {
+        expandedVendorIds.delete(k);
+      } else {
+        expandedVendorIds.add(k);
+      }
+      applyFiltersAndRender();
+    }
+
     async function sendVendorDecisionEmail(vendor, decision) {
       const email = String(vendor?.email || '').trim();
       if (!email) {
@@ -347,7 +361,7 @@
 
     async function setVendorStatus(vendorId, nextStatus) {
       try {
-        const targetVendor = allVendorsList.find(v => String(v.id) === String(vendorId)) || null;
+        const targetVendor = allVendorsList.find(v => String(v.id) === String(vendorId) || String(v.email) === String(vendorId)) || null;
         const isApproved = nextStatus === 'approved';
         const isDeclined = nextStatus === 'declined';
 
@@ -460,7 +474,7 @@
 
       const filteredProducts = allVendorProductsList.filter(p => {
         if (!q) return true;
-        const hay = `${p.name || ''} ${p.vendor_store_name || ''} ${p.vendor_id || ''} ${p.description || ''}`.toLowerCase();
+        const hay = `${p.name || ''} ${p.vendor_store_name || ''} ${p.vendor_id || ''} ${p.category || ''} ${p.description || ''}`.toLowerCase();
         return hay.includes(q);
       });
 
@@ -495,7 +509,7 @@
                 ${thumbHtml}
                 <div class="min-w-0 space-y-1">
                   <p class="text-xs font-extrabold text-white">${escapeHtml(p.name)}</p>
-                  <p class="text-[11px] text-amber-400 font-bold">₦${Number(p.base_price || 0).toLocaleString()} • Stock: ${Number(p.stock_quantity ?? 0)} • Vendor: ${escapeHtml(p.vendor_store_name || p.vendor_id)}</p>
+                  <p class="text-[11px] text-amber-400 font-bold">₦${Number(p.base_price || 0).toLocaleString()} • Stock: ${Number(p.stock_quantity ?? 0)} • ${escapeHtml(p.category || 'General')} • Vendor: ${escapeHtml(p.vendor_store_name || p.vendor_id)}</p>
                   <p class="text-[11px] text-stone-400 line-clamp-2">${escapeHtml(p.description || '')}</p>
                 </div>
               </div>
@@ -555,7 +569,10 @@
           : st === 'paused'
           ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
           : 'bg-sky-500/20 text-sky-300 border-sky-500/40';
-        const safeId = encodeURIComponent(String(v.id));
+        const vendorKey = String(v.id || v.email || idx);
+        const isExpanded = expandedVendorIds.has(vendorKey);
+        const safeId = encodeURIComponent(String(v.id || v.email || ''));
+        const safeKey = encodeURIComponent(vendorKey);
         const cats = Array.isArray(v.allowed_categories) && v.allowed_categories.length
           ? v.allowed_categories.map(c => escapeHtml(c)).join(', ')
           : 'None specified';
@@ -573,19 +590,21 @@
         const logoFileName = v.logo_file_name || logoDocObj?.name || '';
 
         return `
-          <div class="bg-stone-950 border border-stone-800 rounded-2xl p-4 space-y-3">
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div>
+          <div class="bg-stone-950 border border-stone-800 rounded-2xl p-3.5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <h3 class="text-sm font-extrabold text-white">${escapeHtml(v.store_name || 'Unnamed Store')}</h3>
                   <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${badgeCls}">${escapeHtml(st)}</span>
                 </div>
-                <p class="text-xs text-stone-300 mt-0.5">${escapeHtml(v.owner_name || '')} • ${escapeHtml(v.email || '')} • ${escapeHtml(v.phone || '')}</p>
-                <p class="text-[11px] text-stone-400 mt-0.5">City: ${escapeHtml(v.city || '—')} • Allowed Categories: ${cats}</p>
-                ${v.uyo_pickup_address ? `<p class="text-[11px] text-amber-200/90 mt-0.5">Uyo Pickup: ${escapeHtml(v.uyo_pickup_address)}</p>` : ''}
+                <p class="text-xs text-stone-400 mt-0.5 truncate">${escapeHtml(v.owner_name || '')} • ${escapeHtml(v.email || '')}</p>
               </div>
 
-              <div class="flex items-center gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                <button type="button" onclick="toggleVendorDetails(decodeURIComponent('${safeKey}'))"
+                  class="bg-stone-900 hover:bg-stone-800 text-amber-300 border border-amber-400/35 text-xs font-bold px-2.5 py-1.5 rounded-xl">
+                  ${isExpanded ? 'Hide Details ▲' : 'View Details ▼'}
+                </button>
                 <button type="button" onclick="setVendorStatus(decodeURIComponent('${safeId}'), 'approved')"
                   class="bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-extrabold px-3 py-1.5 rounded-xl">
                   Approve
@@ -595,21 +614,34 @@
                   Decline
                 </button>
                 <button type="button" onclick="setVendorStatus(decodeURIComponent('${safeId}'), 'paused')"
-                  class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-xs font-bold px-3 py-1.5 rounded-xl">
+                  class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-xs font-bold px-2.5 py-1.5 rounded-xl">
                   Pause
                 </button>
                 <button type="button" onclick="setVendorStatus(decodeURIComponent('${safeId}'), 'suspended')"
-                  class="bg-stone-800 hover:bg-stone-700 text-rose-300 border border-rose-500/35 text-xs font-bold px-3 py-1.5 rounded-xl">
+                  class="bg-stone-800 hover:bg-stone-700 text-rose-300 border border-rose-500/35 text-xs font-bold px-2.5 py-1.5 rounded-xl">
                   Suspend
                 </button>
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              ${renderDocPreview('Valid ID Photo', idUrl, idFileName, `v${idx}_id`)}
-              ${renderDocPreview('Proof of Address', proofUrl, proofFileName, `v${idx}_proof`)}
-              ${renderDocPreview('Store Logo / CAC', logoUrl, logoFileName, `v${idx}_logo`)}
-            </div>
+            ${isExpanded ? `
+              <div class="pt-2.5 border-t border-stone-800/80 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-stone-300">
+                  <p><span class="text-stone-400">Owner:</span> ${escapeHtml(v.owner_name || '—')}</p>
+                  <p><span class="text-stone-400">Phone:</span> ${escapeHtml(v.phone || '—')}</p>
+                  <p><span class="text-stone-400">Email:</span> ${escapeHtml(v.email || '—')}</p>
+                  <p><span class="text-stone-400">City:</span> ${escapeHtml(v.city || '—')}</p>
+                  <p class="sm:col-span-2"><span class="text-stone-400">Allowed Categories:</span> ${cats}</p>
+                  ${v.uyo_pickup_address ? `<p class="sm:col-span-2 text-amber-200/90"><span class="text-stone-400">Uyo Pickup:</span> ${escapeHtml(v.uyo_pickup_address)}</p>` : ''}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  ${renderDocPreview('Valid ID Photo', idUrl, idFileName, `v${idx}_id`)}
+                  ${renderDocPreview('Proof of Address', proofUrl, proofFileName, `v${idx}_proof`)}
+                  ${renderDocPreview('Store Logo / CAC', logoUrl, logoFileName, `v${idx}_logo`)}
+                </div>
+              </div>
+            ` : ''}
           </div>
         `;
       }).join('');
