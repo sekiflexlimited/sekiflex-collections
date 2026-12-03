@@ -541,8 +541,11 @@ export default async function handler(req, res) {
           </p>
 
           <div style="margin-bottom:14px;">
-            <span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800;background:${orderBadge.bg};color:${orderBadge.text};border:1px solid ${orderBadge.border};">
+            <span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800;background:${orderBadge.bg};color:${orderBadge.text};border:1px solid ${orderBadge.border};margin-right:6px;">
               Status: ${escapeHtml(status)}
+            </span>
+            <span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800;background:${payBadge.bg};color:${payBadge.text};border:1px solid ${payBadge.border};">
+              Payment Status: ${escapeHtml(paymentStatus || 'Pending')}
             </span>
           </div>
 
