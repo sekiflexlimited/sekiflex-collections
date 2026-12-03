@@ -191,7 +191,11 @@
         body: putBody
       })
     });
-    return res.json().catch(() => ({}));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data?.ok === false || data?.error) {
+      throw new Error(data?.message || data?.error || `GitHub write failed (${res.status})`);
+    }
+    return data;
   }
 
   async function readGithubOrdersFile() {
@@ -271,6 +275,9 @@
     local.unshift(record);
     saveLocalVendors(local);
 
+    let githubSynced = false;
+    let githubError = '';
+
     try {
       const { items, sha } = await readGithubJsonFile(VENDORS_FILE);
       const filtered = items.filter(
@@ -278,11 +285,13 @@
       );
       filtered.unshift(record);
       await writeGithubJsonFile(VENDORS_FILE, filtered, sha, `Save vendor ${record.store_name || record.email}`);
+      githubSynced = true;
     } catch (e) {
-      console.warn('GitHub vendor write note:', e);
+      githubError = e?.message || String(e);
+      console.warn('GitHub vendor write note:', githubError);
     }
 
-    return record;
+    return { ...record, _githubSynced: githubSynced, _githubError: githubError };
   };
 
   window.SekiflexStore.updateVendor = async function (vendorId, updates) {
