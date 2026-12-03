@@ -196,6 +196,13 @@
 
     let activeVendor = null;
 
+    function withTimeout(promise, ms = 4000, fallbackValue = null) {
+      return Promise.race([
+        promise.catch(() => fallbackValue),
+        new Promise(resolve => setTimeout(() => resolve(fallbackValue), ms))
+      ]);
+    }
+
     function setButtonLoading(btn, isLoading, loadingText) {
       if (!btn) return;
       if (isLoading) {
@@ -276,21 +283,22 @@
       const params = new URLSearchParams(window.location.search);
       const queryRef = String(params.get('vendor') || '').trim().toLowerCase();
 
-      let allVendors = [];
-      if (window.SekiflexStore && typeof window.SekiflexStore.getVendors === 'function') {
-        try {
-          const list = await window.SekiflexStore.getVendors();
-          if (Array.isArray(list)) allVendors = allVendors.concat(list);
-        } catch {}
-      }
+      let localList = [];
       try {
-        const localList = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
-        if (Array.isArray(localList)) allVendors = allVendors.concat(localList);
+        const parsed = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
+        if (Array.isArray(parsed)) localList = parsed;
       } catch {}
 
       const matchTarget = sessionVendor || (queryRef ? { id: queryRef, email: queryRef } : null);
       if (!matchTarget) return null;
 
+      let storeList = [];
+      if (window.SekiflexStore && typeof window.SekiflexStore.getVendors === 'function') {
+        const remote = await withTimeout(window.SekiflexStore.getVendors(), 3000, []);
+        if (Array.isArray(remote)) storeList = remote;
+      }
+
+      const allVendors = [...storeList, ...localList];
       const latestRecord = allVendors.find(v =>
         (matchTarget.id && String(v?.id || '').toLowerCase() === String(matchTarget.id).toLowerCase()) ||
         (matchTarget.email && String(v?.email || '').trim().toLowerCase() === String(matchTarget.email).trim().toLowerCase())
@@ -363,77 +371,95 @@
       });
     }
 
+    function renderVendorProductsList(productsList) {
+      const approvedCount = productsList.filter(p => p.is_approved === true && String(p.status || '').toLowerCase() === 'approved').length;
+      const pendingCount = productsList.filter(
+        p => !(p.is_approved === true && String(p.status || '').toLowerCase() === 'approved')
+          && String(p.status || 'pending').toLowerCase() !== 'rejected'
+      ).length;
+
+      document.getElementById('statVendorPending').textContent = pendingCount;
+      document.getElementById('statVendorApproved').textContent = approvedCount;
+
+      const box = document.getElementById('myVendorProductsList');
+      if (!productsList.length) {
+        box.innerHTML = '<p class="text-xs text-stone-400">You have not submitted any products yet. Use the form above to upload your first item.</p>';
+        return;
+      }
+
+      box.innerHTML = productsList.map(p => {
+        const st = String(p.status || 'pending').toLowerCase();
+        const badgeCls = st === 'approved'
+          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+          : st === 'rejected'
+          ? 'bg-rose-500/20 text-rose-300 border-rose-400/40'
+          : 'bg-amber-500/20 text-amber-300 border-amber-400/40';
+        const imgUrl = p.image_url || (Array.isArray(p.images) ? p.images[0] : '') || '';
+        const imgHtml = isSafeImageUrl(imgUrl)
+          ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(p.name)}" class="w-16 h-16 rounded-xl object-cover border border-amber-500/25 shrink-0" />`
+          : '';
+
+        return `
+          <div class="bg-[#0d0a06] border border-amber-500/25 rounded-2xl p-3.5 flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              ${imgHtml}
+              <div class="min-w-0 space-y-1">
+                <p class="text-xs font-extrabold text-white truncate">${escapeHtml(p.name)}</p>
+                <p class="text-[11px] font-bold text-amber-400">₦${Number(p.base_price || 0).toLocaleString()} • Stock: ${Number(p.stock_quantity ?? 0)} • ${escapeHtml(p.category || 'Non-Fashion')}</p>
+                <p class="text-[11px] text-stone-400 line-clamp-2">${escapeHtml(p.description || '')}</p>
+              </div>
+            </div>
+            <span class="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full border shrink-0 ${badgeCls}">
+              ${escapeHtml(st)}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function collectLocalVendorProducts() {
+      if (!activeVendor) return [];
+      let local = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
+        if (Array.isArray(parsed)) local = parsed;
+      } catch {}
+
+      const seen = new Set();
+      return local.filter(p => {
+        if (!p || seen.has(String(p.id))) return false;
+        const sameId = activeVendor.id && String(p.vendor_id || '') === String(activeVendor.id);
+        const sameEmail = activeVendor.email && String(p.vendor_email || '').toLowerCase() === String(activeVendor.email).toLowerCase();
+        if (!sameId && !sameEmail) return false;
+        seen.add(String(p.id));
+        return true;
+      });
+    }
+
     async function loadVendorProducts(showBtnLoading = false) {
       if (!activeVendor) return;
       const refreshBtn = document.getElementById('refreshVendorProdsBtn');
       if (showBtnLoading) setButtonLoading(refreshBtn, true, 'Refreshing...');
 
       try {
-        let list = [];
+        const localMine = collectLocalVendorProducts();
+        renderVendorProductsList(localMine);
+
         if (window.SekiflexStore && typeof window.SekiflexStore.getVendorProducts === 'function') {
-          try {
-            const remote = await window.SekiflexStore.getVendorProducts();
-            if (Array.isArray(remote)) list = list.concat(remote);
-          } catch {}
+          const remote = await withTimeout(window.SekiflexStore.getVendorProducts(), 4000, null);
+          if (Array.isArray(remote)) {
+            const seen = new Set();
+            const merged = [...remote, ...localMine].filter(p => {
+              if (!p || seen.has(String(p.id))) return false;
+              const sameId = activeVendor.id && String(p.vendor_id || '') === String(activeVendor.id);
+              const sameEmail = activeVendor.email && String(p.vendor_email || '').toLowerCase() === String(activeVendor.email).toLowerCase();
+              if (!sameId && !sameEmail) return false;
+              seen.add(String(p.id));
+              return true;
+            });
+            renderVendorProductsList(merged);
+          }
         }
-        try {
-          const local = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
-          if (Array.isArray(local)) list = list.concat(local);
-        } catch {}
-
-        const seen = new Set();
-        const mine = list.filter(p => {
-          if (!p || seen.has(String(p.id))) return false;
-          const sameId = activeVendor.id && String(p.vendor_id || '') === String(activeVendor.id);
-          const sameEmail = activeVendor.email && String(p.vendor_email || '').toLowerCase() === String(activeVendor.email).toLowerCase();
-          if (!sameId && !sameEmail) return false;
-          seen.add(String(p.id));
-          return true;
-        });
-
-        const approvedCount = mine.filter(p => p.is_approved === true && String(p.status || '').toLowerCase() === 'approved').length;
-        const pendingCount = mine.filter(
-          p => !(p.is_approved === true && String(p.status || '').toLowerCase() === 'approved')
-            && String(p.status || 'pending').toLowerCase() !== 'rejected'
-        ).length;
-
-        document.getElementById('statVendorPending').textContent = pendingCount;
-        document.getElementById('statVendorApproved').textContent = approvedCount;
-
-        const box = document.getElementById('myVendorProductsList');
-        if (!mine.length) {
-          box.innerHTML = '<p class="text-xs text-stone-400">You have not submitted any products yet. Use the form above to upload your first item.</p>';
-          return;
-        }
-
-        box.innerHTML = mine.map(p => {
-          const st = String(p.status || 'pending').toLowerCase();
-          const badgeCls = st === 'approved'
-            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
-            : st === 'rejected'
-            ? 'bg-rose-500/20 text-rose-300 border-rose-400/40'
-            : 'bg-amber-500/20 text-amber-300 border-amber-400/40';
-          const imgUrl = p.image_url || (Array.isArray(p.images) ? p.images[0] : '') || '';
-          const imgHtml = isSafeImageUrl(imgUrl)
-            ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(p.name)}" class="w-16 h-16 rounded-xl object-cover border border-amber-500/25 shrink-0" />`
-            : '';
-
-          return `
-            <div class="bg-[#0d0a06] border border-amber-500/25 rounded-2xl p-3.5 flex items-start justify-between gap-3">
-              <div class="flex items-start gap-3 min-w-0">
-                ${imgHtml}
-                <div class="min-w-0 space-y-1">
-                  <p class="text-xs font-extrabold text-white truncate">${escapeHtml(p.name)}</p>
-                  <p class="text-[11px] font-bold text-amber-400">₦${Number(p.base_price || 0).toLocaleString()} • Stock: ${Number(p.stock_quantity ?? 0)} • ${escapeHtml(p.category || 'Non-Fashion')}</p>
-                  <p class="text-[11px] text-stone-400 line-clamp-2">${escapeHtml(p.description || '')}</p>
-                </div>
-              </div>
-              <span class="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full border shrink-0 ${badgeCls}">
-                ${escapeHtml(st)}
-              </span>
-            </div>
-          `;
-        }).join('');
       } finally {
         if (showBtnLoading) setButtonLoading(refreshBtn, false);
       }
@@ -468,7 +494,7 @@
       setButtonLoading(btn, true, 'Submitting...');
 
       try {
-        const uploadedDataUrl = await readFileAsDataUrl(file);
+        const uploadedDataUrl = await withTimeout(readFileAsDataUrl(file), 3000, '');
         const finalImage = uploadedDataUrl || (isSafeImageUrl(manualUrl) ? manualUrl : '');
         const prodRecord = {
           id: 'VPROD-' + Date.now(),
@@ -487,12 +513,6 @@
           created_at: new Date().toISOString()
         };
 
-        if (window.SekiflexStore && typeof window.SekiflexStore.createVendorProduct === 'function') {
-          try {
-            await window.SekiflexStore.createVendorProduct(prodRecord);
-          } catch {}
-        }
-
         try {
           const existing = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
           const arr = Array.isArray(existing) ? existing : [];
@@ -500,8 +520,14 @@
           localStorage.setItem(LOCAL_VENDOR_PRODUCTS_KEY, JSON.stringify(arr));
         } catch {}
 
-        try {
-          await fetch(SEND_EMAIL_ENDPOINT, {
+        renderVendorProductsList(collectLocalVendorProducts());
+
+        if (window.SekiflexStore && typeof window.SekiflexStore.createVendorProduct === 'function') {
+          await withTimeout(window.SekiflexStore.createVendorProduct(prodRecord), 4000, null);
+        }
+
+        await withTimeout(
+          fetch(SEND_EMAIL_ENDPOINT, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -515,8 +541,10 @@
               productName: name,
               price
             })
-          });
-        } catch {}
+          }),
+          3500,
+          null
+        );
 
         document.getElementById('vendorProductUploadForm')?.reset();
         populateCategoryOptions(activeVendor);
@@ -543,5 +571,6 @@
       await loadVendorProducts(false);
     })();
   </script>
+  <script src="skf-ui-guard.js"></script>
 </body>
 </html>
