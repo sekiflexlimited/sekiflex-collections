@@ -17,6 +17,7 @@
   const LEGACY_LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_local_vendor_products_v1';
   const LOCAL_OTP_KEY = 'sekiflex_pending_otps_v1';
   const MAX_STORED_VISITORS = 500;
+  const MAX_INLINE_DOC_CHARS = 650000; // ~485 KB base64 safe budget
 
   function encodeUtf8Base64(str) {
     const bytes = new TextEncoder().encode(str);
@@ -58,6 +59,43 @@
     return 'h_' + (h >>> 0).toString(16);
   }
 
+  function sanitizeDocField(val) {
+    const s = String(val || '');
+    if (!s) return '';
+    if (s.startsWith('data:') && s.length > MAX_INLINE_DOC_CHARS) return '';
+    return s;
+  }
+
+  function sanitizeVendorForStorage(v, stripHeavyDocs = false) {
+    if (!v || typeof v !== 'object') return v;
+    const cleanDocObj = (doc) => {
+      if (!doc || typeof doc !== 'object') return doc;
+      const url = stripHeavyDocs ? '' : sanitizeDocField(doc.url);
+      const previewUrl = stripHeavyDocs ? '' : sanitizeDocField(doc.previewUrl);
+      return {
+        ...doc,
+        url,
+        previewUrl
+      };
+    };
+
+    const uploaded = v.uploaded_documents && typeof v.uploaded_documents === 'object'
+      ? {
+          idDoc: cleanDocObj(v.uploaded_documents.idDoc),
+          proofOfAddressDoc: cleanDocObj(v.uploaded_documents.proofOfAddressDoc),
+          storeOrCacDoc: cleanDocObj(v.uploaded_documents.storeOrCacDoc)
+        }
+      : v.uploaded_documents;
+
+    return {
+      ...v,
+      id_document_url: stripHeavyDocs ? '' : sanitizeDocField(v.id_document_url),
+      proof_of_address_url: stripHeavyDocs ? '' : sanitizeDocField(v.proof_of_address_url),
+      logo_url: stripHeavyDocs ? '' : sanitizeDocField(v.logo_url),
+      uploaded_documents: uploaded
+    };
+  }
+
   function readArrayStorage(key) {
     try {
       const arr = JSON.parse(localStorage.getItem(key) || '[]');
@@ -68,9 +106,20 @@
   }
 
   function writeArrayStorage(key, list) {
+    const arr = Array.isArray(list) ? list : [];
     try {
-      localStorage.setItem(key, JSON.stringify(Array.isArray(list) ? list : []));
-    } catch {}
+      localStorage.setItem(key, JSON.stringify(arr));
+      return true;
+    } catch {
+      if (key === LOCAL_VENDORS_KEY || key === LEGACY_LOCAL_VENDORS_KEY) {
+        try {
+          const slim = arr.map(v => sanitizeVendorForStorage(v, true));
+          localStorage.setItem(key, JSON.stringify(slim));
+          return true;
+        } catch {}
+      }
+      return false;
+    }
   }
 
   function getLocalOrders() {
@@ -246,7 +295,12 @@
       if (!v) return;
       const key = String(v.id || v.email || v.store_name || '').trim().toLowerCase();
       if (!key) return;
-      map.set(key, { ...(map.get(key) || {}), ...v });
+      const prev = map.get(key) || {};
+      const mergedItem = { ...prev, ...v };
+      mergedItem.id_document_url = v.id_document_url || prev.id_document_url || '';
+      mergedItem.proof_of_address_url = v.proof_of_address_url || prev.proof_of_address_url || '';
+      mergedItem.logo_url = v.logo_url || prev.logo_url || '';
+      map.set(key, mergedItem);
     });
     const merged = Array.from(map.values()).sort(
       (a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0)
@@ -258,7 +312,7 @@
   window.SekiflexStore.saveVendor = async function (vendorObj) {
     const nowIso = new Date().toISOString();
     const isApproved = vendorObj.is_approved === true || String(vendorObj.status || '').toLowerCase() === 'approved';
-    const record = {
+    const record = sanitizeVendorForStorage({
       ...vendorObj,
       id: vendorObj.id || ('vnd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
       email: normalizeEmail(vendorObj.email),
@@ -267,7 +321,7 @@
       status: vendorObj.status || (isApproved ? 'approved' : 'pending'),
       created_at: vendorObj.created_at || nowIso,
       updated_at: nowIso
-    };
+    }, false);
 
     const local = getLocalVendors().filter(
       v => String(v.id) !== String(record.id) && normalizeEmail(v.email) !== record.email
