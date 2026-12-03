@@ -34,6 +34,12 @@
     }
     .skf-input::placeholder { color: #9c8f7a; }
     .skf-input:focus { outline: none; border-color: #fbbf24; }
+    .skf-input[readonly], .skf-input:disabled {
+      opacity: 0.72;
+      background-color: #15110b;
+      border-color: rgba(16, 185, 129, 0.45);
+      cursor: not-allowed;
+    }
   </style>
 </head>
 <body class="min-h-screen pb-16 antialiased">
@@ -58,52 +64,63 @@
   <main class="max-w-4xl mx-auto px-4 pt-5 space-y-6">
     <p id="vendorStatusBanner" class="hidden text-xs font-semibold p-3.5 rounded-xl"></p>
 
-    <!-- STANDOUT SELLER LOGIN PANEL -->
+    <!-- STANDOUT SELLER LOGIN PANEL (WITH EMAIL VERIFICATION CODE) -->
     <section class="skf-login-card rounded-3xl p-4 sm:p-6 space-y-4">
       <div class="flex items-center justify-between gap-2 flex-wrap border-b border-amber-400/25 pb-3">
         <div class="flex items-center gap-2.5">
           <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400 text-stone-950">
-            Account Login
+            Vendor Sign In
           </span>
           <div>
             <h2 class="font-editorial text-lg sm:text-xl font-bold text-amber-200 leading-tight">Existing Vendor Login</h2>
-            <p class="text-[11px] text-stone-300">Already registered? Sign in with your vendor email and password.</p>
+            <p class="text-[11px] text-stone-300">Enter your email &amp; password, then verify the code sent to your registered email.</p>
           </div>
         </div>
         <a href="#vendorApplicationSection" class="text-xs font-bold text-amber-300 hover:underline">
-          New here? Register below ↓
+          New vendor? Register below ↓
         </a>
       </div>
 
       <p id="vendorLoginNotice" class="hidden text-xs font-semibold p-3 rounded-xl"></p>
 
-      <form id="vendorLoginForm" onsubmit="handleVendorPortalLogin(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-        <div class="space-y-1">
-          <label for="loginVendorEmail" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
-            Login Email
-          </label>
-          <input id="loginVendorEmail" type="email" required placeholder="vendor@example.com"
-            class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-        </div>
+      <form id="vendorLoginForm" onsubmit="handleVendorPortalLogin(event)" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="loginVendorEmail" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              Registered Vendor Email
+            </label>
+            <input id="loginVendorEmail" type="email" required placeholder="vendor@example.com"
+              class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+          </div>
 
-        <div class="space-y-1">
-          <label for="loginVendorPass" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
-            Login Password
-          </label>
-          <div class="relative">
-            <input id="loginVendorPass" type="password" required placeholder="Your password"
-              class="w-full skf-input rounded-xl px-3.5 py-2.5 pr-14 text-xs" />
-            <button type="button" onclick="toggleLoginPasswordVisibility()"
-              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold uppercase text-amber-300 hover:text-amber-200">
-              Show
-            </button>
+          <div class="space-y-1">
+            <label for="loginVendorPass" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              Account Password
+            </label>
+            <div class="relative">
+              <input id="loginVendorPass" type="password" required placeholder="Your password"
+                class="w-full skf-input rounded-xl px-3.5 py-2.5 pr-14 text-xs" />
+              <button type="button" onclick="toggleLoginPasswordVisibility()"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold uppercase text-amber-300 hover:text-amber-200">
+                Show
+              </button>
+            </div>
           </div>
         </div>
 
-        <button id="vendorLoginSubmitBtn" type="submit"
-          class="w-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-stone-950 font-extrabold py-2.5 px-4 rounded-xl text-xs transition shadow-md">
-          Login to Seller Account →
-        </button>
+        <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+          <button id="sendLoginCodeBtn" type="button" onclick="sendLoginVerificationCode()"
+            class="px-3.5 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-400/45 text-amber-200 text-xs font-extrabold transition shrink-0">
+            Send Login Code
+          </button>
+          <input id="loginVerifyCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit login code"
+            class="flex-1 skf-input rounded-xl px-3.5 py-2.5 text-xs tracking-widest" />
+          <button id="vendorLoginSubmitBtn" type="submit"
+            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-stone-950 font-extrabold text-xs transition shadow-md shrink-0">
+            Verify &amp; Sign In →
+          </button>
+        </div>
+        <p id="loginCodeHintText" class="text-[11px] text-stone-400"></p>
       </form>
 
       <div id="loggedInVendorCard" class="hidden bg-[#0c0905] border border-emerald-500/35 rounded-2xl p-4 space-y-2 text-xs">
@@ -126,41 +143,44 @@
         <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">OPERATED UNDER SEKIFLEX LTD · NON-FASHION SELLERS ONLY</p>
         <h2 class="font-editorial text-xl sm:text-2xl font-bold text-white mt-0.5">Register as a Sekiflex Marketplace Vendor</h2>
         <p class="text-xs text-stone-300 mt-1">
-          Provide complete business, location, KYC, payout, and discovery details below, and verify your email with the code sent to you. Fashion and apparel remain exclusively managed by Sekiflex Collections, and product listings/vetting occur after account onboarding.
+          Fill in your details, verify your email with the code sent to you (locks once verified), and submit your application. Fashion and apparel remain exclusively managed by Sekiflex Collections, and product listings/vetting occur after account onboarding.
         </p>
       </div>
 
       <form id="vendorApplicationForm" onsubmit="submitVendorApplication(event)" class="space-y-6">
-        <!-- 1. ACCOUNT CREDENTIALS, EMAIL VERIFICATION & BUSINESS PROFILE -->
+        <!-- 1. ACCOUNT CREDENTIALS, COMPACT EMAIL VERIFICATION & BUSINESS PROFILE -->
         <div class="space-y-3">
           <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">1. Seller Account, Email Verification &amp; Business Profile</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input id="regStoreName" type="text" required placeholder="Store / Business Name *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
             <input id="regOwnerName" type="text" required placeholder="Full Name of Owner / Applicant *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-            <input id="regEmail" type="email" required oninput="resetEmailVerificationState()" placeholder="Email Address *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+
+            <!-- COMPACT EMAIL + SEND CODE -->
+            <div class="flex gap-2">
+              <input id="regEmail" type="email" required placeholder="Email Address *"
+                class="flex-1 min-w-0 skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+              <button id="sendSignupCodeBtn" type="button" onclick="sendSignupEmailCode()"
+                class="px-3 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs font-extrabold transition shrink-0">
+                Verify Email
+              </button>
+            </div>
+
             <input id="regPhone" type="tel" required placeholder="Primary Phone / WhatsApp Number *" class="skf-input rounded-xl px-3.5 py-2.5 text-xs" />
 
-            <!-- EMAIL VERIFICATION CODE BOX -->
-            <div class="sm:col-span-2 bg-[#0c0905] border border-amber-500/30 rounded-2xl p-3.5 space-y-2.5">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div>
-                  <p class="text-xs font-extrabold text-amber-300">Email Verification Code</p>
-                  <p id="emailVerifyStatusText" class="text-[11px] text-stone-400">Click "Send Verification Code" to receive a 6-digit code at your email address.</p>
-                </div>
-                <span id="emailVerifiedBadge" class="hidden text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/40">
-                  ✓ Email Verified
+            <!-- COMPACT CODE INPUT ROW (SHOWN WHEN CODE SENT OR VERIFIED) -->
+            <div id="signupCodeRow" class="hidden sm:col-span-2 bg-[#0c0905] border border-amber-500/30 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span id="signupCodeStatus" class="text-[11px] font-semibold text-amber-200">Enter the 6-digit code sent to your email.</span>
+                <span id="signupVerifiedTag" class="hidden text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/40">
+                  Locked &amp; Verified
                 </span>
               </div>
-              <div class="flex flex-col sm:flex-row gap-2">
-                <button id="sendVerifyCodeBtn" type="button" onclick="sendSignupVerificationCode()"
-                  class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs font-extrabold transition shrink-0">
-                  Send Verification Code
-                </button>
-                <input id="regVerificationCode" type="text" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit email code *"
-                  class="flex-1 skf-input rounded-xl px-3.5 py-2 text-xs tracking-widest" />
-                <button id="verifyCodeBtn" type="button" onclick="confirmSignupVerificationCode()"
+              <div id="signupCodeEntryControls" class="flex gap-2">
+                <input id="regSignupCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code"
+                  class="flex-1 skf-input rounded-xl px-3 py-2 text-xs tracking-widest" />
+                <button id="confirmSignupCodeBtn" type="button" onclick="verifySignupEmailCode()"
                   class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition shrink-0">
-                  Verify Code
+                  Confirm Code
                 </button>
               </div>
             </div>
@@ -218,86 +238,95 @@
           </div>
         </div>
 
-        <!-- 3. WHAT YOU WANT TO SELL (RICH NON-FASHION OPTIONS + OTHERS) -->
+        <!-- 3. COLLAPSIBLE "WHAT YOU WANT TO SELL" TOGGLE -->
         <div class="space-y-3 pt-3 border-t border-stone-800/80">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">3. What Do You Want to Sell on the Marketplace? (Non-Fashion Only)</h3>
-            <span class="text-[10px] font-bold text-rose-300 bg-rose-950/60 border border-rose-500/30 px-2.5 py-0.5 rounded-full">
-              No Fashion / Apparel
+          <button type="button" onclick="toggleCategoriesDrawer()"
+            class="w-full flex items-center justify-between gap-2 bg-[#0e0b07] hover:bg-[#15110b] border border-amber-500/35 rounded-2xl px-4 py-3 text-left transition">
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-amber-300">3. What Do You Want to Sell? (Non-Fashion Only)</p>
+              <p id="selectedCategoriesSummary" class="text-[11px] text-stone-300 truncate mt-0.5">
+                Tap to toggle &amp; choose categories (including Others)
+              </p>
+            </div>
+            <span id="categoriesToggleBadge" class="text-[11px] font-extrabold px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/35 shrink-0">
+              Select ↓
             </span>
-          </div>
+          </button>
 
-          <div id="categoryCheckboxesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs">
-            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
-              <input type="checkbox" value="Electronics & Gadgets" class="skf-cat-check accent-amber-500" />
-              <span>Electronics &amp; Gadgets</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
-              <input type="checkbox" value="Phones & Accessories" class="skf-cat-check accent-amber-500" />
-              <span>Phones &amp; Accessories</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
-              <input type="checkbox" value="Home Appliances & Kitchen" class="skf-cat-check accent-amber-500" />
-              <span>Home Appliances &amp; Kitchen</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
-              <input type="checkbox" value="Home Decor & Furniture" class="skf-cat-check accent-amber-500" />
-              <span>Home Decor &amp; Furniture</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
-              <input type="checkbox" value="Beauty, Skincare & Grooming" class="skf-cat-check accent-amber-500" />
-              <span>Beauty, Skincare &amp; Grooming</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
-              <input type="checkbox" value="Health & Wellness" class="skf-cat-check accent-amber-500" />
-              <span>Health &amp; Wellness</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
-              <input type="checkbox" value="Baby & Kids Care" class="skf-cat-check accent-amber-500" />
-              <span>Baby &amp; Kids Care</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
-              <input type="checkbox" value="Groceries & Packaged Foods" class="skf-cat-check accent-amber-500" />
-              <span>Groceries &amp; Packaged Foods</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
-              <input type="checkbox" value="Stationery & Office Supplies" class="skf-cat-check accent-amber-500" />
-              <span>Stationery &amp; Office Supplies</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
-              <input type="checkbox" value="Automotive & Accessories" class="skf-cat-check accent-amber-500" />
-              <span>Automotive &amp; Accessories</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
-              <input type="checkbox" value="Sports & Fitness Gear" class="skf-cat-check accent-amber-500" />
-              <span>Sports &amp; Fitness Gear</span>
-            </label>
-            <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
-              <input id="catOthersCheckbox" type="checkbox" value="Others" onchange="toggleOthersCategoryBox()" class="skf-cat-check accent-amber-500" />
-              <span class="font-bold text-amber-300">Others (Type Custom)</span>
-            </label>
-          </div>
+          <div id="categoriesDrawerBody" class="hidden space-y-3 pt-1">
+            <div id="categoryCheckboxesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs">
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Electronics & Gadgets" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Electronics &amp; Gadgets</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Phones & Accessories" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Phones &amp; Accessories</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Home Appliances & Kitchen" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Home Appliances &amp; Kitchen</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Home Decor & Furniture" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Home Decor &amp; Furniture</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Beauty, Skincare & Grooming" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Beauty, Skincare &amp; Grooming</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Health & Wellness" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Health &amp; Wellness</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Baby & Kids Care" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Baby &amp; Kids Care</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Groceries & Packaged Foods" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Groceries &amp; Packaged Foods</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Stationery & Office Supplies" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Stationery &amp; Office Supplies</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Automotive & Accessories" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Automotive &amp; Accessories</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input type="checkbox" value="Sports & Fitness Gear" onchange="updateCategoriesSummary()" class="skf-cat-check accent-amber-500" />
+                <span>Sports &amp; Fitness Gear</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#0e0b07] border border-amber-500/20 rounded-xl px-3 py-2 cursor-pointer">
+                <input id="catOthersCheckbox" type="checkbox" value="Others" onchange="toggleOthersCategoryBox()" class="skf-cat-check accent-amber-500" />
+                <span class="font-bold text-amber-300">Others (Type Custom)</span>
+              </label>
+            </div>
 
-          <div id="regCategoriesOtherWrap" class="hidden space-y-2">
-            <input id="regCategoriesOther" type="text" placeholder="Type other items/categories you want to sell (comma-separated, e.g. Solar Lights, Craft Tools) *"
-              class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
-          </div>
+            <div id="regCategoriesOtherWrap" class="hidden">
+              <input id="regCategoriesOther" type="text" oninput="updateCategoriesSummary()"
+                placeholder="Type other non-fashion items/categories you want to sell (comma-separated) *"
+                class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+            </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <select id="regStockCapacity" class="skf-input rounded-xl px-3.5 py-2.5 text-xs">
-              <option value="">Estimated Monthly Order / Stock Readiness</option>
-              <option value="1 - 25 items / month">1 - 25 items / month</option>
-              <option value="26 - 100 items / month">26 - 100 items / month</option>
-              <option value="101 - 500 items / month">101 - 500 items / month</option>
-              <option value="500+ items / month">500+ items / month</option>
-            </select>
-            <select id="regSellingExperience" class="skf-input rounded-xl px-3.5 py-2.5 text-xs">
-              <option value="">Selling Experience Level</option>
-              <option value="Brand new to online selling">Brand new to online selling</option>
-              <option value="Under 1 year">Under 1 year</option>
-              <option value="1 - 3 years">1 - 3 years</option>
-              <option value="3+ years experienced seller">3+ years experienced seller</option>
-            </select>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <select id="regStockCapacity" class="skf-input rounded-xl px-3.5 py-2.5 text-xs">
+                <option value="">Estimated Monthly Order / Stock Readiness</option>
+                <option value="1 - 25 items / month">1 - 25 items / month</option>
+                <option value="26 - 100 items / month">26 - 100 items / month</option>
+                <option value="101 - 500 items / month">101 - 500 items / month</option>
+                <option value="500+ items / month">500+ items / month</option>
+              </select>
+              <select id="regSellingExperience" class="skf-input rounded-xl px-3.5 py-2.5 text-xs">
+                <option value="">Selling Experience Level</option>
+                <option value="Brand new to online selling">Brand new to online selling</option>
+                <option value="Under 1 year">Under 1 year</option>
+                <option value="1 - 3 years">1 - 3 years</option>
+                <option value="3+ years experienced seller">3+ years experienced seller</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -629,8 +658,11 @@
   </div>
   <script>
     const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
+    const ADMIN_ALERT_EMAIL = 'sekiflexcollections@gmail.com';
     const LOCAL_VENDORS_KEY = 'sekiflex_local_vendors_v1';
+    const LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_local_vendor_products_v1';
     const LOCAL_VENDOR_SESSION_KEY = 'sekiflex_logged_in_vendor_v1';
+    const LOCAL_ADMIN_ALERTS_KEY = 'sekiflex_admin_notifications_v1';
     const TERMS_VERSION = 'v1.0-2026';
     const FORBIDDEN_PATTERN = /(fashion|apparel|clothing|wear|gown|dress|shirt|trouser|jean|skirt|suit|ankara|senator)/i;
 
@@ -674,104 +706,332 @@
       "Zamfara": ["Anka", "Bakura", "Birnin Magaji/Kiyaw", "Bukkuyum", "Bungudu", "Chafe", "Gummi", "Gusau", "Kaura Namoda", "Maradun", "Maru", "Shinkafi", "Talata Mafara", "Zurmi"]
     };
 
-    let pendingVerificationCode = '';
-    let verifiedEmailAddress = '';
-    let isEmailCodeVerified = false;
+    let signupCode = '';
+    let signupCodeEmail = '';
+    let signupEmailLocked = false;
 
-    function resetEmailVerificationState() {
-      const currentEmail = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
-      if (verifiedEmailAddress && currentEmail !== verifiedEmailAddress) {
-        isEmailCodeVerified = false;
-        pendingVerificationCode = '';
-        verifiedEmailAddress = '';
-        document.getElementById('emailVerifiedBadge')?.classList.add('hidden');
-        const statusEl = document.getElementById('emailVerifyStatusText');
-        if (statusEl) statusEl.textContent = 'Email changed—send a new 6-digit verification code to verify this address.';
-      }
+    let loginCode = '';
+    let loginCodeEmail = '';
+
+    function openSellerTermsModal() {
+      document.getElementById('sellerTermsModal')?.classList.remove('hidden');
     }
 
-    async function sendSignupVerificationCode() {
-      const emailInput = document.getElementById('regEmail');
-      const storeInput = document.getElementById('regStoreName');
-      const email = (emailInput?.value || '').trim();
-      const storeName = (storeInput?.value || '').trim() || 'Sekiflex Vendor Applicant';
-      const statusEl = document.getElementById('emailVerifyStatusText');
-      const sendBtn = document.getElementById('sendVerifyCodeBtn');
+    function closeSellerTermsModal() {
+      document.getElementById('sellerTermsModal')?.classList.add('hidden');
+    }
 
-      if (!email || !email.includes('@')) {
-        return showVendorBanner('Please enter a valid email address first before requesting a verification code.', false);
-      }
+    function acceptSellerTerms() {
+      const cb = document.getElementById('regAgreeTerms');
+      if (cb) cb.checked = true;
+      closeSellerTermsModal();
+    }
 
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-      pendingVerificationCode = code;
-      verifiedEmailAddress = email.toLowerCase();
-      isEmailCodeVerified = false;
-      document.getElementById('emailVerifiedBadge')?.classList.add('hidden');
+    function showVendorBanner(msg, isOk = true) {
+      const el = document.getElementById('vendorStatusBanner');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `text-xs font-semibold p-3.5 rounded-xl ${
+        isOk
+          ? 'bg-emerald-950/85 text-emerald-300 border border-emerald-500/35'
+          : 'bg-rose-950/85 text-rose-300 border border-rose-500/35'
+      }`;
+      el.classList.remove('hidden');
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
 
-      if (sendBtn) {
-        sendBtn.disabled = true;
-        sendBtn.textContent = 'Sending Code...';
-      }
+    function showLoginNotice(msg, isOk = true) {
+      const el = document.getElementById('vendorLoginNotice');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `text-xs font-semibold p-3 rounded-xl ${
+        isOk
+          ? 'bg-emerald-950/85 text-emerald-300 border border-emerald-500/35'
+          : 'bg-rose-950/85 text-rose-300 border border-rose-500/35'
+      }`;
+      el.classList.remove('hidden');
+    }
 
+    function recordLocalAdminAlert(alertEntry) {
+      try {
+        const list = JSON.parse(localStorage.getItem(LOCAL_ADMIN_ALERTS_KEY) || '[]');
+        const arr = Array.isArray(list) ? list : [];
+        arr.unshift({
+          id: 'ALERT-' + Date.now(),
+          admin_email: ADMIN_ALERT_EMAIL,
+          read: false,
+          created_at: new Date().toISOString(),
+          ...alertEntry
+        });
+        localStorage.setItem(LOCAL_ADMIN_ALERTS_KEY, JSON.stringify(arr.slice(0, 100)));
+      } catch {}
+    }
+
+    async function postEmailApi(payload) {
       try {
         const res = await fetch(SEND_EMAIL_ENDPOINT, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'vendor_email_verification',
-            notifyCustomer: true,
-            notifyAdmin: false,
-            customerEmail: email,
-            customerName: storeName,
-            verificationCode: code,
-            subject: `Your Sekiflex Collections Vendor Verification Code: ${code}`,
-            message: `Hello ${storeName}, your 6-digit email verification code for Sekiflex Collections vendor registration is ${code}. Enter this code on the registration form to verify your email.`
-          })
+          body: JSON.stringify(payload)
         });
-
-        if (res.ok) {
-          if (statusEl) statusEl.textContent = `6-digit verification code sent to ${email}. Enter it below and tap "Verify Code".`;
-          showVendorBanner(`Verification code sent to ${email}. Check your inbox or spam folder.`, true);
-        } else {
-          if (statusEl) statusEl.textContent = `Verification code generated for ${email}. Enter the 6-digit code and tap "Verify Code".`;
-          showVendorBanner(`Verification code prepared for ${email}. Enter the 6-digit code below to verify.`, true);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data?.ok === false || data?.error) {
+          return {
+            sent: false,
+            reason: data?.error || data?.message || `Email API returned ${res.status}`
+          };
         }
-      } catch {
-        if (statusEl) statusEl.textContent = `Verification code generated for ${email}. Enter the 6-digit code and tap "Verify Code".`;
-        showVendorBanner(`Verification code prepared for ${email}. Enter the 6-digit code below to verify.`, true);
-      } finally {
-        if (sendBtn) {
-          sendBtn.disabled = false;
-          sendBtn.textContent = 'Resend Code';
-        }
+        return { sent: true, reason: '' };
+      } catch (err) {
+        return { sent: false, reason: err?.message || 'Network error calling email API' };
       }
     }
 
-    function confirmSignupVerificationCode() {
-      const email = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
-      const enteredCode = (document.getElementById('regVerificationCode')?.value || '').trim();
-      const statusEl = document.getElementById('emailVerifyStatusText');
+    async function sendEmailCodePayload(recipientEmail, recipientName, code, purpose) {
+      const subject = purpose === 'login'
+        ? `Your Sekiflex Collections Login Code: ${code}`
+        : `Your Sekiflex Collections Vendor Verification Code: ${code}`;
+      const message = purpose === 'login'
+        ? `Hello ${recipientName || 'Vendor'}, use code ${code} to verify your sign-in to the Sekiflex Collections Vendor Portal.`
+        : `Hello ${recipientName || 'Vendor'}, use code ${code} to verify your email for Sekiflex Collections vendor registration.`;
+
+      return await postEmailApi({
+        type: purpose === 'login' ? 'vendor_login_code' : 'vendor_email_verification',
+        to: recipientEmail,
+        customerEmail: recipientEmail,
+        customerName: recipientName || 'Vendor',
+        notifyCustomer: true,
+        notifyAdmin: false,
+        verificationCode: code,
+        subject,
+        message
+      });
+    }
+
+    async function notifyAdminOfVendorEvent(eventType, details = {}) {
+      const subject = eventType === 'product_submitted'
+        ? `New Vendor Product Pending Approval: ${details.productName || 'Item'} (${details.storeName || 'Vendor'})`
+        : `New Vendor Registration Pending Approval: ${details.storeName || 'Vendor'}`;
+
+      const message = eventType === 'product_submitted'
+        ? `Vendor "${details.storeName || 'Vendor'}" submitted a new product "${details.productName || 'Item'}" (₦${Number(details.price || 0).toLocaleString()}) for approval on Sekiflex Collections.`
+        : `New vendor "${details.storeName || 'Vendor'}" (${details.ownerName || ''}, ${details.vendorEmail || ''}, ${details.phone || ''}) registered with Uyo pickup "${details.uyoPickupAddress || ''}". Review and approve in Vendor Admin.`;
+
+      recordLocalAdminAlert({
+        type: eventType,
+        subject,
+        message,
+        ...details
+      });
+
+      return await postEmailApi({
+        type: eventType,
+        to: ADMIN_ALERT_EMAIL,
+        adminEmail: ADMIN_ALERT_EMAIL,
+        notifyAdmin: true,
+        notifyCustomer: false,
+        subject,
+        message,
+        ...details
+      });
+    }
+
+    window.submitVendorProductForApproval = async function (productData = {}) {
+      const prodRecord = {
+        id: 'VPROD-' + Date.now(),
+        is_vendor_product: true,
+        is_approved: false,
+        is_active: false,
+        approval_status: 'pending_approval',
+        created_at: new Date().toISOString(),
+        ...productData
+      };
+
+      try {
+        const list = JSON.parse(localStorage.getItem(LOCAL_VENDOR_PRODUCTS_KEY) || '[]');
+        const arr = Array.isArray(list) ? list : [];
+        arr.unshift(prodRecord);
+        localStorage.setItem(LOCAL_VENDOR_PRODUCTS_KEY, JSON.stringify(arr));
+      } catch {}
+
+      await notifyAdminOfVendorEvent('product_submitted', {
+        productId: prodRecord.id,
+        productName: prodRecord.name || 'Vendor Product',
+        price: prodRecord.base_price || 0,
+        storeName: prodRecord.vendor_store_name || 'Vendor',
+        vendorEmail: prodRecord.vendor_email || ''
+      });
+
+      return prodRecord;
+    };
+
+    async function sendSignupEmailCode() {
+      if (signupEmailLocked) return;
+      const emailInput = document.getElementById('regEmail');
+      const email = (emailInput?.value || '').trim().toLowerCase();
+      const ownerName = (document.getElementById('regOwnerName')?.value || document.getElementById('regStoreName')?.value || 'Vendor').trim();
+      const btn = document.getElementById('sendSignupCodeBtn');
+      const row = document.getElementById('signupCodeRow');
+      const statusEl = document.getElementById('signupCodeStatus');
 
       if (!email || !email.includes('@')) {
-        return showVendorBanner('Enter your email address and click "Send Verification Code" first.', false);
+        return showVendorBanner('Enter a valid email address first, then tap "Verify Email".', false);
       }
 
-      if (!pendingVerificationCode) {
-        return showVendorBanner('Please click "Send Verification Code" first so a code is sent to your email.', false);
+      signupCode = String(Math.floor(100000 + Math.random() * 900000));
+      signupCodeEmail = email;
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Sending...';
+      }
+      if (row) row.classList.remove('hidden');
+
+      const delivery = await sendEmailCodePayload(email, ownerName, signupCode, 'signup');
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Resend';
       }
 
-      if (email !== verifiedEmailAddress) {
-        return showVendorBanner('Your email changed after the code was sent. Click "Send Verification Code" again.', false);
+      if (delivery.sent) {
+        if (statusEl) statusEl.textContent = `Code sent to ${email} (check Inbox & Spam). Enter the 6-digit code and tap "Confirm Code".`;
+        showVendorBanner(`Verification code sent to ${email}. Check Inbox/Spam and confirm below to lock your email.`, true);
+      } else {
+        if (statusEl) statusEl.textContent = `Email server did not confirm delivery (${delivery.reason}). Check /api/send-email mailer config.`;
+        showVendorBanner(`Could not confirm email delivery to ${email}: ${delivery.reason}. Verify your /api/send-email mail sender settings.`, false);
+      }
+    }
+
+    function verifySignupEmailCode() {
+      if (signupEmailLocked) return;
+      const emailInput = document.getElementById('regEmail');
+      const email = (emailInput?.value || '').trim().toLowerCase();
+      const entered = (document.getElementById('regSignupCodeInput')?.value || '').trim();
+
+      if (!signupCode || email !== signupCodeEmail) {
+        return showVendorBanner('Tap "Verify Email" first so a code is sent to this email address.', false);
+      }
+      if (!entered || entered !== signupCode) {
+        return showVendorBanner('Incorrect verification code. Check your email and enter the exact 6-digit code.', false);
       }
 
-      if (!enteredCode || enteredCode !== pendingVerificationCode) {
-        return showVendorBanner('Invalid verification code. Please check the 6-digit code sent to your email and try again.', false);
+      signupEmailLocked = true;
+      if (emailInput) {
+        emailInput.value = signupCodeEmail;
+        emailInput.readOnly = true;
+      }
+      const sendBtn = document.getElementById('sendSignupCodeBtn');
+      if (sendBtn) {
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'Verified';
+      }
+      document.getElementById('signupCodeEntryControls')?.classList.add('hidden');
+      document.getElementById('signupVerifiedTag')?.classList.remove('hidden');
+      const statusEl = document.getElementById('signupCodeStatus');
+      if (statusEl) statusEl.textContent = `Verified & locked: ${signupCodeEmail} (cannot be edited).`;
+      showVendorBanner(`Email ${signupCodeEmail} is verified and locked. Complete the rest of your form and submit.`, true);
+    }
+
+    async function sendLoginVerificationCode() {
+      const email = (document.getElementById('loginVendorEmail')?.value || '').trim().toLowerCase();
+      const hintEl = document.getElementById('loginCodeHintText');
+      const btn = document.getElementById('sendLoginCodeBtn');
+
+      if (!email || !email.includes('@')) {
+        return showLoginNotice('Enter your registered vendor email first, then tap "Send Login Code".', false);
       }
 
-      isEmailCodeVerified = true;
-      document.getElementById('emailVerifiedBadge')?.classList.remove('hidden');
-      if (statusEl) statusEl.textContent = `Email verified for ${email}.`;
-      showVendorBanner(`Email ${email} verified successfully!`, true);
+      let matched = null;
+      try {
+        const localList = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
+        if (Array.isArray(localList)) {
+          matched = localList.find(v => String(v.email || '').toLowerCase() === email) || null;
+        }
+      } catch {}
+
+      loginCode = String(Math.floor(100000 + Math.random() * 900000));
+      loginCodeEmail = email;
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Sending...';
+      }
+
+      const delivery = await sendEmailCodePayload(email, matched?.owner_name || matched?.store_name || 'Vendor', loginCode, 'login');
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Resend Code';
+      }
+
+      if (delivery.sent) {
+        if (hintEl) hintEl.textContent = `6-digit sign-in code sent to ${email} (check Inbox & Spam).`;
+        showLoginNotice(`Sign-in verification code sent to ${email}.`, true);
+      } else {
+        if (hintEl) hintEl.textContent = `Delivery warning: ${delivery.reason}`;
+        showLoginNotice(`Email server reported: ${delivery.reason}. Check /api/send-email logs/environment variables.`, false);
+      }
+    }
+
+    function renderLoggedInVendor(vendor) {
+      const card = document.getElementById('loggedInVendorCard');
+      if (!card) return;
+      if (!vendor) {
+        card.classList.add('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+      document.getElementById('loggedInVendorTitle').textContent =
+        `${vendor.store_name || 'Vendor Store'} — Status: ${String(vendor.status || 'pending').toUpperCase()}`;
+      document.getElementById('loggedInVendorMeta').textContent =
+        `Owner: ${vendor.owner_name || ''} • Email: ${vendor.email || ''} • Pickup: ${vendor.uyo_pickup_address || ''}`;
+    }
+
+    function handleVendorPortalLogin(event) {
+      event.preventDefault();
+      const email = (document.getElementById('loginVendorEmail')?.value || '').trim().toLowerCase();
+      const pass = (document.getElementById('loginVendorPass')?.value || '').trim();
+      const codeEntered = (document.getElementById('loginVerifyCodeInput')?.value || '').trim();
+
+      let matched = null;
+      try {
+        const localList = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
+        if (Array.isArray(localList)) {
+          matched = localList.find(v => String(v.email || '').toLowerCase() === email) || null;
+        }
+      } catch {}
+
+      if (!matched) {
+        return showLoginNotice('No vendor account found with that email in this browser. Register below first.', false);
+      }
+
+      if (matched.portal_password && matched.portal_password !== pass) {
+        return showLoginNotice('Incorrect password for this vendor account.', false);
+      }
+
+      if (!loginCode || loginCodeEmail !== email) {
+        return showLoginNotice('Tap "Send Login Code" to receive a 6-digit verification code at your registered email before signing in.', false);
+      }
+
+      if (!codeEntered || codeEntered !== loginCode) {
+        return showLoginNotice('Invalid 6-digit login code. Check your email and enter the code sent to you.', false);
+      }
+
+      loginCode = '';
+      loginCodeEmail = '';
+      localStorage.setItem(LOCAL_VENDOR_SESSION_KEY, JSON.stringify(matched));
+      renderLoggedInVendor(matched);
+      showLoginNotice(`Verified & signed in to ${matched.store_name} (${String(matched.status || 'pending').toUpperCase()}).`, true);
+    }
+
+    function handleVendorPortalLogout() {
+      localStorage.removeItem(LOCAL_VENDOR_SESSION_KEY);
+      renderLoggedInVendor(null);
+      document.getElementById('vendorLoginForm')?.reset();
+      document.getElementById('vendorLoginNotice')?.classList.add('hidden');
+      const hintEl = document.getElementById('loginCodeHintText');
+      if (hintEl) hintEl.textContent = '';
     }
 
     function initStateDropdown(defaultState = 'Akwa Ibom') {
@@ -837,109 +1097,19 @@
       wrap.classList.toggle('hidden', val !== triggerValue);
     }
 
+    function toggleCategoriesDrawer() {
+      const body = document.getElementById('categoriesDrawerBody');
+      const badge = document.getElementById('categoriesToggleBadge');
+      if (!body) return;
+      const opening = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !opening);
+      if (badge) badge.textContent = opening ? 'Done ↑' : 'Select ↓';
+    }
+
     function toggleOthersCategoryBox() {
       const checked = Boolean(document.getElementById('catOthersCheckbox')?.checked);
       document.getElementById('regCategoriesOtherWrap')?.classList.toggle('hidden', !checked);
-    }
-
-    function toggleLoginPasswordVisibility() {
-      const inp = document.getElementById('loginVendorPass');
-      if (!inp) return;
-      inp.type = inp.type === 'password' ? 'text' : 'password';
-    }
-
-    function openSellerTermsModal() {
-      document.getElementById('sellerTermsModal')?.classList.remove('hidden');
-    }
-
-    function closeSellerTermsModal() {
-      document.getElementById('sellerTermsModal')?.classList.add('hidden');
-    }
-
-    function acceptSellerTerms() {
-      const cb = document.getElementById('regAgreeTerms');
-      if (cb) cb.checked = true;
-      closeSellerTermsModal();
-    }
-
-    function showVendorBanner(msg, isOk = true) {
-      const el = document.getElementById('vendorStatusBanner');
-      if (!el) return;
-      el.textContent = msg;
-      el.className = `text-xs font-semibold p-3.5 rounded-xl ${
-        isOk
-          ? 'bg-emerald-950/85 text-emerald-300 border border-emerald-500/35'
-          : 'bg-rose-950/85 text-rose-300 border border-rose-500/35'
-      }`;
-      el.classList.remove('hidden');
-      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-
-    function showLoginNotice(msg, isOk = true) {
-      const el = document.getElementById('vendorLoginNotice');
-      if (!el) return;
-      el.textContent = msg;
-      el.className = `text-xs font-semibold p-3 rounded-xl ${
-        isOk
-          ? 'bg-emerald-950/85 text-emerald-300 border border-emerald-500/35'
-          : 'bg-rose-950/85 text-rose-300 border border-rose-500/35'
-      }`;
-      el.classList.remove('hidden');
-    }
-
-    function renderLoggedInVendor(vendor) {
-      const card = document.getElementById('loggedInVendorCard');
-      if (!card) return;
-      if (!vendor) {
-        card.classList.add('hidden');
-        return;
-      }
-      card.classList.remove('hidden');
-      document.getElementById('loggedInVendorTitle').textContent =
-        `${vendor.store_name || 'Vendor Store'} — Status: ${String(vendor.status || 'pending').toUpperCase()}`;
-      document.getElementById('loggedInVendorMeta').textContent =
-        `Owner: ${vendor.owner_name || ''} • Email: ${vendor.email || ''} • Pickup: ${vendor.uyo_pickup_address || ''}`;
-    }
-
-    function handleVendorPortalLogin(event) {
-      event.preventDefault();
-      const email = (document.getElementById('loginVendorEmail')?.value || '').trim().toLowerCase();
-      const pass = (document.getElementById('loginVendorPass')?.value || '').trim();
-
-      let matched = null;
-      try {
-        const localList = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
-        if (Array.isArray(localList)) {
-          matched = localList.find(v => String(v.email || '').toLowerCase() === email) || null;
-        }
-      } catch {}
-
-      if (!matched) {
-        return showLoginNotice('No vendor application found with that email in this browser. Register below first.', false);
-      }
-
-      if (matched.portal_password && matched.portal_password !== pass) {
-        return showLoginNotice('Incorrect password for this vendor account.', false);
-      }
-
-      localStorage.setItem(LOCAL_VENDOR_SESSION_KEY, JSON.stringify(matched));
-      renderLoggedInVendor(matched);
-      showLoginNotice(`Signed in as ${matched.store_name} (${String(matched.status || 'pending').toUpperCase()}).`, true);
-    }
-
-    function handleVendorPortalLogout() {
-      localStorage.removeItem(LOCAL_VENDOR_SESSION_KEY);
-      renderLoggedInVendor(null);
-      document.getElementById('vendorLoginForm')?.reset();
-      document.getElementById('vendorLoginNotice')?.classList.add('hidden');
-    }
-
-    function mapFiles(fileList) {
-      return Array.from(fileList || []).map(f => ({
-        name: f.name,
-        size: f.size,
-        type: f.type || 'application/octet-stream'
-      }));
+      updateCategoriesSummary();
     }
 
     function collectSelectedCategories() {
@@ -963,19 +1133,34 @@
       return { selected, hasOthers };
     }
 
+    function updateCategoriesSummary() {
+      const { selected } = collectSelectedCategories();
+      const sumEl = document.getElementById('selectedCategoriesSummary');
+      if (!sumEl) return;
+      sumEl.textContent = selected.length
+        ? `Selected (${selected.length}): ${selected.join(', ')}`
+        : 'Tap to toggle & choose categories (including Others)';
+    }
+
+    function toggleLoginPasswordVisibility() {
+      const inp = document.getElementById('loginVendorPass');
+      if (!inp) return;
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function mapFiles(fileList) {
+      return Array.from(fileList || []).map(f => ({
+        name: f.name,
+        size: f.size,
+        type: f.type || 'application/octet-stream'
+      }));
+    }
+
     async function submitVendorApplication(event) {
       event.preventDefault();
 
-      const emailVal = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
-      const enteredCode = (document.getElementById('regVerificationCode')?.value || '').trim();
-
-      if (!isEmailCodeVerified || emailVal !== verifiedEmailAddress) {
-        if (pendingVerificationCode && enteredCode === pendingVerificationCode && emailVal === verifiedEmailAddress) {
-          isEmailCodeVerified = true;
-          document.getElementById('emailVerifiedBadge')?.classList.remove('hidden');
-        } else {
-          return showVendorBanner('Please send and verify the 6-digit verification code sent to your email before submitting.', false);
-        }
+      if (!signupEmailLocked) {
+        return showVendorBanner('Please tap "Verify Email" and enter the 6-digit code sent to your email so your verified email is locked before submitting.', false);
       }
 
       if (!document.getElementById('regAgreeTerms')?.checked) {
@@ -985,10 +1170,11 @@
 
       const { selected: splitCategories, hasOthers } = collectSelectedCategories();
       if (!splitCategories.length) {
+        document.getElementById('categoriesDrawerBody')?.classList.remove('hidden');
         return showVendorBanner(
           hasOthers
             ? 'Please type what other non-fashion items/categories you want to sell.'
-            : 'Please choose at least one non-fashion category you want to sell (or select Others and type it).',
+            : 'Please tap "Select ↓" and choose at least one non-fashion category you want to sell (or Others).',
           false
         );
       }
@@ -1066,7 +1252,7 @@
           id: vendorId,
           store_name: (document.getElementById('regStoreName')?.value || '').trim(),
           owner_name: (document.getElementById('regOwnerName')?.value || '').trim(),
-          email: emailVal,
+          email: signupCodeEmail,
           email_verified: true,
           phone: phoneVal,
           whatsapp_phone: phoneVal,
@@ -1114,35 +1300,49 @@
           localStorage.setItem(LOCAL_VENDORS_KEY, JSON.stringify(nextList));
         } catch {}
 
-        try {
-          await fetch(SEND_EMAIL_ENDPOINT, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              type: 'vendor_registration',
-              notifyCustomer: true,
-              notifyAdmin: true,
-              customerEmail: vendorRecord.email,
-              customerName: vendorRecord.owner_name,
-              storeName: vendorRecord.store_name,
-              uyoPickupAddress: vendorRecord.uyo_pickup_address,
-              howHeardAboutUs: vendorRecord.how_heard_about_us,
-              emailVerified: true,
-              termsVersion: TERMS_VERSION,
-              termsAcceptedAt: nowIso
-            })
-          });
-        } catch {}
+        await postEmailApi({
+          type: 'vendor_registration_confirmation',
+          to: vendorRecord.email,
+          customerEmail: vendorRecord.email,
+          customerName: vendorRecord.owner_name,
+          notifyCustomer: true,
+          notifyAdmin: false,
+          storeName: vendorRecord.store_name,
+          uyoPickupAddress: vendorRecord.uyo_pickup_address
+        });
+
+        await notifyAdminOfVendorEvent('vendor_registered', {
+          vendorId: vendorRecord.id,
+          storeName: vendorRecord.store_name,
+          ownerName: vendorRecord.owner_name,
+          vendorEmail: vendorRecord.email,
+          phone: vendorRecord.phone,
+          uyoPickupAddress: vendorRecord.uyo_pickup_address,
+          categories: vendorRecord.allowed_categories.join(', '),
+          howHeardAboutUs: vendorRecord.how_heard_about_us,
+          termsVersion: TERMS_VERSION,
+          termsAcceptedAt: nowIso
+        });
+
+        signupEmailLocked = false;
+        signupCode = '';
+        signupCodeEmail = '';
+        const emailInput = document.getElementById('regEmail');
+        if (emailInput) emailInput.readOnly = false;
+        const sendBtn = document.getElementById('sendSignupCodeBtn');
+        if (sendBtn) {
+          sendBtn.disabled = false;
+          sendBtn.textContent = 'Verify Email';
+        }
+        document.getElementById('signupCodeRow')?.classList.add('hidden');
+        document.getElementById('signupCodeEntryControls')?.classList.remove('hidden');
+        document.getElementById('signupVerifiedTag')?.classList.add('hidden');
 
         document.getElementById('vendorApplicationForm')?.reset();
-        pendingVerificationCode = '';
-        verifiedEmailAddress = '';
-        isEmailCodeVerified = false;
-        document.getElementById('emailVerifiedBadge')?.classList.add('hidden');
-        const statusEl = document.getElementById('emailVerifyStatusText');
-        if (statusEl) statusEl.textContent = 'Click "Send Verification Code" to receive a 6-digit code at your email address.';
-        const sendBtn = document.getElementById('sendVerifyCodeBtn');
-        if (sendBtn) sendBtn.textContent = 'Send Verification Code';
+        document.getElementById('categoriesDrawerBody')?.classList.add('hidden');
+        const catBadge = document.getElementById('categoriesToggleBadge');
+        if (catBadge) catBadge.textContent = 'Select ↓';
+        updateCategoriesSummary();
 
         document.getElementById('regCategoriesOtherWrap')?.classList.add('hidden');
         document.getElementById('regCountryOtherWrap')?.classList.add('hidden');
@@ -1154,7 +1354,7 @@
         initStateDropdown('Akwa Ibom');
 
         showVendorBanner(
-          `Application submitted for "${vendorRecord.store_name}". Your email is verified, your account is Pending Approval, and your acceptance of the Seller Agreement has been recorded.`,
+          `Application submitted for "${vendorRecord.store_name}". Pending approval, and an alert has been dispatched for ${ADMIN_ALERT_EMAIL}.`,
           true
         );
       } finally {
@@ -1166,6 +1366,7 @@
     }
 
     initStateDropdown('Akwa Ibom');
+    updateCategoriesSummary();
     try {
       const savedSession = JSON.parse(localStorage.getItem(LOCAL_VENDOR_SESSION_KEY) || 'null');
       if (savedSession) renderLoggedInVendor(savedSession);
