@@ -670,7 +670,7 @@
         </div>
       </div>
 
-      <div class="px-5 py-3.5 border-t border-amber-500/25 bg-[#120e08] flex items-center justify-end gap-2">
+      <div class="px-5 py-3.5 border-b-0 border-t border-amber-500/25 bg-[#120e08] flex items-center justify-end gap-2">
         <button type="button" onclick="closeSellerTermsModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-stone-300 bg-stone-900 border border-stone-700">
           Close
         </button>
@@ -965,20 +965,33 @@
     }
 
     async function lookupAllVendors(emailFilter = '') {
-      let combined = [];
-      if (window.SekiflexStore && typeof window.SekiflexStore.getVendors === 'function') {
-        try {
-          const storeList = await window.SekiflexStore.getVendors();
-          if (Array.isArray(storeList)) combined = combined.concat(storeList);
-        } catch {}
-      }
+      let localList = [];
       try {
-        const localList = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
-        if (Array.isArray(localList)) combined = combined.concat(localList);
+        const parsed = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
+        if (Array.isArray(parsed)) localList = parsed;
       } catch {}
 
+      const target = String(emailFilter || '').trim().toLowerCase();
+      if (target) {
+        const localMatch = localList.find(v => String(v?.email || '').trim().toLowerCase() === target);
+        if (localMatch && isVendorApproved(localMatch)) {
+          return localMatch;
+        }
+      }
+
+      let storeList = [];
+      if (window.SekiflexStore && typeof window.SekiflexStore.getVendors === 'function') {
+        try {
+          const remote = await Promise.race([
+            window.SekiflexStore.getVendors(),
+            new Promise(resolve => setTimeout(() => resolve([]), 3500))
+          ]);
+          if (Array.isArray(remote)) storeList = remote;
+        } catch {}
+      }
+
+      const combined = [...storeList, ...localList];
       if (!emailFilter) return combined;
-      const target = String(emailFilter).trim().toLowerCase();
       return combined.find(v => String(v?.email || '').trim().toLowerCase() === target) || null;
     }
 
@@ -1310,7 +1323,7 @@
       const mapped = [];
       for (const f of files) {
         const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
-        const maxSize = isPdf ? 1.5 * 1024 * 1024 : 350 * 1024;
+        const maxSize = isPdf ? 3 * 1024 * 1024 : 1.5 * 1024 * 1024;
         const previewUrl = await readFileAsDataUrl(f, maxSize);
         mapped.push({
           name: f.name,
@@ -1558,5 +1571,6 @@
     updateCategoriesSummary();
     clearActiveVendorSessionState();
   </script>
+  <script src="skf-ui-guard.js"></script>
 </body>
 </html>
