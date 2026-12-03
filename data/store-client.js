@@ -5,9 +5,12 @@
   const STORE_ADMIN_EMAIL = 'Sekiflexcollections@gmail.com';
   const ORDERS_FILE = 'data/orders.json';
   const CUSTOMERS_FILE = 'data/customers.json';
+  const VISITORS_FILE = 'data/visitors.json';
   const LOCAL_ORDERS_KEY = 'sekiflex_customer_orders_v1';
   const LOCAL_CUSTOMERS_KEY = 'sekiflex_customers_v1';
+  const LOCAL_VISITORS_KEY = 'sekiflex_shared_visitors_v1';
   const LOCAL_OTP_KEY = 'sekiflex_pending_otps_v1';
+  const MAX_STORED_VISITORS = 500;
 
   function encodeUtf8Base64(str) {
     const bytes = new TextEncoder().encode(str);
@@ -76,6 +79,21 @@
   function saveLocalCustomers(list) {
     try {
       localStorage.setItem(LOCAL_CUSTOMERS_KEY, JSON.stringify(list));
+    } catch {}
+  }
+
+  function getLocalVisitors() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(LOCAL_VISITORS_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveLocalVisitors(list) {
+    try {
+      localStorage.setItem(LOCAL_VISITORS_KEY, JSON.stringify(list.slice(0, MAX_STORED_VISITORS)));
     } catch {}
   }
 
@@ -180,6 +198,96 @@
       if (res.ok) return await res.json();
     } catch {}
     return null;
+  };
+
+  window.SekiflexStore.getVisitors = async function () {
+    let remote = [];
+    try {
+      const { items } = await readGithubJsonFile(VISITORS_FILE);
+      if (Array.isArray(items)) remote = items;
+    } catch {
+      try {
+        const res = await fetch(`./${VISITORS_FILE}?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) remote = data;
+        }
+      } catch {}
+    }
+
+    const local = getLocalVisitors();
+    const map = new Map();
+    [...remote, ...local].forEach(v => {
+      if (!v || !v.session_id) return;
+      map.set(String(v.session_id), { ...(map.get(String(v.session_id)) || {}), ...v });
+    });
+
+    const merged = Array.from(map.values())
+      .sort((a, b) => new Date(b.last_seen_at || b.visited_at || 0) - new Date(a.last_seen_at || a.visited_at || 0))
+      .slice(0, MAX_STORED_VISITORS);
+
+    saveLocalVisitors(merged);
+    return merged;
+  };
+
+  window.SekiflexStore.recordVisitor = async function (extra = {}) {
+    let sid = '';
+    try {
+      sid = sessionStorage.getItem('sekiflex_visitor_sid') || '';
+      if (!sid) {
+        sid = 'v_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+        sessionStorage.setItem('sekiflex_visitor_sid', sid);
+      }
+    } catch {
+      sid = 'v_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+    }
+
+    const nowIso = new Date().toISOString();
+    const entry = {
+      id: 'vis_' + sid,
+      session_id: sid,
+      page: window.location.pathname || 'index.html',
+      referrer: document.referrer || 'Direct',
+      user_agent: navigator.userAgent || '',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+      language: navigator.language || '',
+      visited_at: extra.visited_at || nowIso,
+      last_seen_at: nowIso,
+      ...extra
+    };
+
+    const local = getLocalVisitors();
+    const idx = local.findIndex(v => String(v.session_id) === String(sid));
+    if (idx >= 0) {
+      local[idx] = { ...local[idx], ...entry, visited_at: local[idx].visited_at || entry.visited_at };
+    } else {
+      local.unshift(entry);
+    }
+    saveLocalVisitors(local);
+
+    try {
+      const { items, sha } = await readGithubJsonFile(VISITORS_FILE);
+      const existingIdx = items.findIndex(v => String(v.session_id) === String(sid));
+      let nextItems;
+      if (existingIdx >= 0) {
+        nextItems = [...items];
+        nextItems[existingIdx] = {
+          ...nextItems[existingIdx],
+          ...entry,
+          visited_at: nextItems[existingIdx].visited_at || entry.visited_at
+        };
+      } else {
+        nextItems = [entry, ...items];
+      }
+      nextItems.sort((a, b) => new Date(b.last_seen_at || b.visited_at || 0) - new Date(a.last_seen_at || a.visited_at || 0));
+      nextItems = nextItems.slice(0, MAX_STORED_VISITORS);
+      await writeGithubJsonFile(VISITORS_FILE, nextItems, sha, `Visitor footprint ${sid}`);
+      saveLocalVisitors(nextItems);
+      return nextItems;
+    } catch (e) {
+      console.warn('GitHub visitor write error:', e);
+      return local;
+    }
   };
 
   window.SekiflexStore.getOrders = async function () {
