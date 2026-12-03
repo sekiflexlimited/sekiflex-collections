@@ -536,37 +536,57 @@
       localStorage.setItem(SHOP_SEEN_ORDER_STATUS_KEY, JSON.stringify(seenMap));
     }
 
+    function normalizeCategoryToken(val) {
+      return String(val || '')
+        .toLowerCase()
+        .replace(/&/g, 'and')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+        .replace(/\s+/g, '_');
+    }
+
     async function getMergedStorefrontProducts(baseProducts = []) {
       const baseList = Array.isArray(baseProducts) ? [...baseProducts] : [];
       const seenIds = new Set(baseList.map(p => String(p?.id || '')));
       if (!window.SekiflexStore) return baseList;
 
       try {
-        const [vendors, approvedVendorProds] = await Promise.all([
+        const [vendors, vendorProds] = await Promise.all([
           typeof window.SekiflexStore.getVendors === 'function'
-            ? window.SekiflexStore.getVendors()
+            ? window.SekiflexStore.getVendors().catch(() => [])
             : Promise.resolve([]),
           typeof window.SekiflexStore.getVendorProducts === 'function'
-            ? window.SekiflexStore.getVendorProducts({ approvedOnly: true })
+            ? window.SekiflexStore.getVendorProducts().catch(() => [])
             : Promise.resolve([])
         ]);
 
-        const approvedVendorIds = new Set(
-          (Array.isArray(vendors) ? vendors : [])
-            .filter(v => v && v.is_approved === true && String(v.status || '').toLowerCase() === 'approved')
-            .map(v => String(v.id))
-        );
+        const blockedVendorIds = new Set();
+        const blockedVendorNames = new Set();
 
-        const eligibleVendorProds = (Array.isArray(approvedVendorProds) ? approvedVendorProds : []).filter(p => {
+        (Array.isArray(vendors) ? vendors : []).forEach(v => {
+          if (!v) return;
+          const vStatus = String(v.status || '').toLowerCase();
+          if (vStatus === 'declined' || vStatus === 'suspended' || v.is_declined === true) {
+            if (v.id) blockedVendorIds.add(String(v.id));
+            if (v.store_name) blockedVendorNames.add(String(v.store_name).trim().toLowerCase());
+          }
+        });
+
+        const approvedVendorProds = (Array.isArray(vendorProds) ? vendorProds : []).filter(p => {
           if (!p || !p.id) return false;
-          if (p.is_approved !== true || String(p.status || '').toLowerCase() !== 'approved') return false;
-          if (approvedVendorIds.size && p.vendor_id && !approvedVendorIds.has(String(p.vendor_id))) return false;
+          const prodStatus = String(p.status || p.approval_status || '').toLowerCase();
+          const isApproved = p.is_approved === true || prodStatus === 'approved';
+          if (!isApproved) return false;
+
+          if (p.vendor_id && blockedVendorIds.has(String(p.vendor_id))) return false;
+          if (p.vendor_store_name && blockedVendorNames.has(String(p.vendor_store_name).trim().toLowerCase())) return false;
           if (seenIds.has(String(p.id))) return false;
+
           seenIds.add(String(p.id));
           return true;
         });
 
-        return [...baseList, ...eligibleVendorProds];
+        return [...baseList, ...approvedVendorProds];
       } catch {
         return baseList;
       }
@@ -641,6 +661,24 @@
       applyCatalogFilters();
     }
 
+    function matchesCategory(prod, catId) {
+      if (catId === 'ALL') return true;
+      const targetCat = (allCategories || []).find(c => String(c.id) === String(catId));
+      const candidates = [
+        prod?.category_id,
+        prod?.category_name,
+        prod?.category
+      ].filter(Boolean);
+      const targetTokens = new Set(
+        [catId, targetCat?.id, targetCat?.name]
+          .filter(Boolean)
+          .map(normalizeCategoryToken)
+      );
+      return candidates.some(val =>
+        String(val) === String(catId) || targetTokens.has(normalizeCategoryToken(val))
+      );
+    }
+
     function filterCategory(catId, btnEl) {
       activeCategory = catId;
       document.querySelectorAll('.cat-btn').forEach(b => {
@@ -659,7 +697,7 @@
       if (!bar) return;
       bar.innerHTML = `<button type="button" onclick="filterCategory('ALL', this)" class="cat-btn ${activeCategory === 'ALL' ? 'bg-amber-500 text-stone-950 font-extrabold' : 'bg-[#16130f] border border-amber-400/20 text-stone-300 font-semibold'} text-[11px] px-3 py-1 rounded-full whitespace-nowrap">All Items (${allProducts.length})</button>`;
       (cats || []).forEach(c => {
-        const countInCat = allProducts.filter(p => String(p.category_id) === String(c.id)).length;
+        const countInCat = allProducts.filter(p => matchesCategory(p, c.id)).length;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `cat-btn ${String(activeCategory) === String(c.id) ? 'bg-amber-500 text-stone-950 font-extrabold' : 'bg-[#16130f] border border-amber-400/20 text-stone-300 font-semibold'} text-[11px] px-3 py-1 rounded-full whitespace-nowrap`;
@@ -672,7 +710,7 @@
     function applyCatalogFilters() {
       let filtered = [...allProducts];
       if (activeCategory !== 'ALL') {
-        filtered = filtered.filter(p => String(p.category_id) === String(activeCategory));
+        filtered = filtered.filter(p => matchesCategory(p, activeCategory));
       }
       if (searchQuery) {
         filtered = filtered.filter(p => `${p.name || ''} ${p.description || ''} ${p.vendor_store_name || ''}`.toLowerCase().includes(searchQuery));
