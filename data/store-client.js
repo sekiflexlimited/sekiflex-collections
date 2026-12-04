@@ -16,6 +16,7 @@
   const LEGACY_LOCAL_VENDORS_KEY = 'sekiflex_local_vendors_v1';
   const LEGACY_LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_local_vendor_products_v1';
   const LOCAL_OTP_KEY = 'sekiflex_pending_otps_v1';
+  const LOCAL_PRODUCTS_CACHE_KEY = 'sekiflex_products_cache';
   const MAX_STORED_VISITORS = 500;
   const MAX_INLINE_DOC_CHARS = 650000; // ~485 KB base64 safe budget
 
@@ -183,14 +184,30 @@
     if (!p || typeof p !== 'object') return p;
     const rawStatus = String(p.status || p.approval_status || 'pending').trim().toLowerCase();
     const status = rawStatus === 'pending_approval' ? 'pending' : rawStatus;
-    const isApproved = p.is_approved === true || status === 'approved';
+    const isApproved = p.is_approved === true || p.approved === true || status === 'approved';
     const finalStatus = isApproved ? 'approved' : status;
+    const vendorId = String(p.vendor_id || p.vendorId || '').trim();
+    const vendorEmail = normalizeEmail(p.vendor_email || p.vendorEmail || '');
+    const numericPrice = Number(p.base_price ?? p.price ?? 0) || 0;
+    const images = Array.isArray(p.images)
+      ? p.images.filter(Boolean)
+      : (p.image ? [p.image] : (p.image_url ? [p.image_url] : []));
+
     return {
       ...p,
+      id: String(p.id || ('vprod_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))),
+      vendor_id: vendorId,
+      vendorId: vendorId,
+      vendor_email: vendorEmail,
       status: finalStatus,
       approval_status: finalStatus === 'pending' ? 'pending_approval' : finalStatus,
       is_approved: isApproved,
-      is_active: isApproved
+      approved: isApproved,
+      is_active: isApproved,
+      base_price: numericPrice,
+      images,
+      image: images[0] || p.image || '',
+      source: p.source || 'vendor'
     };
   }
 
@@ -198,12 +215,16 @@
     const combined = [
       ...readArrayStorage(LEGACY_LOCAL_VENDOR_PRODUCTS_KEY),
       ...readArrayStorage(LOCAL_VENDOR_PRODUCTS_KEY)
-    ].map(normalizeVendorProductRecord);
+    ]
+      .filter(p => p && typeof p === 'object' && p.id)
+      .map(normalizeVendorProductRecord);
     return dedupeByKey(combined, p => p.id);
   }
 
   function saveLocalVendorProducts(list) {
-    const arr = (Array.isArray(list) ? list : []).map(normalizeVendorProductRecord);
+    const arr = (Array.isArray(list) ? list : [])
+      .filter(p => p && typeof p === 'object' && p.id)
+      .map(normalizeVendorProductRecord);
     writeArrayStorage(LOCAL_VENDOR_PRODUCTS_KEY, arr);
     writeArrayStorage(LEGACY_LOCAL_VENDOR_PRODUCTS_KEY, arr);
   }
@@ -228,6 +249,7 @@
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) return data;
+        if (Array.isArray(data?.products)) return data.products;
       }
     } catch {}
     return [];
@@ -259,6 +281,7 @@
         try {
           const parsed = JSON.parse(decodeUtf8Base64(data.content));
           if (Array.isArray(parsed)) items = parsed;
+          else if (Array.isArray(parsed?.products)) items = parsed.products;
         } catch {}
       }
       if (!items.length && !data?.sha) {
@@ -430,12 +453,15 @@
       3500,
       { items: [], sha: null }
     );
-    const remote = (Array.isArray(rawRemote) ? rawRemote : []).map(normalizeVendorProductRecord);
-    const map = new Map();
+    const remote = (Array.isArray(rawRemote) ? rawRemote : [])
+      .filter(p => p && typeof p === 'object' && p.id)
+      .map(normalizeVendorProductRecord);
 
+    const map = new Map();
     [...local, ...remote].forEach(p => {
-      if (!p || !p.id) return;
-      map.set(String(p.id), normalizeVendorProductRecord({ ...(map.get(String(p.id)) || {}), ...p }));
+      const key = String(p.id);
+      const prev = map.get(key) || {};
+      map.set(key, normalizeVendorProductRecord({ ...prev, ...p }));
     });
 
     let merged = Array.from(map.values()).sort(
@@ -444,8 +470,18 @@
     saveLocalVendorProducts(merged);
 
     if (options.vendorId) {
-      merged = merged.filter(p => String(p.vendor_id) === String(options.vendorId));
+      const targetVendorId = String(options.vendorId).trim();
+      const targetEmail = normalizeEmail(options.vendorEmail || '');
+      merged = merged.filter(p => {
+        const matchesId = String(p.vendor_id || p.vendorId || '').trim() === targetVendorId;
+        const matchesEmail = targetEmail && normalizeEmail(p.vendor_email || p.vendorEmail || '') === targetEmail;
+        return matchesId || matchesEmail;
+      });
+    } else if (options.vendorEmail) {
+      const targetEmail = normalizeEmail(options.vendorEmail);
+      merged = merged.filter(p => normalizeEmail(p.vendor_email || p.vendorEmail || '') === targetEmail);
     }
+
     if (options.status) {
       const targetStatus = String(options.status).toLowerCase() === 'pending_approval'
         ? 'pending'
@@ -460,22 +496,30 @@
 
   window.SekiflexStore.createVendorProduct = async function (prodObj) {
     const nowIso = new Date().toISOString();
+    const existingList = getLocalVendorProducts();
+    const existing = prodObj?.id
+      ? existingList.find(p => String(p.id) === String(prodObj.id)) || {}
+      : {};
+
     const record = normalizeVendorProductRecord({
+      ...existing,
       ...prodObj,
-      id: prodObj.id || ('vprod_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+      id: prodObj.id || existing.id || ('vprod_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
       is_approved: false,
+      approved: false,
       status: 'pending',
-      created_at: prodObj.created_at || nowIso,
+      created_at: existing.created_at || prodObj.created_at || nowIso,
       updated_at: nowIso
     });
 
-    const local = getLocalVendorProducts().filter(p => String(p.id) !== String(record.id));
+    const local = existingList.filter(p => String(p.id) !== String(record.id));
     local.unshift(record);
     saveLocalVendorProducts(local);
 
     try {
       const { items, sha } = await readGithubJsonFile(VENDOR_PRODUCTS_FILE);
-      const filtered = items.filter(p => String(p.id) !== String(record.id));
+      const remoteList = Array.isArray(items) ? items.map(normalizeVendorProductRecord) : [];
+      const filtered = remoteList.filter(p => String(p.id) !== String(record.id));
       filtered.unshift(record);
       await writeGithubJsonFile(VENDOR_PRODUCTS_FILE, filtered, sha, `Submit vendor product ${record.name}`);
     } catch (e) {
@@ -486,24 +530,41 @@
   };
 
   window.SekiflexStore.updateVendorProduct = async function (productId, updates) {
-    const all = getLocalVendorProducts();
-    const target = all.find(p => String(p.id) === String(productId));
+    const localAll = getLocalVendorProducts();
+    let target = localAll.find(p => String(p.id) === String(productId));
+
+    let remoteItems = [];
+    let remoteSha = null;
+    try {
+      const remoteData = await readGithubJsonFile(VENDOR_PRODUCTS_FILE);
+      remoteItems = Array.isArray(remoteData?.items) ? remoteData.items.map(normalizeVendorProductRecord) : [];
+      remoteSha = remoteData?.sha || null;
+      if (!target) {
+        target = remoteItems.find(p => String(p.id) === String(productId));
+      }
+    } catch {}
+
     if (!target) return null;
+
     const nextProd = normalizeVendorProductRecord({
       ...target,
       ...(updates || {}),
       updated_at: new Date().toISOString()
     });
 
-    const local = all.filter(p => String(p.id) !== String(nextProd.id));
-    local.unshift(nextProd);
-    saveLocalVendorProducts(local);
+    const nextLocal = localAll.filter(p => String(p.id) !== String(nextProd.id));
+    nextLocal.unshift(nextProd);
+    saveLocalVendorProducts(nextLocal);
 
     try {
-      const { items, sha } = await readGithubJsonFile(VENDOR_PRODUCTS_FILE);
-      const filtered = items.filter(p => String(p.id) !== String(nextProd.id));
-      filtered.unshift(nextProd);
-      await writeGithubJsonFile(VENDOR_PRODUCTS_FILE, filtered, sha, `Update vendor product ${nextProd.id} -> ${nextProd.status}`);
+      const filteredRemote = remoteItems.filter(p => String(p.id) !== String(nextProd.id));
+      filteredRemote.unshift(nextProd);
+      await writeGithubJsonFile(
+        VENDOR_PRODUCTS_FILE,
+        filteredRemote,
+        remoteSha,
+        `Update vendor product ${nextProd.id} -> ${nextProd.status}`
+      );
     } catch (e) {
       console.warn('GitHub vendor product update note:', e);
     }
@@ -512,15 +573,54 @@
   };
 
   window.SekiflexStore.getProducts = async function () {
+    let storeProducts = [];
     try {
       const res = await fetch(`./data/products.json?t=${Date.now()}`, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data)) return data;
-        if (Array.isArray(data?.products)) return data.products;
+        if (Array.isArray(data)) storeProducts = data;
+        else if (Array.isArray(data?.products)) storeProducts = data.products;
       }
     } catch {}
-    return JSON.parse(localStorage.getItem('sekiflex_products_cache') || '[]');
+
+    if (!storeProducts.length) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(LOCAL_PRODUCTS_CACHE_KEY) || '[]');
+        if (Array.isArray(cached)) {
+          storeProducts = cached.filter(p => p && p.source !== 'vendor');
+        }
+      } catch {}
+    } else {
+      try {
+        localStorage.setItem(LOCAL_PRODUCTS_CACHE_KEY, JSON.stringify(storeProducts));
+      } catch {}
+    }
+
+    let approvedVendorProducts = [];
+    try {
+      approvedVendorProducts = await window.SekiflexStore.getVendorProducts({ approvedOnly: true });
+    } catch {
+      approvedVendorProducts = getLocalVendorProducts().filter(
+        p => p.is_approved === true && String(p.status || '').toLowerCase() === 'approved'
+      );
+    }
+
+    const mergedMap = new Map();
+    storeProducts.forEach(p => {
+      if (!p || typeof p !== 'object') return;
+      const key = String(p.id || p.slug || p.name || '').trim().toLowerCase();
+      if (key) mergedMap.set(key, p);
+    });
+    approvedVendorProducts.forEach(vp => {
+      if (!vp || typeof vp !== 'object') return;
+      const key = String(vp.id || vp.slug || vp.name || '').trim().toLowerCase();
+      if (key) {
+        const existing = mergedMap.get(key) || {};
+        mergedMap.set(key, { ...existing, ...vp, source: 'vendor' });
+      }
+    });
+
+    return Array.from(mergedMap.values());
   };
 
   window.SekiflexStore.getConfig = async function () {
