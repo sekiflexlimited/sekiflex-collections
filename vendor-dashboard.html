@@ -320,7 +320,7 @@
       } catch {}
 
       const params = new URLSearchParams(window.location.search);
-      const queryRef = String(params.get('vendor') || '').trim().toLowerCase();
+      const queryRef = String(params.get('vendor') || params.get('vendorEmail') || '').trim().toLowerCase();
 
       let localList = [];
       try {
@@ -495,10 +495,17 @@
     }
 
     function belongsToActiveVendor(p) {
-      if (!p || !activeVendor) return false;
-      const sameId = activeVendor.id && String(p.vendor_id || '') === String(activeVendor.id);
-      const sameEmail = activeVendor.email && String(p.vendor_email || '').trim().toLowerCase() === String(activeVendor.email).trim().toLowerCase();
-      return Boolean(sameId || sameEmail);
+      if (!p || typeof p !== 'object' || !activeVendor) return false;
+      const myId = String(activeVendor.id || activeVendor.vendor_id || '').trim();
+      const myEmail = String(activeVendor.email || activeVendor.vendor_email || '').trim().toLowerCase();
+      if (!myId && !myEmail) return false;
+
+      const prodId = String(p.vendor_id || p.vendorId || '').trim();
+      const prodEmail = String(p.vendor_email || p.vendorEmail || '').trim().toLowerCase();
+
+      const sameId = Boolean(myId && prodId && myId === prodId);
+      const sameEmail = Boolean(myEmail && prodEmail && myEmail === prodEmail);
+      return sameId || sameEmail;
     }
 
     function collectLocalVendorProducts() {
@@ -528,7 +535,15 @@
         renderVendorProductsList(localMine);
 
         if (window.SekiflexStore && typeof window.SekiflexStore.getVendorProducts === 'function') {
-          const remote = await withTimeout(window.SekiflexStore.getVendorProducts(), 4000, null);
+          const remote = await withTimeout(
+            window.SekiflexStore.getVendorProducts({
+              vendorId: activeVendor.id || activeVendor.vendor_id || '',
+              vendorEmail: activeVendor.email || activeVendor.vendor_email || '',
+              strictOwner: true
+            }),
+            4000,
+            null
+          );
           if (Array.isArray(remote)) {
             const seen = new Set();
             const merged = [...localMine, ...remote].filter(p => {
@@ -577,6 +592,9 @@
         const fileTooLarge = Boolean(file && file.size > MAX_IMAGE_BYTES);
         const uploadedDataUrl = await withTimeout(readFileAsDataUrl(file), 3000, '');
         const finalImage = uploadedDataUrl || (isSafeImageUrl(manualUrl) ? manualUrl : '');
+        const cleanVendorId = String(activeVendor.id || activeVendor.vendor_id || '').trim();
+        const cleanVendorEmail = String(activeVendor.email || activeVendor.vendor_email || '').trim().toLowerCase();
+
         const prodRecord = {
           id: 'VPROD-' + Date.now(),
           name,
@@ -586,9 +604,11 @@
           description,
           image_url: finalImage,
           images: finalImage ? [finalImage] : [],
-          vendor_id: activeVendor.id,
-          vendor_email: activeVendor.email,
+          vendor_id: cleanVendorId,
+          vendorId: cleanVendorId,
+          vendor_email: cleanVendorEmail,
           vendor_store_name: activeVendor.store_name,
+          source: 'vendor',
           status: 'pending',
           is_approved: false,
           created_at: new Date().toISOString()
