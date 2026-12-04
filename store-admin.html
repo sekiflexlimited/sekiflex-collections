@@ -160,7 +160,7 @@
           <div id="selectedPhotosPreviewGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2.5 pt-1"></div>
         </div>
 
-        <div class="flex items-center justify-end gap-2.5">
+        <div class="flex items-center justify-end gap-2.5 flex-wrap">
           <p id="productFormStatus" class="text-xs font-bold text-amber-300 mr-auto"></p>
           <button type="submit" id="saveProductBtn"
             class="bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 text-xs font-extrabold px-5 py-3 rounded-xl transition shadow-lg">
@@ -506,6 +506,16 @@
     );
     let currentProductImages = [];
 
+    function safeSetLocalStorage(key, value) {
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch (err) {
+        console.warn(`Storage quota warning for ${key}:`, err);
+        return false;
+      }
+    }
+
     function isStoreOnlyProduct(item) {
       if (!item || typeof item !== 'object') return false;
       const source = String(item.source || item.created_by || item.owner || item.origin || '').toLowerCase().trim();
@@ -563,8 +573,8 @@
 
     async function togglePauseReceiveEmail() {
       receiveEmailPaused = !receiveEmailPaused;
-      localStorage.setItem(PAUSE_RECEIVE_EMAIL_KEY, receiveEmailPaused ? '1' : '0');
-      localStorage.setItem(PAUSE_VENDOR_EMAILS_KEY, receiveEmailPaused ? '1' : '0');
+      safeSetLocalStorage(PAUSE_RECEIVE_EMAIL_KEY, receiveEmailPaused ? '1' : '0');
+      safeSetLocalStorage(PAUSE_VENDOR_EMAILS_KEY, receiveEmailPaused ? '1' : '0');
       updatePauseReceiveEmailUi();
 
       upsertSettingRow({
@@ -772,7 +782,7 @@
     }
 
     function skfWritePromoCodes(list) {
-      localStorage.setItem(PROMO_CODES_CACHE_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+      safeSetLocalStorage(PROMO_CODES_CACHE_KEY, JSON.stringify(Array.isArray(list) ? list : []));
     }
 
     function skfToggleMaxUsesField() {
@@ -1057,7 +1067,7 @@
         : `Auto Category: ${primary}`;
     }
 
-    function compressImageFileToDataUrl(file, maxDim = 800, quality = 0.78) {
+    function compressImageFileToDataUrl(file, maxDim = 640, quality = 0.72) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error('Failed to read image file'));
@@ -1096,7 +1106,7 @@
     async function uploadBannerImageFile(event, targetInputId) {
       const file = event?.target?.files?.[0];
       if (!file) return;
-      const dataUrl = await compressImageFileToDataUrl(file, 900, 0.82);
+      const dataUrl = await compressImageFileToDataUrl(file, 720, 0.75);
       const input = document.getElementById(targetInputId);
       if (input && dataUrl) input.value = dataUrl;
     }
@@ -1104,6 +1114,11 @@
     function uploadHeroVideoFile(event) {
       const file = event?.target?.files?.[0];
       if (!file) return;
+      if (file.size > 4 * 1024 * 1024) {
+        const statusEl = document.getElementById('bannerConfigStatus');
+        if (statusEl) statusEl.textContent = 'Hero video file is large—paste a direct .mp4 URL for best reliability.';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (ev) => {
         const input = document.getElementById('heroVideoUrl');
@@ -1119,16 +1134,22 @@
       const statusEl = document.getElementById('productFormStatus');
       if (statusEl) statusEl.textContent = `Processing ${files.length} photo(s)...`;
 
-      const compressedList = await Promise.all(
-        files.map(file => compressImageFileToDataUrl(file))
-      );
-      for (const dataUrl of compressedList) {
-        if (dataUrl) currentProductImages.push(dataUrl);
+      try {
+        const compressedList = await Promise.all(
+          files.map(file => compressImageFileToDataUrl(file, 640, 0.72))
+        );
+        for (const dataUrl of compressedList) {
+          if (dataUrl) currentProductImages.push(dataUrl);
+        }
+        if (statusEl) {
+          statusEl.textContent = `${currentProductImages.length} photo(s) ready. Click "Save Product & Photos" below.`;
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Photo error: ' + (err?.message || err);
+      } finally {
+        if (event.target) event.target.value = '';
+        renderSelectedPhotosPreview();
       }
-
-      if (event.target) event.target.value = '';
-      if (statusEl) statusEl.textContent = '';
-      renderSelectedPhotosPreview();
     }
 
     function setPrimaryPhoto(index) {
@@ -1237,11 +1258,11 @@
     }
 
     async function saveConfigSnapshot(commitMessage) {
-      localStorage.setItem(FREE_SHIP_KEY, freeShippingEnabled ? '1' : '0');
-      localStorage.setItem(PAUSE_RECEIVE_EMAIL_KEY, receiveEmailPaused ? '1' : '0');
-      localStorage.setItem(PAUSE_VENDOR_EMAILS_KEY, receiveEmailPaused ? '1' : '0');
-      localStorage.setItem(ZONES_CACHE_KEY, JSON.stringify(storeShippingZones));
-      localStorage.setItem(CATS_CACHE_KEY, JSON.stringify(storeCategories));
+      safeSetLocalStorage(FREE_SHIP_KEY, freeShippingEnabled ? '1' : '0');
+      safeSetLocalStorage(PAUSE_RECEIVE_EMAIL_KEY, receiveEmailPaused ? '1' : '0');
+      safeSetLocalStorage(PAUSE_VENDOR_EMAILS_KEY, receiveEmailPaused ? '1' : '0');
+      safeSetLocalStorage(ZONES_CACHE_KEY, JSON.stringify(storeShippingZones));
+      safeSetLocalStorage(CATS_CACHE_KEY, JSON.stringify(storeCategories));
       updateFreeShippingButtonUi();
       updatePauseReceiveEmailUi();
       renderShippingZonesList();
@@ -1283,8 +1304,8 @@
 
       if (typeof emailPrefRow.receive_emails_paused === 'boolean' || typeof emailPrefRow.vendor_emails_paused === 'boolean') {
         receiveEmailPaused = Boolean(emailPrefRow.receive_emails_paused ?? emailPrefRow.vendor_emails_paused);
-        localStorage.setItem(PAUSE_RECEIVE_EMAIL_KEY, receiveEmailPaused ? '1' : '0');
-        localStorage.setItem(PAUSE_VENDOR_EMAILS_KEY, receiveEmailPaused ? '1' : '0');
+        safeSetLocalStorage(PAUSE_RECEIVE_EMAIL_KEY, receiveEmailPaused ? '1' : '0');
+        safeSetLocalStorage(PAUSE_VENDOR_EMAILS_KEY, receiveEmailPaused ? '1' : '0');
       }
       updatePauseReceiveEmailUi();
     }
@@ -1517,7 +1538,7 @@
 
       if (existingMatch) {
         storeCategories = deduped;
-        localStorage.setItem(CATS_CACHE_KEY, JSON.stringify(storeCategories));
+        safeSetLocalStorage(CATS_CACHE_KEY, JSON.stringify(storeCategories));
         return { category: existingMatch, createdNew: false };
       }
 
@@ -1526,7 +1547,7 @@
         name: cleanName
       };
       storeCategories = [...deduped, newCat];
-      localStorage.setItem(CATS_CACHE_KEY, JSON.stringify(storeCategories));
+      safeSetLocalStorage(CATS_CACHE_KEY, JSON.stringify(storeCategories));
       return { category: newCat, createdNew: true };
     }
 
@@ -1553,14 +1574,6 @@
       }
     }
 
-    async function ensureUniqueCategoryCreated(detectedName) {
-      const { category, createdNew } = ensureLocalCategory(detectedName);
-      if (createdNew) {
-        await syncCategoriesToGithubQuietly(category, normalizeCategoryKey(category.name));
-      }
-      return category;
-    }
-
     async function fetchFreshConfigData() {
       try {
         const res = await fetchWithTimeout(`./${CONFIG_FILE}?t=${Date.now()}`, { cache: 'no-store' });
@@ -1578,25 +1591,42 @@
     }
 
     async function fetchFreshProductsList() {
+      let fileProducts = [];
       try {
         const res = await fetchWithTimeout(`./${PRODUCTS_FILE}?t=${Date.now()}`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json().catch(() => null);
-          if (Array.isArray(data)) return data;
-          if (Array.isArray(data?.products)) return data.products;
+          if (Array.isArray(data)) fileProducts = data;
+          else if (Array.isArray(data?.products)) fileProducts = data.products;
         }
       } catch {}
-      try {
-        if (window.SekiflexStore && typeof window.SekiflexStore.getProducts === 'function') {
-          const items = await window.SekiflexStore.getProducts();
-          if (Array.isArray(items)) return items;
-        }
-      } catch {}
+
+      let cachedProducts = [];
       try {
         const cached = JSON.parse(localStorage.getItem(PRODUCTS_CACHE_KEY) || '[]');
-        if (Array.isArray(cached)) return cached;
+        if (Array.isArray(cached)) cachedProducts = cached;
       } catch {}
-      return [];
+
+      if (!fileProducts.length && window.SekiflexStore && typeof window.SekiflexStore.getProducts === 'function') {
+        try {
+          const items = await window.SekiflexStore.getProducts();
+          if (Array.isArray(items) && items.length) fileProducts = items;
+        } catch {}
+      }
+
+      const mergedById = new Map();
+      fileProducts.forEach(p => {
+        if (p?.id) mergedById.set(String(p.id), p);
+      });
+      cachedProducts.forEach(p => {
+        if (!p?.id) return;
+        const existing = mergedById.get(String(p.id));
+        if (!existing || new Date(p.updated_at || 0) >= new Date(existing.updated_at || 0)) {
+          mergedById.set(String(p.id), p);
+        }
+      });
+
+      return Array.from(mergedById.values());
     }
 
     async function loadStoreProducts(showSpinner = false) {
@@ -1609,11 +1639,11 @@
       if (cfg && typeof cfg === 'object') {
         if (Array.isArray(cfg.categories)) {
           storeCategories = cfg.categories;
-          localStorage.setItem(CATS_CACHE_KEY, JSON.stringify(storeCategories));
+          safeSetLocalStorage(CATS_CACHE_KEY, JSON.stringify(storeCategories));
         }
         if (Array.isArray(cfg.shipping_zones)) {
           storeShippingZones = cfg.shipping_zones;
-          localStorage.setItem(ZONES_CACHE_KEY, JSON.stringify(storeShippingZones));
+          safeSetLocalStorage(ZONES_CACHE_KEY, JSON.stringify(storeShippingZones));
         }
         if (Array.isArray(cfg.store_settings)) {
           storeSettingsList = cfg.store_settings;
@@ -1633,7 +1663,7 @@
       const items = await fetchFreshProductsList();
       const storeOnlyItems = filterStoreOnlyProducts(items);
       storeProducts = storeOnlyItems;
-      localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(storeOnlyItems));
+      safeSetLocalStorage(PRODUCTS_CACHE_KEY, JSON.stringify(storeOnlyItems));
       renderStoreProductsList();
     }
 
@@ -1706,7 +1736,7 @@
 
       const nextList = storeProducts.filter(p => String(p.id) !== String(productId));
       storeProducts = nextList;
-      localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(storeProducts));
+      safeSetLocalStorage(PRODUCTS_CACHE_KEY, JSON.stringify(storeProducts));
       renderStoreProductsList();
 
       try {
@@ -1717,7 +1747,8 @@
         const updatedRemote = remoteList.filter(p => String(p?.id) !== String(productId));
         await writeGithubFile(PRODUCTS_FILE, updatedRemote, sha, `Delete product ${target.name}`);
       } catch (err) {
-        console.warn('Product delete sync note:', err);
+        const statusEl = document.getElementById('productFormStatus');
+        if (statusEl) statusEl.textContent = 'Deleted locally; GitHub sync note: ' + (err?.message || err);
       }
     }
 
@@ -1782,7 +1813,7 @@
         if (createdNew) {
           await syncCategoriesToGithubQuietly(categoryObj, normalizeCategoryKey(categoryObj.name));
         }
-        if (statusEl && statusEl.textContent.includes('syncing to GitHub')) {
+        if (statusEl) {
           statusEl.textContent = `Saved & synced "${name}" under "${categoryObj.name}" (${photoCount} photo(s)).`;
         }
         if (!exists) {
@@ -1795,7 +1826,7 @@
         }
       } catch (err) {
         if (statusEl) {
-          statusEl.textContent = `Saved locally; GitHub sync note: ${err.message || err}`;
+          statusEl.textContent = `Saved in catalog; GitHub sync note: ${err.message || err}`;
         }
       }
     }
@@ -1864,7 +1895,7 @@
           : [productRecord, ...storeProducts];
 
         storeProducts = filterStoreOnlyProducts(nextList);
-        try { localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(storeProducts)); } catch {}
+        const savedLocally = safeSetLocalStorage(PRODUCTS_CACHE_KEY, JSON.stringify(storeProducts));
         renderStoreProductsList();
 
         const activePrice = (discountPrice !== null && discountPrice > 0 && discountPrice < basePrice)
@@ -1882,7 +1913,9 @@
 
         resetProductForm();
         if (statusEl) {
-          statusEl.textContent = `Saved "${name}" under "${categoryObj.name}" (${photoCount} photo(s)) — syncing to GitHub...`;
+          statusEl.textContent = savedLocally
+            ? `Saved "${name}" under "${categoryObj.name}" (${photoCount} photo(s)) — syncing to GitHub...`
+            : `Saved "${name}" in view (${photoCount} photo(s)); browser storage full, syncing to GitHub...`;
         }
 
         syncSavedProductBackground({
