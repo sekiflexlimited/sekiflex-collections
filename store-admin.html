@@ -475,6 +475,7 @@
     const CONFIG_FILE = 'data/store-config.json';
     const PROMO_CODES_FILE = 'data/promo-codes.json';
     const PRODUCTS_CACHE_KEY = 'sekiflex_products_cache';
+    const DELETED_PRODUCTS_KEY = 'sekiflex_deleted_product_ids_v1';
     const CATS_CACHE_KEY = 'sekiflex_cats_cache';
     const ZONES_CACHE_KEY = 'sekiflex_zones_cache';
     const FREE_SHIP_KEY = 'sekiflex_free_shipping_v1';
@@ -488,7 +489,18 @@
     const SKF_IDB_STORE = 'products';
     let skfWriteChain = Promise.resolve();
     const pendingProductIds = new Set();
-    const deletedProductIds = new Set();
+    const deletedProductIds = new Set((() => {
+      try {
+        const raw = JSON.parse(localStorage.getItem(DELETED_PRODUCTS_KEY) || '[]');
+        return Array.isArray(raw) ? raw.map(String) : [];
+      } catch {
+        return [];
+      }
+    })());
+
+    function persistDeletedProductIds() {
+      safeSetLocalStorage(DELETED_PRODUCTS_KEY, JSON.stringify(Array.from(deletedProductIds)));
+    }
 
     function openSkfProductDb() {
       return new Promise((resolve) => {
@@ -1862,6 +1874,7 @@
 
       const pid = String(productId);
       deletedProductIds.add(pid);
+      persistDeletedProductIds();
       pendingProductIds.delete(pid);
 
       const nextList = storeProducts.filter(p => String(p.id) !== pid);
@@ -2015,6 +2028,10 @@
 
         const productId = editId || ('prod_' + Date.now());
         deletedProductIds.delete(String(productId));
+        persistDeletedProductIds();
+
+        const existingProd = storeProducts.find(p => String(p.id) === String(productId));
+        const nowIso = new Date().toISOString();
 
         const productRecord = {
           id: productId,
@@ -2030,10 +2047,11 @@
           image_url: currentProductImages[0],
           is_vendor: false,
           source: 'store_admin',
-          updated_at: new Date().toISOString()
+          created_at: existingProd?.created_at || nowIso,
+          updated_at: nowIso
         };
 
-        const exists = storeProducts.some(p => String(p.id) === String(productRecord.id));
+        const exists = Boolean(existingProd);
         const nextList = exists
           ? storeProducts.map(p => String(p.id) === String(productRecord.id) ? { ...p, ...productRecord } : p)
           : [productRecord, ...storeProducts];
