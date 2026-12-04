@@ -481,7 +481,74 @@
     const PROMO_CODES_CACHE_KEY = 'sekiflex_promo_codes_v1';
     const PAUSE_RECEIVE_EMAIL_KEY = 'sekiflex_pause_receive_email_v1';
     const PAUSE_VENDOR_EMAILS_KEY = 'sekiflex_pause_vendor_emails_v1';
-    const REQUEST_TIMEOUT_MS = 9000;
+    const REQUEST_TIMEOUT_MS = 12000;
+
+    // IndexedDB helpers so large multi-photo product arrays never get dropped by localStorage's ~5MB limit
+    const SKF_IDB_NAME = 'sekiflex_admin_idb_v1';
+    const SKF_IDB_STORE = 'products';
+    let skfWriteChain = Promise.resolve();
+    const pendingProductIds = new Set();
+    const deletedProductIds = new Set();
+
+    function openSkfProductDb() {
+      return new Promise((resolve) => {
+        if (!('indexedDB' in window)) return resolve(null);
+        try {
+          const req = indexedDB.open(SKF_IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(SKF_IDB_STORE)) {
+              db.createObjectStore(SKF_IDB_STORE, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+    }
+
+    async function readProductsFromIdb() {
+      const db = await openSkfProductDb();
+      if (!db) return [];
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(SKF_IDB_STORE, 'readonly');
+          const store = tx.objectStore(SKF_IDB_STORE);
+          const req = store.getAll();
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+          req.onerror = () => resolve([]);
+        } catch {
+          resolve([]);
+        }
+      });
+    }
+
+    async function writeProductsToIdb(list) {
+      const db = await openSkfProductDb();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(SKF_IDB_STORE, 'readwrite');
+          const store = tx.objectStore(SKF_IDB_STORE);
+          store.clear();
+          (Array.isArray(list) ? list : []).forEach((item) => {
+            if (item && item.id) store.put(item);
+          });
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch {
+          resolve(false);
+        }
+      });
+    }
+
+    function enqueueGithubWrite(taskFn) {
+      const run = skfWriteChain.then(taskFn, taskFn);
+      skfWriteChain = run.catch(() => {});
+      return run;
+    }
 
     const CATEGORY_RULES = [
       { name: 'Dresses', keywords: ['dress', 'gown', 'bodycon', 'maxi', 'midi', 'mini dress', 'jumpsuit', 'romper'] },
@@ -514,6 +581,24 @@
         console.warn(`Storage quota warning for ${key}:`, err);
         return false;
       }
+    }
+
+    async function persistProductsCatalog(list) {
+      const cleanList = filterStoreOnlyProducts(list);
+      storeProducts = cleanList;
+      await writeProductsToIdb(cleanList);
+
+      // Keep lightweight metadata in localStorage so small caches never throw QuotaExceededError
+      const lightCache = cleanList.map((p) => {
+        const imgs = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
+        const firstImg = imgs[0] || p.image_url || '';
+        return {
+          ...p,
+          images: firstImg && !firstImg.startsWith('data:') ? [firstImg] : [],
+          image_url: firstImg && !firstImg.startsWith('data:') ? firstImg : ''
+        };
+      });
+      safeSetLocalStorage(PRODUCTS_CACHE_KEY, JSON.stringify(lightCache));
     }
 
     function isStoreOnlyProduct(item) {
@@ -831,13 +916,15 @@
 
     async function skfSyncPromoCodesToGithub(list) {
       try {
-        const { sha } = await readGithubFile(PROMO_CODES_FILE, { promos: [] });
-        await writeGithubFile(
-          PROMO_CODES_FILE,
-          { promos: list, updated_at: new Date().toISOString() },
-          sha,
-          'Update Sekiflex promo codes'
-        );
+        await enqueueGithubWrite(async () => {
+          const { sha } = await readGithubFile(PROMO_CODES_FILE, { promos: [] });
+          await writeGithubFile(
+            PROMO_CODES_FILE,
+            { promos: list, updated_at: new Date().toISOString() },
+            sha,
+            'Update Sekiflex promo codes'
+          );
+        });
       } catch (err) {
         skfShowPromoStatus('Saved locally; GitHub sync note: ' + (err?.message || err), false);
       }
@@ -1222,23 +1309,34 @@
     }
 
     async function writeGithubFile(filePath, contentObj, sha, commitMessage) {
-      const putBody = {
-        message: commitMessage,
-        content: encodeUtf8Base64(JSON.stringify(contentObj, null, 2)),
-        branch: 'main'
+      const attemptWrite = async (currentSha) => {
+        const putBody = {
+          message: commitMessage,
+          content: encodeUtf8Base64(JSON.stringify(contentObj, null, 2)),
+          branch: 'main'
+        };
+        if (currentSha) putBody.sha = currentSha;
+        const res = await fetchWithTimeout(GH_PROXY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminPass: STORE_ADMIN_PASS,
+            path: `contents/${filePath}`,
+            method: 'PUT',
+            body: putBody
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        return { res, data };
       };
-      if (sha) putBody.sha = sha;
-      const res = await fetchWithTimeout(GH_PROXY_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          adminPass: STORE_ADMIN_PASS,
-          path: `contents/${filePath}`,
-          method: 'PUT',
-          body: putBody
-        })
-      });
-      const data = await res.json().catch(() => ({}));
+
+      let { res, data } = await attemptWrite(sha);
+      // If GitHub rejected due to a stale SHA (409/422), re-read latest SHA once and retry
+      if ((res.status === 409 || res.status === 422) && !res.ok) {
+        const latest = await readGithubFile(filePath, contentObj);
+        ({ res, data } = await attemptWrite(latest?.sha || null));
+      }
+
       if (!res.ok || data?.error) {
         throw new Error(data?.message || data?.error || `GitHub write failed (${res.status})`);
       }
@@ -1267,15 +1365,17 @@
       updatePauseReceiveEmailUi();
       renderShippingZonesList();
 
-      const { data: cfgData, sha: cfgSha } = await readGithubFile(CONFIG_FILE, {});
-      const cfgObj = (cfgData && typeof cfgData === 'object' && !Array.isArray(cfgData)) ? cfgData : {};
-      const nextPayload = {
-        ...cfgObj,
-        categories: storeCategories,
-        shipping_zones: storeShippingZones,
-        store_settings: storeSettingsList
-      };
-      await writeGithubFile(CONFIG_FILE, nextPayload, cfgSha, commitMessage);
+      await enqueueGithubWrite(async () => {
+        const { data: cfgData, sha: cfgSha } = await readGithubFile(CONFIG_FILE, {});
+        const cfgObj = (cfgData && typeof cfgData === 'object' && !Array.isArray(cfgData)) ? cfgData : {};
+        const nextPayload = {
+          ...cfgObj,
+          categories: storeCategories,
+          shipping_zones: storeShippingZones,
+          store_settings: storeSettingsList
+        };
+        await writeGithubFile(CONFIG_FILE, nextPayload, cfgSha, commitMessage);
+      });
     }
 
     function populateBannerInputsFromSettings() {
@@ -1553,22 +1653,24 @@
 
     async function syncCategoriesToGithubQuietly(newCat, targetKey) {
       try {
-        const { data: cfgData, sha: cfgSha } = await readGithubFile(CONFIG_FILE, {});
-        const cfgObj = (cfgData && typeof cfgData === 'object' && !Array.isArray(cfgData)) ? cfgData : {};
-        const remoteCats = Array.isArray(cfgObj.categories) ? cfgObj.categories : [];
-        const remoteKeys = new Set(remoteCats.map(rc => normalizeCategoryKey(rc?.name || rc?.id)));
-        if (remoteKeys.has(targetKey)) return;
-        await writeGithubFile(
-          CONFIG_FILE,
-          {
-            ...cfgObj,
-            categories: [...remoteCats, newCat],
-            shipping_zones: storeShippingZones,
-            store_settings: storeSettingsList
-          },
-          cfgSha,
-          `Auto-create category ${newCat.name}`
-        );
+        await enqueueGithubWrite(async () => {
+          const { data: cfgData, sha: cfgSha } = await readGithubFile(CONFIG_FILE, {});
+          const cfgObj = (cfgData && typeof cfgData === 'object' && !Array.isArray(cfgData)) ? cfgData : {};
+          const remoteCats = Array.isArray(cfgObj.categories) ? cfgObj.categories : [];
+          const remoteKeys = new Set(remoteCats.map(rc => normalizeCategoryKey(rc?.name || rc?.id)));
+          if (remoteKeys.has(targetKey)) return;
+          await writeGithubFile(
+            CONFIG_FILE,
+            {
+              ...cfgObj,
+              categories: [...remoteCats, newCat],
+              shipping_zones: storeShippingZones,
+              store_settings: storeSettingsList
+            },
+            cfgSha,
+            `Auto-create category ${newCat.name}`
+          );
+        });
       } catch (err) {
         console.warn('Category config sync note:', err);
       }
@@ -1601,6 +1703,8 @@
         }
       } catch {}
 
+      const idbProducts = await readProductsFromIdb();
+
       let cachedProducts = [];
       try {
         const cached = JSON.parse(localStorage.getItem(PRODUCTS_CACHE_KEY) || '[]');
@@ -1615,14 +1719,37 @@
       }
 
       const mergedById = new Map();
+
       fileProducts.forEach(p => {
-        if (p?.id) mergedById.set(String(p.id), p);
+        if (!p?.id || deletedProductIds.has(String(p.id))) return;
+        mergedById.set(String(p.id), p);
       });
-      cachedProducts.forEach(p => {
+
+      [...cachedProducts, ...idbProducts, ...storeProducts].forEach(p => {
         if (!p?.id) return;
-        const existing = mergedById.get(String(p.id));
-        if (!existing || new Date(p.updated_at || 0) >= new Date(existing.updated_at || 0)) {
-          mergedById.set(String(p.id), p);
+        const pid = String(p.id);
+        if (deletedProductIds.has(pid)) {
+          mergedById.delete(pid);
+          return;
+        }
+        const existing = mergedById.get(pid);
+        if (!existing) {
+          mergedById.set(pid, p);
+          return;
+        }
+        const pTime = new Date(p.updated_at || 0).getTime();
+        const exTime = new Date(existing.updated_at || 0).getTime();
+        const pImgs = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
+        const exImgs = Array.isArray(existing.images) ? existing.images.filter(Boolean) : [];
+        if (pTime >= exTime || pendingProductIds.has(pid)) {
+          mergedById.set(pid, {
+            ...existing,
+            ...p,
+            images: pImgs.length ? pImgs : exImgs,
+            image_url: p.image_url || existing.image_url || pImgs[0] || exImgs[0] || ''
+          });
+        } else if (!exImgs.length && pImgs.length) {
+          mergedById.set(pid, { ...existing, images: pImgs, image_url: p.image_url || pImgs[0] });
         }
       });
 
@@ -1662,8 +1789,7 @@
 
       const items = await fetchFreshProductsList();
       const storeOnlyItems = filterStoreOnlyProducts(items);
-      storeProducts = storeOnlyItems;
-      safeSetLocalStorage(PRODUCTS_CACHE_KEY, JSON.stringify(storeOnlyItems));
+      await persistProductsCatalog(storeOnlyItems);
       renderStoreProductsList();
     }
 
@@ -1734,18 +1860,23 @@
       if (!target) return;
       if (!confirm(`Delete "${target.name}" from the catalog?`)) return;
 
-      const nextList = storeProducts.filter(p => String(p.id) !== String(productId));
-      storeProducts = nextList;
-      safeSetLocalStorage(PRODUCTS_CACHE_KEY, JSON.stringify(storeProducts));
+      const pid = String(productId);
+      deletedProductIds.add(pid);
+      pendingProductIds.delete(pid);
+
+      const nextList = storeProducts.filter(p => String(p.id) !== pid);
+      await persistProductsCatalog(nextList);
       renderStoreProductsList();
 
       try {
-        const { data: remoteData, sha } = await readGithubFile(PRODUCTS_FILE, []);
-        const remoteList = Array.isArray(remoteData)
-          ? remoteData
-          : (Array.isArray(remoteData?.products) ? remoteData.products : []);
-        const updatedRemote = remoteList.filter(p => String(p?.id) !== String(productId));
-        await writeGithubFile(PRODUCTS_FILE, updatedRemote, sha, `Delete product ${target.name}`);
+        await enqueueGithubWrite(async () => {
+          const { data: remoteData, sha } = await readGithubFile(PRODUCTS_FILE, []);
+          const remoteList = Array.isArray(remoteData)
+            ? remoteData
+            : (Array.isArray(remoteData?.products) ? remoteData.products : []);
+          const updatedRemote = remoteList.filter(p => String(p?.id) !== pid);
+          await writeGithubFile(PRODUCTS_FILE, updatedRemote, sha, `Delete product ${target.name}`);
+        });
       } catch (err) {
         const statusEl = document.getElementById('productFormStatus');
         if (statusEl) statusEl.textContent = 'Deleted locally; GitHub sync note: ' + (err?.message || err);
@@ -1794,22 +1925,31 @@
       prodUrl
     }) {
       const statusEl = document.getElementById('productFormStatus');
-      try {
-        const { data: remoteData, sha } = await readGithubFile(PRODUCTS_FILE, []);
-        const remoteList = Array.isArray(remoteData)
-          ? remoteData
-          : (Array.isArray(remoteData?.products) ? remoteData.products : []);
-        const alreadyInRemote = remoteList.some(p => String(p?.id) === String(productRecord.id));
-        const mergedCatalog = alreadyInRemote
-          ? remoteList.map(p => String(p?.id) === String(productRecord.id) ? { ...p, ...productRecord } : p)
-          : [productRecord, ...remoteList];
+      const pid = String(productRecord.id);
+      pendingProductIds.add(pid);
 
-        await writeGithubFile(
-          PRODUCTS_FILE,
-          mergedCatalog,
-          sha,
-          `${exists ? 'Update' : 'Add'} product ${name} [${categoryObj.name}] (${photoCount} photos)`
-        );
+      try {
+        await enqueueGithubWrite(async () => {
+          const { data: remoteData, sha } = await readGithubFile(PRODUCTS_FILE, []);
+          const remoteList = Array.isArray(remoteData)
+            ? remoteData
+            : (Array.isArray(remoteData?.products) ? remoteData.products : []);
+          const filteredRemote = remoteList.filter(p => p?.id && !deletedProductIds.has(String(p.id)));
+          const alreadyInRemote = filteredRemote.some(p => String(p?.id) === pid);
+          const mergedCatalog = alreadyInRemote
+            ? filteredRemote.map(p => String(p?.id) === pid ? { ...p, ...productRecord } : p)
+            : [productRecord, ...filteredRemote];
+
+          await writeGithubFile(
+            PRODUCTS_FILE,
+            mergedCatalog,
+            sha,
+            `${exists ? 'Update' : 'Add'} product ${name} [${categoryObj.name}] (${photoCount} photos)`
+          );
+        });
+
+        pendingProductIds.delete(pid);
+
         if (createdNew) {
           await syncCategoriesToGithubQuietly(categoryObj, normalizeCategoryKey(categoryObj.name));
         }
@@ -1825,8 +1965,9 @@
           });
         }
       } catch (err) {
+        pendingProductIds.delete(pid);
         if (statusEl) {
-          statusEl.textContent = `Saved in catalog; GitHub sync note: ${err.message || err}`;
+          statusEl.textContent = `Saved locally; GitHub sync note: ${err.message || err}`;
         }
       }
     }
@@ -1872,8 +2013,11 @@
         const { primary: detectedCatName, secondary: secondaryCats } = analyzeCategoryMatches(name, description);
         const { category: categoryObj, createdNew } = ensureLocalCategory(detectedCatName);
 
+        const productId = editId || ('prod_' + Date.now());
+        deletedProductIds.delete(String(productId));
+
         const productRecord = {
-          id: editId || ('prod_' + Date.now()),
+          id: productId,
           name,
           category_id: categoryObj.id,
           category_name: categoryObj.name,
@@ -1894,8 +2038,7 @@
           ? storeProducts.map(p => String(p.id) === String(productRecord.id) ? { ...p, ...productRecord } : p)
           : [productRecord, ...storeProducts];
 
-        storeProducts = filterStoreOnlyProducts(nextList);
-        const savedLocally = safeSetLocalStorage(PRODUCTS_CACHE_KEY, JSON.stringify(storeProducts));
+        await persistProductsCatalog(nextList);
         renderStoreProductsList();
 
         const activePrice = (discountPrice !== null && discountPrice > 0 && discountPrice < basePrice)
@@ -1913,12 +2056,10 @@
 
         resetProductForm();
         if (statusEl) {
-          statusEl.textContent = savedLocally
-            ? `Saved "${name}" under "${categoryObj.name}" (${photoCount} photo(s)) — syncing to GitHub...`
-            : `Saved "${name}" in view (${photoCount} photo(s)); browser storage full, syncing to GitHub...`;
+          statusEl.textContent = `Saved "${name}" under "${categoryObj.name}" (${photoCount} photo(s)) — syncing to GitHub...`;
         }
 
-        syncSavedProductBackground({
+        await syncSavedProductBackground({
           productRecord,
           exists,
           name,
