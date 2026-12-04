@@ -189,7 +189,7 @@
             <svg class="w-4 h-4 text-amber-400/75 absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
             </svg>
-            <input id="storeSearchInput" type="search" enterkeyhint="search" oninput="handleSearchInput(false)"
+            <input id="storeSearchInput" type="search" enterkeyhint="search" oninput="handleSearchInput()"
               placeholder="Search Sekiflex Collections..."
               class="w-full bg-[#19150f] focus:bg-[#221c14] border border-amber-400/25 focus:border-amber-400 rounded-full pl-10 pr-8 py-2 text-xs sm:text-sm text-white placeholder:text-stone-400 focus:outline-none transition" />
             <button type="button" id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 text-stone-400 hover:text-white text-base font-bold">
@@ -376,6 +376,10 @@
         <p id="detailModalDesc" class="text-xs text-stone-300 leading-relaxed whitespace-pre-line border-t border-stone-800 pt-2.5"></p>
 
         <div class="flex gap-2 pt-1">
+          <button type="button" id="detailShareLinkBtn"
+            class="px-3 py-2.5 rounded-xl border border-amber-400/35 bg-stone-900 hover:bg-stone-800 text-xs font-bold text-amber-300 transition">
+            Share
+          </button>
           <button type="button" onclick="closeProductDetailModal()"
             class="px-3.5 py-2.5 rounded-xl border border-stone-700 text-xs font-bold text-stone-300">
             Close
@@ -430,6 +434,15 @@
     let activeShopAlertAction = null;
     let shopAlertTimer = null;
 
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function getLoggedInCustomerEmail() {
       try {
         const session = JSON.parse(localStorage.getItem('sekiflex_logged_in_customer_v1') || 'null');
@@ -462,7 +475,7 @@
     async function enableShopPushNotifications() {
       if (!('Notification' in window)) return;
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
       }
       if (Notification.permission === 'default') {
         await Notification.requestPermission().catch(() => {});
@@ -478,8 +491,8 @@
           if (reg && typeof reg.showNotification === 'function') {
             await reg.showNotification(title, {
               body,
-              icon: './favicon.ico',
-              badge: './favicon.ico',
+              icon: '/favicon.ico',
+              badge: '/favicon.ico',
               data: { url }
             });
             return;
@@ -937,15 +950,17 @@
       }
       sec.classList.remove('hidden');
       strip.innerHTML = list.slice(0, 12).map(p => {
-        const img = getOwnProductImage(p);
+        const img = escapeHtml(getOwnProductImage(p));
+        const safeName = escapeHtml(p.name || 'Product');
+        const safeId = escapeHtml(String(p.id)).replace(/'/g, "\\'");
         const { effectivePrice } = getProductPricing(p);
         return `
-          <div onclick="openProductDetail('${p.id}')" class="shrink-0 w-32 bg-[#18140e] rounded-xl overflow-hidden border border-amber-400/25 flex flex-col justify-between cursor-pointer hover:border-amber-400 transition">
+          <div onclick="openProductDetail('${safeId}')" class="shrink-0 w-32 bg-[#18140e] rounded-xl overflow-hidden border border-amber-400/25 flex flex-col justify-between cursor-pointer hover:border-amber-400 transition">
             <div class="w-full h-28 bg-stone-950 overflow-hidden">
-              ${img ? `<img src="${img}" alt="" loading="lazy" class="catalog-img-smooth w-full h-full object-cover object-top" />` : ''}
+              ${img ? `<img src="${img}" alt="${safeName}" loading="lazy" class="catalog-img-smooth w-full h-full object-cover object-top" />` : ''}
             </div>
             <div class="p-1.5 bg-[#16130f]">
-              <p class="text-[11px] font-semibold text-white truncate">${p.name}</p>
+              <p class="text-[11px] font-semibold text-white truncate">${safeName}</p>
               <p class="text-xs font-extrabold text-amber-400 mt-0.5">₦${effectivePrice.toLocaleString()}</p>
             </div>
           </div>`;
@@ -959,18 +974,19 @@
         return;
       }
       grid.innerHTML = list.map(p => {
-        const img = getOwnProductImage(p);
+        const img = escapeHtml(getOwnProductImage(p));
         const out = Number(p.stock_quantity ?? 10) <= 0;
-        const safeName = String(p.name || 'Product').replace(/"/g, '&quot;');
-        const safeId = String(p.id).replace(/'/g, "\\'");
+        const safeName = escapeHtml(p.name || 'Product');
+        const safeVendor = p.vendor_store_name ? escapeHtml(p.vendor_store_name) : '';
+        const safeId = escapeHtml(String(p.id)).replace(/'/g, "\\'");
         return `
           <div onclick="openProductDetail('${safeId}')" class="skf-market-card">
             <div class="skf-catalog-photo-box">
               ${img ? `<img src="${img}" alt="${safeName}" loading="lazy" class="catalog-img-smooth skf-market-img-tall" />` : ''}
             </div>
             <div class="p-2.5 space-y-1.5">
-              <p class="text-xs text-stone-100 line-clamp-1 font-semibold">${p.name}</p>
-              ${p.vendor_store_name ? `<p class="text-[10px] text-amber-300/80 truncate">By ${p.vendor_store_name}</p>` : ''}
+              <p class="text-xs text-stone-100 line-clamp-1 font-semibold">${safeName}</p>
+              ${safeVendor ? `<p class="text-[10px] text-amber-300/80 truncate">By ${safeVendor}</p>` : ''}
               ${formatPriceHtml(p, 'text-sm')}
               <button type="button" ${out ? 'disabled' : ''} onclick="event.stopPropagation(); addToCart('${safeId}', this);"
                 class="${out ? 'w-full bg-stone-800 text-stone-500 text-[11px] font-extrabold py-2 rounded-full cursor-not-allowed' : 'skf-catalog-add-btn'}">
@@ -981,15 +997,42 @@
       }).join('');
     }
 
+    function getProductShareUrl(productId) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('product', String(productId));
+      return url.toString();
+    }
+
     function openProductDetail(productId) {
       const prod = allProducts.find(p => String(p.id) === String(productId));
       if (!prod) return;
       document.getElementById('detailModalImg').src = getOwnProductImage(prod);
+      document.getElementById('detailModalImg').alt = prod.name || 'Product';
       document.getElementById('detailModalName').textContent = prod.name || 'Product';
       document.getElementById('detailModalPriceBlock').innerHTML = formatPriceHtml(prod, 'text-base');
       const descPrefix = prod.vendor_store_name ? `Sold via ${prod.vendor_store_name}\n\n` : '';
       document.getElementById('detailModalDesc').textContent = descPrefix + (prod.description || 'Quality item from Sekiflex Collections.');
       document.getElementById('detailModalStock').textContent = Number(prod.stock_quantity ?? 10) > 0 ? 'In Stock' : 'Sold Out';
+
+      const shareBtn = document.getElementById('detailShareLinkBtn');
+      if (shareBtn) {
+        shareBtn.onclick = async () => {
+          const shareUrl = getProductShareUrl(prod.id);
+          try {
+            if (navigator.share) {
+              await navigator.share({ title: prod.name || 'Sekiflex Collections', url: shareUrl });
+              return;
+            }
+          } catch {}
+          try {
+            await navigator.clipboard.writeText(shareUrl);
+            const orig = shareBtn.textContent;
+            shareBtn.textContent = 'Copied!';
+            setTimeout(() => { shareBtn.textContent = orig; }, 1200);
+          } catch {}
+        };
+      }
+
       document.getElementById('detailAddToCartBtn').onclick = () => {
         addToCart(prod.id);
         closeProductDetailModal();
@@ -1026,7 +1069,7 @@
 
     function populateNigeriaStates() {
       const sel = document.getElementById('custStateSelect');
-      sel.innerHTML = '<option value="">Select State...</option>' + NIGERIA_STATES.map(st => `<option value="${st}">${st}</option>`).join('');
+      sel.innerHTML = '<option value="">Select State...</option>' + NIGERIA_STATES.map(st => `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`).join('');
     }
 
     function handleCountryChange() {
@@ -1082,7 +1125,7 @@
       box.innerHTML = cart.map((item, i) => `
         <div class="luxury-glass-card p-3 rounded-2xl border border-amber-400/25 flex items-center justify-between gap-2">
           <div>
-            <p class="text-xs font-bold text-white">${item.name}</p>
+            <p class="text-xs font-bold text-white">${escapeHtml(item.name)}</p>
             <p class="text-xs text-amber-400 font-extrabold">₦${(item.price * item.qty).toLocaleString()}</p>
           </div>
           <div class="flex items-center gap-2">
@@ -1109,6 +1152,41 @@
       const destination = `${address}, ${state}, ${country}`;
       const tracking = 'SC-2026-' + Math.random().toString(36).substring(2, 8).toUpperCase();
       const trackUrl = `${window.location.origin}/track.html?tracking=${encodeURIComponent(tracking)}`;
+
+      const orderRecord = {
+        tracking_number: tracking,
+        customer_name: name,
+        customer_email: email,
+        customer_phone: phone,
+        destination,
+        package_description: itemsText,
+        subtotal_amount: sub,
+        shipping_fee: currentShippingFee,
+        total_amount: total,
+        status: 'Order processing',
+        payment_status: 'Pending transfer / confirmation',
+        created_at: new Date().toISOString()
+      };
+
+      try {
+        const localOrders = JSON.parse(localStorage.getItem('sekiflex_local_orders_v1') || '[]');
+        if (Array.isArray(localOrders)) {
+          localOrders.unshift(orderRecord);
+          localStorage.setItem('sekiflex_local_orders_v1', JSON.stringify(localOrders.slice(0, 100)));
+        }
+      } catch {}
+
+      try {
+        if (window.SekiflexStore && typeof window.SekiflexStore.createOrder === 'function') {
+          await window.SekiflexStore.createOrder(orderRecord).catch(() => {});
+        } else if (window.SekiflexStore && typeof window.SekiflexStore.saveOrder === 'function') {
+          await window.SekiflexStore.saveOrder(orderRecord).catch(() => {});
+        }
+      } catch {}
+
+      cart = [];
+      localStorage.setItem('sekiflex_cart', JSON.stringify(cart));
+      renderCart();
 
       showShopLiveAlert({
         badge: '🔔 Order Placed',
@@ -1140,7 +1218,7 @@
       window.open(`${STORE_WHATSAPP_URL}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     }
 
-    async function applyConfig(cfg) {
+    function applyConfig(cfg) {
       shippingZones = cfg?.shipping_zones || [];
       allCategories = cfg?.categories || [];
       const fs = (cfg?.store_settings || []).find(s => s.id === 'free_shipping');
@@ -1169,7 +1247,6 @@
         }
       }
 
-      renderCategoryButtons(allCategories);
       updateShippingFee();
     }
 
@@ -1184,7 +1261,11 @@
     }
 
     async function refreshCatalogOnly() {
-      const products = await fetchFreshStoreProducts();
+      const [products, cfg] = await Promise.all([
+        fetchFreshStoreProducts(),
+        fetchFreshStoreConfig()
+      ]);
+      applyConfig(cfg);
       allProducts = await getMergedStorefrontProducts(products);
       renderCategoryButtons(allCategories);
       renderFeaturedStrip(allProducts);
@@ -1201,7 +1282,7 @@
         fetchFreshStoreConfig()
       ]);
 
-      await applyConfig(cfg);
+      applyConfig(cfg);
       allProducts = await getMergedStorefrontProducts(products);
       renderCategoryButtons(allCategories);
       renderFeaturedStrip(allProducts);
