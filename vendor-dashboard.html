@@ -157,7 +157,7 @@
       <div class="flex items-center justify-between gap-2">
         <div>
           <h3 class="font-editorial text-lg font-bold text-amber-200">My Submitted Products</h3>
-          <p class="text-xs text-stone-400">Track approval status for items you have uploaded.</p>
+          <p class="text-xs text-stone-400">Track approval status or delete any item—deleting removes it from your account and the website.</p>
         </div>
         <button id="refreshVendorProdsBtn" type="button" onclick="loadVendorProducts(true)"
           class="px-3.5 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-400/35 text-xs font-bold text-amber-200 disabled:opacity-65">
@@ -173,6 +173,7 @@
     const ADMIN_ALERT_EMAIL = 'sekiflexcollections@gmail.com';
     const LOCAL_VENDORS_KEY = 'sekiflex_local_vendors_v1';
     const LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_local_vendor_products_v1';
+    const SHARED_VENDOR_PRODUCTS_KEY = 'sekiflex_vendor_products_v1';
     const LOCAL_VENDOR_SESSION_KEY = 'sekiflex_logged_in_vendor_v1';
     const MAX_IMAGE_BYTES = 1.5 * 1024 * 1024;
     const FORBIDDEN_PATTERN = /(fashion|apparel|clothing|wear|gown|dress|shirt|trouser|jean|skirt|suit|ankara|senator)/i;
@@ -196,6 +197,7 @@
     ];
 
     let activeVendor = null;
+    let isDeletingProduct = false;
 
     function withTimeout(promise, ms = 4000, fallbackValue = null) {
       return Promise.race([
@@ -399,6 +401,8 @@
         const imgHtml = isSafeImageUrl(imgUrl)
           ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(p.name)}" class="w-16 h-16 rounded-xl object-cover border border-amber-500/25 shrink-0" />`
           : '';
+        const safeId = encodeURIComponent(String(p.id));
+        const safeName = encodeURIComponent(String(p.name || 'this product'));
 
         return `
           <div class="bg-[#0d0a06] border border-amber-500/25 rounded-2xl p-3.5 flex items-start justify-between gap-3">
@@ -410,12 +414,48 @@
                 <p class="text-[11px] text-stone-400 line-clamp-2">${escapeHtml(p.description || '')}</p>
               </div>
             </div>
-            <span class="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full border shrink-0 ${badgeCls}">
-              ${escapeHtml(st)}
-            </span>
+            <div class="flex flex-col items-end gap-2 shrink-0">
+              <span class="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full border ${badgeCls}">
+                ${escapeHtml(st)}
+              </span>
+              <button type="button" onclick="handleDeleteVendorProduct(decodeURIComponent('${safeId}'), decodeURIComponent('${safeName}'))"
+                class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-600 text-rose-200 hover:text-white border border-rose-500/40 transition">
+                Delete
+              </button>
+            </div>
           </div>
         `;
       }).join('');
+    }
+
+    async function handleDeleteVendorProduct(productId, productName) {
+      if (!productId || isDeletingProduct) return;
+      const confirmed = window.confirm(`Delete "${productName}"? This removes it from your account and immediately from the website.`);
+      if (!confirmed) return;
+
+      isDeletingProduct = true;
+      try {
+        [LOCAL_VENDOR_PRODUCTS_KEY, SHARED_VENDOR_PRODUCTS_KEY].forEach(key => {
+          try {
+            const arr = JSON.parse(localStorage.getItem(key) || '[]');
+            if (Array.isArray(arr)) {
+              const filtered = arr.filter(item => String(item?.id || '') !== String(productId));
+              localStorage.setItem(key, JSON.stringify(filtered));
+            }
+          } catch {}
+        });
+
+        renderVendorProductsList(collectLocalVendorProducts());
+
+        if (window.SekiflexStore && typeof window.SekiflexStore.deleteVendorProduct === 'function') {
+          await withTimeout(window.SekiflexStore.deleteVendorProduct(productId), 5000, null);
+        }
+
+        showPortalNotice(`"${productName}" has been deleted from your account and removed from the store.`, true);
+        await loadVendorProducts(false);
+      } finally {
+        isDeletingProduct = false;
+      }
     }
 
     function belongsToActiveVendor(p) {
@@ -435,7 +475,7 @@
 
       const seen = new Set();
       return local.filter(p => {
-        if (!p || !p.id || seen.has(String(p.id))) return false;
+        if (!p || !p.id || p._deleted || seen.has(String(p.id))) return false;
         if (!belongsToActiveVendor(p)) return false;
         seen.add(String(p.id));
         return true;
@@ -456,7 +496,7 @@
           if (Array.isArray(remote)) {
             const seen = new Set();
             const merged = [...localMine, ...remote].filter(p => {
-              if (!p || !p.id || seen.has(String(p.id))) return false;
+              if (!p || !p.id || p._deleted || seen.has(String(p.id))) return false;
               if (!belongsToActiveVendor(p)) return false;
               seen.add(String(p.id));
               return true;
