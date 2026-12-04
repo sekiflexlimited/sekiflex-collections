@@ -698,39 +698,39 @@
     }
 
     async function fetchFreshStoreProducts() {
-      let cachedOwn = [];
-      try {
-        const cached = JSON.parse(localStorage.getItem(PRODUCTS_CACHE_KEY) || '[]');
-        if (Array.isArray(cached)) cachedOwn = cached.filter(p => p && !isVendorItem(p));
-      } catch {}
+  try {
+    if (window.SekiflexStore &&
+        typeof window.SekiflexStore.getProducts === 'function') {
 
-      let remoteOwn = null;
-      try {
-        const res = await fetch(`./data/products.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (res.ok) {
-          const data = await res.json().catch(() => null);
-          const list = Array.isArray(data) ? data : (Array.isArray(data?.products) ? data.products : null);
-          if (Array.isArray(list)) {
-            remoteOwn = list.filter(p => p && !isVendorItem(p));
-          }
-        }
-      } catch {}
+      const products = await window.SekiflexStore.getProducts();
 
-      if (remoteOwn === null && window.SekiflexStore && typeof window.SekiflexStore.getProducts === 'function') {
-        try {
-          const items = await window.SekiflexStore.getProducts(true);
-          if (Array.isArray(items)) {
-            remoteOwn = items.filter(p => p && !isVendorItem(p));
-          }
-        } catch {}
+      if (Array.isArray(products)) {
+        return products;
       }
-
-      const mergedOwn = mergeOwnProductLists(remoteOwn || [], cachedOwn);
-      try {
-        localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(mergedOwn));
-      } catch {}
-      return mergedOwn;
     }
+  } catch (error) {
+    console.error('Store product loading error:', error);
+  }
+
+  try {
+    const response = await fetch(
+      `./data/products.json?t=${Date.now()}`,
+      { cache: 'no-store' }
+    );
+
+    if (!response.ok) return [];
+
+    const data = await response.json();
+
+    return Array.isArray(data)
+      ? data
+      : (Array.isArray(data.products) ? data.products : []);
+
+  } catch (error) {
+    console.error('Product file loading error:', error);
+    return [];
+  }
+}
 
     async function fetchFreshStoreConfig() {
       try {
