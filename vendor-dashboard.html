@@ -176,6 +176,7 @@
     const SHARED_VENDOR_PRODUCTS_KEY = 'sekiflex_vendor_products_v1';
     const LOCAL_VENDOR_SESSION_KEY = 'sekiflex_logged_in_vendor_v1';
     const MAX_IMAGE_BYTES = 1.5 * 1024 * 1024;
+    const PRODUCT_SUBMITTED_MESSAGE = 'Product submitted and waiting for approval please check back to know when your products is approved';
     const FORBIDDEN_PATTERN = /(fashion|apparel|clothing|wear|gown|dress|shirt|trouser|jean|skirt|suit|ankara|senator)/i;
     const DEFAULT_NON_FASHION_CATEGORIES = [
       'Electronics & Gadgets',
@@ -257,6 +258,41 @@
       }`;
       el.classList.remove('hidden');
       el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    async function sendProductSubmittedPushNotification(productName) {
+      if (!('Notification' in window)) return;
+      let permission = Notification.permission;
+      if (permission === 'default') {
+        try {
+          permission = await Notification.requestPermission();
+        } catch {}
+      }
+      if (permission !== 'granted') return;
+
+      const bodyText = productName
+        ? `"${productName}" — ${PRODUCT_SUBMITTED_MESSAGE}`
+        : PRODUCT_SUBMITTED_MESSAGE;
+
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg && typeof reg.showNotification === 'function') {
+            await reg.showNotification('Sekiflex Collections', {
+              body: bodyText,
+              tag: 'sekiflex-product-submitted'
+            });
+            return;
+          }
+        }
+      } catch {}
+
+      try {
+        new Notification('Sekiflex Collections', {
+          body: bodyText,
+          tag: 'sekiflex-product-submitted'
+        });
+      } catch {}
     }
 
     function signOutVendorPortal() {
@@ -594,10 +630,11 @@
         document.getElementById('vendorProductUploadForm')?.reset();
         populateCategoryOptions(activeVendor);
         if (fileTooLarge && !isSafeImageUrl(manualUrl)) {
-          showPortalNotice(`"${name}" was submitted, but the photo was over 1.5 MB so it was skipped—paste an image URL or upload a smaller photo.`, true);
+          showPortalNotice(`${PRODUCT_SUBMITTED_MESSAGE} (Photo over 1.5 MB was skipped—paste an image URL or upload a smaller photo.)`, true);
         } else {
-          showPortalNotice(`"${name}" has been submitted and is now pending admin approval.`, true);
+          showPortalNotice(PRODUCT_SUBMITTED_MESSAGE, true);
         }
+        await sendProductSubmittedPushNotification(name);
         await loadVendorProducts(false);
       } finally {
         setButtonLoading(btn, false);
