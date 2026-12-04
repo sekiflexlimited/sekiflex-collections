@@ -132,7 +132,7 @@
         </div>
 
         <div class="space-y-1">
-          <label for="prodImageFileInput" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">Product Photo File</label>
+          <label for="prodImageFileInput" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">Product Photo File (Max 1.5 MB)</label>
           <input id="prodImageFileInput" type="file" accept="image/*"
             class="block w-full skf-input rounded-xl p-2.5 text-xs text-stone-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 file:font-bold" />
         </div>
@@ -174,6 +174,7 @@
     const LOCAL_VENDORS_KEY = 'sekiflex_local_vendors_v1';
     const LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_local_vendor_products_v1';
     const LOCAL_VENDOR_SESSION_KEY = 'sekiflex_logged_in_vendor_v1';
+    const MAX_IMAGE_BYTES = 1.5 * 1024 * 1024;
     const FORBIDDEN_PATTERN = /(fashion|apparel|clothing|wear|gown|dress|shirt|trouser|jean|skirt|suit|ankara|senator)/i;
     const DEFAULT_NON_FASHION_CATEGORIES = [
       'Electronics & Gadgets',
@@ -362,7 +363,7 @@
 
     function readFileAsDataUrl(file) {
       if (!file || !String(file.type || '').startsWith('image/')) return Promise.resolve('');
-      if (file.size > 1.5 * 1024 * 1024) return Promise.resolve('');
+      if (file.size > MAX_IMAGE_BYTES) return Promise.resolve('');
       return new Promise(resolve => {
         const reader = new FileReader();
         reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
@@ -417,6 +418,13 @@
       }).join('');
     }
 
+    function belongsToActiveVendor(p) {
+      if (!p || !activeVendor) return false;
+      const sameId = activeVendor.id && String(p.vendor_id || '') === String(activeVendor.id);
+      const sameEmail = activeVendor.email && String(p.vendor_email || '').trim().toLowerCase() === String(activeVendor.email).trim().toLowerCase();
+      return Boolean(sameId || sameEmail);
+    }
+
     function collectLocalVendorProducts() {
       if (!activeVendor) return [];
       let local = [];
@@ -427,10 +435,8 @@
 
       const seen = new Set();
       return local.filter(p => {
-        if (!p || seen.has(String(p.id))) return false;
-        const sameId = activeVendor.id && String(p.vendor_id || '') === String(activeVendor.id);
-        const sameEmail = activeVendor.email && String(p.vendor_email || '').toLowerCase() === String(activeVendor.email).toLowerCase();
-        if (!sameId && !sameEmail) return false;
+        if (!p || !p.id || seen.has(String(p.id))) return false;
+        if (!belongsToActiveVendor(p)) return false;
         seen.add(String(p.id));
         return true;
       });
@@ -449,11 +455,9 @@
           const remote = await withTimeout(window.SekiflexStore.getVendorProducts(), 4000, null);
           if (Array.isArray(remote)) {
             const seen = new Set();
-            const merged = [...remote, ...localMine].filter(p => {
-              if (!p || seen.has(String(p.id))) return false;
-              const sameId = activeVendor.id && String(p.vendor_id || '') === String(activeVendor.id);
-              const sameEmail = activeVendor.email && String(p.vendor_email || '').toLowerCase() === String(activeVendor.email).toLowerCase();
-              if (!sameId && !sameEmail) return false;
+            const merged = [...localMine, ...remote].filter(p => {
+              if (!p || !p.id || seen.has(String(p.id))) return false;
+              if (!belongsToActiveVendor(p)) return false;
               seen.add(String(p.id));
               return true;
             });
@@ -494,6 +498,7 @@
       setButtonLoading(btn, true, 'Submitting...');
 
       try {
+        const fileTooLarge = Boolean(file && file.size > MAX_IMAGE_BYTES);
         const uploadedDataUrl = await withTimeout(readFileAsDataUrl(file), 3000, '');
         const finalImage = uploadedDataUrl || (isSafeImageUrl(manualUrl) ? manualUrl : '');
         const prodRecord = {
@@ -548,7 +553,11 @@
 
         document.getElementById('vendorProductUploadForm')?.reset();
         populateCategoryOptions(activeVendor);
-        showPortalNotice(`"${name}" has been submitted and is now pending admin approval.`, true);
+        if (fileTooLarge && !isSafeImageUrl(manualUrl)) {
+          showPortalNotice(`"${name}" was submitted, but the photo was over 1.5 MB so it was skipped—paste an image URL or upload a smaller photo.`, true);
+        } else {
+          showPortalNotice(`"${name}" has been submitted and is now pending admin approval.`, true);
+        }
         await loadVendorProducts(false);
       } finally {
         setButtonLoading(btn, false);
