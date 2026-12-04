@@ -5947,26 +5947,6 @@
       navigator.clipboard.writeText(code);
       alert('Tracking code copied: ' + code);
     }
-    async function forceSyncStoreCatalogNow() {
-      if (!window.SekiflexStore || typeof window.SekiflexStore.getProducts !== 'function') return;
-      try {
-        // Pass true to request fresh data rather than a cached copy (falls back cleanly if ignored)
-        const freshProducts = await window.SekiflexStore.getProducts(true);
-        if (Array.isArray(freshProducts)) {
-          allProducts = freshProducts;
-          localStorage.setItem('sekiflex_products_cache', JSON.stringify(freshProducts));
-          warmUpTopImages(allProducts);
-          refreshStaticHeroSlideMedia();
-          renderFeaturedStrip(allProducts);
-          applyCatalogFilters();
-          if (typeof renderCategoryButtons === 'function' && Array.isArray(allCategories) && allCategories.length) {
-            renderCategoryButtons(allCategories);
-          }
-        }
-      } catch (err) {
-        console.warn('Immediate catalog sync error:', err);
-      }
-    }
 
   init();
   </script>
