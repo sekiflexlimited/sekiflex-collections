@@ -18,7 +18,7 @@
   const LOCAL_OTP_KEY = 'sekiflex_pending_otps_v1';
   const LOCAL_PRODUCTS_CACHE_KEY = 'sekiflex_products_cache';
   const MAX_STORED_VISITORS = 500;
-  const MAX_INLINE_DOC_CHARS = 650000; // ~485 KB base64 safe budget
+  const MAX_INLINE_DOC_CHARS = 650000;
 
   function withTimeout(promise, ms = 3500, fallbackValue = null) {
     return Promise.race([
@@ -189,6 +189,11 @@
     const vendorId = String(p.vendor_id || p.vendorId || '').trim();
     const vendorEmail = normalizeEmail(p.vendor_email || p.vendorEmail || '');
     const numericPrice = Number(p.base_price ?? p.price ?? 0) || 0;
+    const categoryLabel = String(p.category || p.category_name || '').trim();
+    const slugCat = categoryLabel
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'vendor-items';
     const images = Array.isArray(p.images)
       ? p.images.filter(Boolean)
       : (p.image ? [p.image] : (p.image_url ? [p.image_url] : []));
@@ -205,9 +210,11 @@
       approved: isApproved,
       is_active: isApproved,
       base_price: numericPrice,
+      category: categoryLabel || 'Vendor Marketplace',
+      category_id: String(p.category_id || slugCat).trim(),
       images,
       image: images[0] || p.image || '',
-      source: p.source || 'vendor'
+      source: 'vendor'
     };
   }
 
@@ -216,14 +223,14 @@
       ...readArrayStorage(LEGACY_LOCAL_VENDOR_PRODUCTS_KEY),
       ...readArrayStorage(LOCAL_VENDOR_PRODUCTS_KEY)
     ]
-      .filter(p => p && typeof p === 'object' && p.id)
+      .filter(p => p && typeof p === 'object' && p.id && !p._deleted)
       .map(normalizeVendorProductRecord);
     return dedupeByKey(combined, p => p.id);
   }
 
   function saveLocalVendorProducts(list) {
     const arr = (Array.isArray(list) ? list : [])
-      .filter(p => p && typeof p === 'object' && p.id)
+      .filter(p => p && typeof p === 'object' && p.id && !p._deleted)
       .map(normalizeVendorProductRecord);
     writeArrayStorage(LOCAL_VENDOR_PRODUCTS_KEY, arr);
     writeArrayStorage(LEGACY_LOCAL_VENDOR_PRODUCTS_KEY, arr);
@@ -268,7 +275,7 @@
             body: null
           })
         }),
-        3500,
+        4500,
         null
       );
       if (!res) {
@@ -302,16 +309,23 @@
       branch: 'main'
     };
     if (sha) putBody.sha = sha;
-    const res = await fetch(GH_PROXY_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        adminPass: STORE_ADMIN_PASS,
-        path: `contents/${filePath}`,
-        method: 'PUT',
-        body: putBody
-      })
-    });
+    const res = await withTimeout(
+      fetch(GH_PROXY_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          adminPass: STORE_ADMIN_PASS,
+          path: `contents/${filePath}`,
+          method: 'PUT',
+          body: putBody
+        })
+      }),
+      6000,
+      null
+    );
+    if (!res) {
+      throw new Error('GitHub save timed out; saved locally and retrying.');
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data?.ok === false || data?.error) {
       throw new Error(data?.message || data?.error || `GitHub write failed (${res.status})`);
@@ -454,14 +468,16 @@
       { items: [], sha: null }
     );
     const remote = (Array.isArray(rawRemote) ? rawRemote : [])
-      .filter(p => p && typeof p === 'object' && p.id)
+      .filter(p => p && typeof p === 'object' && p.id && !p._deleted)
       .map(normalizeVendorProductRecord);
 
     const map = new Map();
     [...local, ...remote].forEach(p => {
       const key = String(p.id);
       const prev = map.get(key) || {};
-      map.set(key, normalizeVendorProductRecord({ ...prev, ...p }));
+      const prevTime = new Date(prev.updated_at || prev.created_at || 0).getTime() || 0;
+      const nextTime = new Date(p.updated_at || p.created_at || 0).getTime() || 0;
+      map.set(key, normalizeVendorProductRecord(nextTime >= prevTime ? { ...prev, ...p } : { ...p, ...prev }));
     });
 
     let merged = Array.from(map.values()).sort(
@@ -536,7 +552,7 @@
     let remoteItems = [];
     let remoteSha = null;
     try {
-      const remoteData = await readGithubJsonFile(VENDOR_PRODUCTS_FILE);
+      const remoteData = await withTimeout(readGithubJsonFile(VENDOR_PRODUCTS_FILE), 4000, { items: [], sha: null });
       remoteItems = Array.isArray(remoteData?.items) ? remoteData.items.map(normalizeVendorProductRecord) : [];
       remoteSha = remoteData?.sha || null;
       if (!target) {
@@ -570,6 +586,29 @@
     }
 
     return nextProd;
+  };
+
+  window.SekiflexStore.deleteVendorProduct = async function (productId) {
+    const targetId = String(productId || '').trim();
+    if (!targetId) return { ok: false, error: 'Missing product ID' };
+
+    const nextLocal = getLocalVendorProducts().filter(p => String(p.id) !== targetId);
+    saveLocalVendorProducts(nextLocal);
+
+    let githubDeleted = false;
+    try {
+      const { items, sha } = await withTimeout(readGithubJsonFile(VENDOR_PRODUCTS_FILE), 4000, { items: [], sha: null });
+      const remoteList = Array.isArray(items) ? items : [];
+      const filteredRemote = remoteList.filter(p => String(p?.id || '') !== targetId);
+      if (filteredRemote.length !== remoteList.length || sha) {
+        await writeGithubJsonFile(VENDOR_PRODUCTS_FILE, filteredRemote, sha, `Delete vendor product ${targetId}`);
+        githubDeleted = true;
+      }
+    } catch (e) {
+      console.warn('GitHub vendor product delete note:', e);
+    }
+
+    return { ok: true, id: targetId, githubDeleted };
   };
 
   window.SekiflexStore.getProducts = async function () {
@@ -616,7 +655,7 @@
       const key = String(vp.id || vp.slug || vp.name || '').trim().toLowerCase();
       if (key) {
         const existing = mergedMap.get(key) || {};
-        mergedMap.set(key, { ...existing, ...vp, source: 'vendor' });
+        mergedMap.set(key, normalizeVendorProductRecord({ ...existing, ...vp }));
       }
     });
 
