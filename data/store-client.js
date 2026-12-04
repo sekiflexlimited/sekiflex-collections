@@ -183,9 +183,28 @@
   function normalizeVendorProductRecord(p) {
     if (!p || typeof p !== 'object') return p;
     const rawStatus = String(p.status || p.approval_status || 'pending').trim().toLowerCase();
-    const status = rawStatus === 'pending_approval' ? 'pending' : rawStatus;
-    const isApproved = p.is_approved === true || p.approved === true || status === 'approved';
-    const finalStatus = isApproved ? 'approved' : status;
+    const mappedStatus = rawStatus === 'pending_approval'
+      ? 'pending'
+      : (rawStatus === 'declined' ? 'rejected' : rawStatus);
+
+    const explicitlyRejected =
+      mappedStatus === 'rejected' ||
+      mappedStatus === 'declined' ||
+      p.is_approved === false ||
+      p.approved === false ||
+      p.is_active === false ||
+      p.published === false;
+
+    const isApproved = !explicitlyRejected && (
+      p.is_approved === true ||
+      p.approved === true ||
+      mappedStatus === 'approved'
+    );
+
+    const finalStatus = isApproved
+      ? 'approved'
+      : (explicitlyRejected ? (mappedStatus === 'declined' ? 'rejected' : mappedStatus) : (mappedStatus || 'pending'));
+
     const vendorId = String(p.vendor_id || p.vendorId || '').trim();
     const vendorEmail = normalizeEmail(p.vendor_email || p.vendorEmail || '');
     const numericPrice = Number(p.base_price ?? p.price ?? 0) || 0;
@@ -209,6 +228,7 @@
       is_approved: isApproved,
       approved: isApproved,
       is_active: isApproved,
+      published: isApproved,
       base_price: numericPrice,
       category: categoryLabel || 'Vendor Marketplace',
       category_id: String(p.category_id || slugCat).trim(),
@@ -216,6 +236,18 @@
       image: images[0] || p.image || '',
       source: 'vendor'
     };
+  }
+
+  function isApprovedLiveVendorProduct(p) {
+    if (!p || typeof p !== 'object' || p._deleted) return false;
+    const norm = normalizeVendorProductRecord(p);
+    return (
+      norm.is_approved === true &&
+      norm.approved === true &&
+      norm.is_active === true &&
+      norm.published === true &&
+      String(norm.status || '').toLowerCase() === 'approved'
+    );
   }
 
   function productMatchesVendorScope(prod, vendorId, vendorEmail) {
@@ -516,13 +548,14 @@
     }
 
     if (opts.status) {
-      const targetStatus = String(opts.status).toLowerCase() === 'pending_approval'
+      const rawFilter = String(opts.status).toLowerCase();
+      const targetStatus = rawFilter === 'pending_approval'
         ? 'pending'
-        : String(opts.status).toLowerCase();
+        : (rawFilter === 'declined' ? 'rejected' : rawFilter);
       merged = merged.filter(p => String(p.status || 'pending').toLowerCase() === targetStatus);
     }
     if (opts.approvedOnly) {
-      merged = merged.filter(p => p.is_approved === true && String(p.status || '').toLowerCase() === 'approved');
+      merged = merged.filter(isApprovedLiveVendorProduct);
     }
     return merged;
   };
@@ -550,6 +583,8 @@
       vendor_email: resolvedVendorEmail,
       is_approved: false,
       approved: false,
+      is_active: false,
+      published: false,
       status: 'pending',
       source: 'vendor',
       created_at: existing.created_at || prodObj.created_at || nowIso,
@@ -590,9 +625,32 @@
 
     if (!target) return null;
 
+    const rawNextStatus = String(updates?.status ?? updates?.approval_status ?? target.status ?? 'pending')
+      .trim()
+      .toLowerCase();
+    const isRejectedOrDeclined =
+      rawNextStatus === 'rejected' ||
+      rawNextStatus === 'declined' ||
+      updates?.is_approved === false ||
+      updates?.approved === false ||
+      updates?.is_active === false ||
+      updates?.published === false;
+
+    const isApproved = !isRejectedOrDeclined && (
+      updates?.is_approved === true ||
+      updates?.approved === true ||
+      rawNextStatus === 'approved'
+    );
+
     const nextProd = normalizeVendorProductRecord({
       ...target,
       ...(updates || {}),
+      status: isApproved ? 'approved' : (isRejectedOrDeclined ? 'rejected' : rawNextStatus),
+      approval_status: isApproved ? 'approved' : (isRejectedOrDeclined ? 'rejected' : 'pending_approval'),
+      is_approved: isApproved,
+      approved: isApproved,
+      is_active: isApproved,
+      published: isApproved,
       vendor_id: String(updates?.vendor_id ?? updates?.vendorId ?? target.vendor_id ?? target.vendorId ?? '').trim(),
       vendor_email: normalizeEmail(updates?.vendor_email ?? updates?.vendorEmail ?? target.vendor_email ?? target.vendorEmail ?? ''),
       updated_at: new Date().toISOString()
@@ -669,23 +727,20 @@
     try {
       approvedVendorProducts = await window.SekiflexStore.getVendorProducts({ approvedOnly: true });
     } catch {
-      approvedVendorProducts = getLocalVendorProducts().filter(
-        p => p.is_approved === true && String(p.status || '').toLowerCase() === 'approved'
-      );
+      approvedVendorProducts = getLocalVendorProducts().filter(isApprovedLiveVendorProduct);
     }
 
     const mergedMap = new Map();
     storeProducts.forEach(p => {
-      if (!p || typeof p !== 'object') return;
+      if (!p || typeof p !== 'object' || p.source === 'vendor') return;
       const key = String(p.id || p.slug || p.name || '').trim().toLowerCase();
       if (key) mergedMap.set(key, p);
     });
-    approvedVendorProducts.forEach(vp => {
-      if (!vp || typeof vp !== 'object') return;
-      const key = String(vp.id || vp.slug || vp.name || '').trim().toLowerCase();
+    approvedVendorProducts.filter(isApprovedLiveVendorProduct).forEach(vp => {
+      const normVp = normalizeVendorProductRecord(vp);
+      const key = String(normVp.id || normVp.slug || normVp.name || '').trim().toLowerCase();
       if (key) {
-        const existing = mergedMap.get(key) || {};
-        mergedMap.set(key, normalizeVendorProductRecord({ ...existing, ...vp }));
+        mergedMap.set(key, normVp);
       }
     });
 
