@@ -1,3 +1,4 @@
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -12,21 +13,36 @@ export default async function handler(req, res) {
   }
 
   const { adminPass, path, method = 'GET', body } = req.body || {};
-  if (adminPass !== String(process.env.ADMIN_PASSWORD || '').trim()) {
-  return res.status(401).json({ message: 'Invalid admin password' });
-}
+
+  const expectedPass = String(process.env.ADMIN_PASSWORD || '').trim();
+
+  if (!expectedPass || adminPass !== expectedPass) {
+    return res.status(401).json({ message: 'Invalid admin password' });
+  }
+
   const token = String(process.env.GITHUB_TOKEN || '').trim();
+
   if (!token) {
     return res.status(500).json({ message: 'GITHUB_TOKEN is not set in Vercel Environment Variables' });
   }
 
   const cleanPath = String(path || '').replace(/^\/+/, '');
-  if (!cleanPath) {
-    return res.status(400).json({ message: 'Missing GitHub path' });
+
+  const allowedPath = /^contents\/data\/(orders|customers|visitors|vendors|vendor-products)\.json(?:\?.*)?$/;
+
+  if (!allowedPath.test(cleanPath)) {
+    return res.status(403).json({ message: 'Access to this file is not allowed' });
+  }
+
+  const allowedMethods = ['GET', 'PUT'];
+
+  if (!allowedMethods.includes(method)) {
+    return res.status(405).json({ message: 'GitHub method not allowed' });
   }
 
   try {
     const ghUrl = `https://api.github.com/repos/sekiflexlimited/sekiflex-collections/${cleanPath}`;
+
     const ghRes = await fetch(ghUrl, {
       method,
       headers: {
@@ -39,6 +55,7 @@ export default async function handler(req, res) {
     });
 
     const data = await ghRes.json().catch(() => ({}));
+
     if (!ghRes.ok) {
       return res.status(ghRes.status).json({
         message: data.message || `GitHub API error (${ghRes.status})`,
@@ -48,6 +65,7 @@ export default async function handler(req, res) {
     }
 
     return res.status(ghRes.status).json(data);
+
   } catch (err) {
     return res.status(500).json({ message: err.message || 'Server error' });
   }
