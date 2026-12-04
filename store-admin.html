@@ -1703,9 +1703,48 @@
       if (statusEl) statusEl.textContent = '';
     }
 
-    async function handleSaveProduct(e) {
+    async function syncSavedProductBackground({
+      nextList,
+      exists,
+      name,
+      categoryObj,
+      createdNew,
+      photoCount,
+      activePrice,
+      prodUrl
+    }) {
+      const statusEl = document.getElementById('productFormStatus');
+      try {
+        const { sha } = await readGithubFile(PRODUCTS_FILE, []);
+        await writeGithubFile(
+          PRODUCTS_FILE,
+          nextList,
+          sha,
+          `${exists ? 'Update' : 'Add'} product ${name} [${categoryObj.name}] (${photoCount} photos)`
+        );
+        if (createdNew) {
+          await syncCategoriesToGithubQuietly(categoryObj, normalizeCategoryKey(categoryObj.name));
+        }
+        if (statusEl && statusEl.textContent.includes('syncing to GitHub')) {
+          statusEl.textContent = `Saved & synced "${name}" under "${categoryObj.name}" (${photoCount} photo(s)).`;
+        }
+        if (!exists) {
+          await dispatchStoreUpdateToCustomers({
+            subject: `New Arrival at Sekiflex Collections: ${name}`,
+            headline: `New Product: ${name}`,
+            message: `Now available in ${categoryObj.name} for ₦${Number(activePrice || 0).toLocaleString()}.`,
+            productLink: prodUrl
+          });
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = `Saved locally; GitHub sync note: ${err.message || err}`;
+        }
+      }
+    }
+
+    function handleSaveProduct(e) {
       e.preventDefault();
-      const btn = document.getElementById('saveProductBtn');
       const statusEl = document.getElementById('productFormStatus');
 
       const editId = document.getElementById('editProductId').value.trim();
@@ -1721,12 +1760,7 @@
         return;
       }
 
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Detecting & Saving...';
-      }
-      if (statusEl) statusEl.textContent = 'Detecting category and saving product...';
-
+      const photoCount = currentProductImages.length;
       const { primary: detectedCatName, secondary: secondaryCats } = analyzeCategoryMatches(name, description);
       const { category: categoryObj, createdNew } = ensureLocalCategory(detectedCatName);
 
@@ -1754,46 +1788,34 @@
       localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(storeProducts));
       renderStoreProductsList();
 
-      try {
-        const { sha } = await readGithubFile(PRODUCTS_FILE, []);
-        await writeGithubFile(
-          PRODUCTS_FILE,
-          nextList,
-          sha,
-          `${exists ? 'Update' : 'Add'} product ${name} [${categoryObj.name}] (${currentProductImages.length} photos)`
+      const activePrice = (discountPrice !== null && discountPrice > 0 && discountPrice < basePrice)
+        ? discountPrice
+        : basePrice;
+      const prodUrl = `https://sekiflexcollections.com/shop.html?product=${encodeURIComponent(productRecord.id)}`;
+
+      if (!exists) {
+        showAdminLivePopup(
+          '✦ New Product Published',
+          `${name} — ₦${Number(activePrice || 0).toLocaleString()}`,
+          `Added to ${categoryObj.name} with ${photoCount} photo(s).`
         );
-        if (createdNew) {
-          syncCategoriesToGithubQuietly(categoryObj, normalizeCategoryKey(categoryObj.name));
-        }
-        if (statusEl) {
-          statusEl.textContent = `Saved "${name}" under "${categoryObj.name}" with ${currentProductImages.length} photo(s).`;
-        }
-        if (!exists) {
-          const activePrice = (discountPrice !== null && discountPrice > 0 && discountPrice < basePrice)
-            ? discountPrice
-            : basePrice;
-          const prodUrl = `https://sekiflexcollections.com/shop.html?product=${encodeURIComponent(productRecord.id)}`;
-          showAdminLivePopup(
-            '✦ New Product Published',
-            `${name} — ₦${Number(activePrice || 0).toLocaleString()}`,
-            `Added to ${categoryObj.name} with ${currentProductImages.length} photo(s).`
-          );
-          await dispatchStoreUpdateToCustomers({
-            subject: `New Arrival at Sekiflex Collections: ${name}`,
-            headline: `New Product: ${name}`,
-            message: `Now available in ${categoryObj.name} for ₦${Number(activePrice || 0).toLocaleString()}.`,
-            productLink: prodUrl
-          });
-        }
-        resetProductForm();
-      } catch (err) {
-        if (statusEl) statusEl.textContent = 'Saved locally; GitHub sync note: ' + (err.message || err);
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = 'Save Product & Photos';
-        }
       }
+
+      resetProductForm();
+      if (statusEl) {
+        statusEl.textContent = `Saved "${name}" under "${categoryObj.name}" (${photoCount} photo(s)) — syncing to GitHub...`;
+      }
+
+      syncSavedProductBackground({
+        nextList,
+        exists,
+        name,
+        categoryObj,
+        createdNew,
+        photoCount,
+        activePrice,
+        prodUrl
+      });
     }
 
     updateFreeShippingButtonUi();
