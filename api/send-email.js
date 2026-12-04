@@ -90,6 +90,22 @@ export default async function handler(req, res) {
     });
   }
 
+  // Do NOT send emails on product approval or rejection; use on-screen notice + push notification instead
+  if (
+    [
+      'vendor_product_approved',
+      'vendor_product_rejected',
+      'vendor_product_status_update'
+    ].includes(normalizedType)
+  ) {
+    return res.status(200).json({
+      ok: true,
+      sent: false,
+      skipped: true,
+      message: 'Product approval/rejection emails disabled; using on-screen notice and push notifications instead'
+    });
+  }
+
   const resolvedRecipientEmail = String(
     customerEmail || email || to || vendorEmail || vendor_email || ''
   ).trim();
@@ -435,72 +451,6 @@ export default async function handler(req, res) {
       return res.status(result.ok ? 200 : 500).json({ ok: result.ok, sent: result.ok, data: result.data });
     } catch (err) {
       return res.status(500).json({ ok: false, sent: false, message: err.message || 'Vendor notification email failed' });
-    }
-  }
-
-  // 2B. VENDOR PRODUCT APPROVAL / REJECTION EMAIL TO VENDOR
-  if (
-    type === 'vendor_product_approved' ||
-    type === 'vendor_product_rejected' ||
-    type === 'vendor_product_status_update'
-  ) {
-    const vEmail = resolvedRecipientEmail;
-    const vStore = String(resolvedStoreName || 'Your Store').trim();
-    const pName = String(productName || items || 'Your Product').trim();
-    const prodStatus = String(
-      status || (type === 'vendor_product_approved' ? 'approved' : 'rejected')
-    ).trim().toLowerCase();
-    const isProdApproved = prodStatus === 'approved';
-    const vNote = String(note || customNote || '').trim();
-
-    if (!vEmail) {
-      return res.status(400).json({ ok: false, sent: false, message: 'Missing vendor email address' });
-    }
-
-    const pSubject = String(incomingSubject || '').trim() || (
-      isProdApproved
-        ? `Sekiflex Collections: Product Approved & Live — ${pName}`
-        : `Sekiflex Collections: Product Update (${prodStatus.toUpperCase()}) — ${pName}`
-    );
-
-    const pMessage = String(incomingMessage || '').trim() || (
-      isProdApproved
-        ? `Hello ${vStore}, your product "${pName}" has been APPROVED and is now live on Sekiflex Collections.`
-        : `Hello ${vStore}, your product "${pName}" status is now ${prodStatus.toUpperCase()}. Please contact Sekiflex Collections support if you have questions.`
-    );
-
-    const badgeBg = isProdApproved ? '#064e3b' : '#450a0a';
-    const badgeText = isProdApproved ? '#6ee7b7' : '#fca5a5';
-    const badgeBorder = isProdApproved ? '#10b981' : '#ef4444';
-
-    const prodHtml = `
-      <div style="background:#0d0c0a;padding:22px;font-family:'Segoe UI',Arial,sans-serif;color:#f5f5f4;">
-        <div style="max-width:540px;margin:0 auto;background:#16120c;border:1px solid rgba(251,191,36,0.45);border-radius:18px;overflow:hidden;">
-          <div style="background:linear-gradient(135deg,#2b1d09 0%,#14100a 100%);padding:18px 22px;border-bottom:1px solid rgba(251,191,36,0.3);text-align:center;">
-            <div style="font-size:19px;font-weight:800;color:#fbbf24;">Sekiflex Collections</div>
-            <div style="font-size:12px;color:#d6d3d1;margin-top:4px;">Vendor Product Listing Update</div>
-          </div>
-          <div style="padding:22px;">
-            <span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;background:${badgeBg};color:${badgeText};border:1px solid ${badgeBorder};margin-bottom:12px;">
-              Product ${escapeHtml(prodStatus)}
-            </span>
-            <p style="margin:0 0 12px;font-size:14px;line-height:1.65;color:#f5f5f4;">${escapeHtml(pMessage)}</p>
-            <div style="background:#0f0c08;border:1px solid rgba(251,191,36,0.25);border-radius:14px;padding:12px 14px;font-size:13px;">
-              <div><strong style="color:#fbbf24;">Store Name:</strong> ${escapeHtml(vStore)}</div>
-              <div><strong style="color:#fbbf24;">Product Name:</strong> ${escapeHtml(pName)}</div>
-              <div><strong style="color:#fbbf24;">Status:</strong> ${escapeHtml(prodStatus.toUpperCase())}</div>
-              ${vNote ? `<div><strong style="color:#fbbf24;">Note:</strong> ${escapeHtml(vNote)}</div>` : ''}
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-
-    try {
-      const result = await sendViaResend({ to: vEmail, subject: pSubject, html: prodHtml });
-      return res.status(result.ok ? 200 : 500).json({ ok: result.ok, sent: result.ok, data: result.data });
-    } catch (err) {
-      return res.status(500).json({ ok: false, sent: false, message: err.message || 'Product status email failed' });
     }
   }
 
