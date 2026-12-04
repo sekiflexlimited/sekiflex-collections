@@ -506,6 +506,29 @@
     );
     let currentProductImages = [];
 
+    function isStoreOnlyProduct(item) {
+      if (!item || typeof item !== 'object') return false;
+      const source = String(item.source || item.created_by || item.owner || item.origin || '').toLowerCase().trim();
+      const hasVendorFlag =
+        Boolean(item.is_vendor) ||
+        Boolean(item.isVendor) ||
+        Boolean(item.vendor_id) ||
+        Boolean(item.vendorId) ||
+        Boolean(item.merchant_id) ||
+        Boolean(item.merchantId) ||
+        Boolean(item.shop_id) ||
+        source === 'vendor' ||
+        source === 'vendors' ||
+        source === 'vendor_portal' ||
+        source === 'vendor-admin';
+      return !hasVendorFlag;
+    }
+
+    function filterStoreOnlyProducts(list) {
+      if (!Array.isArray(list)) return [];
+      return list.filter(isStoreOnlyProduct);
+    }
+
     async function fetchWithTimeout(url, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -1533,28 +1556,64 @@
       return category;
     }
 
+    async function fetchFreshConfigData() {
+      try {
+        const res = await fetchWithTimeout(`./${CONFIG_FILE}?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const cfg = await res.json().catch(() => null);
+          if (cfg && typeof cfg === 'object') return cfg;
+        }
+      } catch {}
+      try {
+        if (window.SekiflexStore && typeof window.SekiflexStore.getConfig === 'function') {
+          return await window.SekiflexStore.getConfig();
+        }
+      } catch {}
+      return null;
+    }
+
+    async function fetchFreshProductsList() {
+      try {
+        const res = await fetchWithTimeout(`./${PRODUCTS_FILE}?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (Array.isArray(data)) return data;
+          if (Array.isArray(data?.products)) return data.products;
+        }
+      } catch {}
+      try {
+        if (window.SekiflexStore && typeof window.SekiflexStore.getProducts === 'function') {
+          const items = await window.SekiflexStore.getProducts();
+          if (Array.isArray(items)) return items;
+        }
+      } catch {}
+      try {
+        const cached = JSON.parse(localStorage.getItem(PRODUCTS_CACHE_KEY) || '[]');
+        if (Array.isArray(cached)) return cached;
+      } catch {}
+      return [];
+    }
+
     async function loadStoreProducts(showSpinner = false) {
       const listEl = document.getElementById('storeProductsList');
       if (showSpinner && listEl) {
         listEl.innerHTML = '<p class="col-span-full text-center text-xs text-stone-400 py-6">Syncing catalog...</p>';
       }
 
-      try {
-        if (window.SekiflexStore && typeof window.SekiflexStore.getConfig === 'function') {
-          const cfg = await window.SekiflexStore.getConfig();
-          if (Array.isArray(cfg?.categories)) {
-            storeCategories = cfg.categories;
-            localStorage.setItem(CATS_CACHE_KEY, JSON.stringify(storeCategories));
-          }
-          if (Array.isArray(cfg?.shipping_zones)) {
-            storeShippingZones = cfg.shipping_zones;
-            localStorage.setItem(ZONES_CACHE_KEY, JSON.stringify(storeShippingZones));
-          }
-          if (Array.isArray(cfg?.store_settings)) {
-            storeSettingsList = cfg.store_settings;
-          }
+      const cfg = await fetchFreshConfigData();
+      if (cfg && typeof cfg === 'object') {
+        if (Array.isArray(cfg.categories)) {
+          storeCategories = cfg.categories;
+          localStorage.setItem(CATS_CACHE_KEY, JSON.stringify(storeCategories));
         }
-      } catch {}
+        if (Array.isArray(cfg.shipping_zones)) {
+          storeShippingZones = cfg.shipping_zones;
+          localStorage.setItem(ZONES_CACHE_KEY, JSON.stringify(storeShippingZones));
+        }
+        if (Array.isArray(cfg.store_settings)) {
+          storeSettingsList = cfg.store_settings;
+        }
+      }
 
       if (!storeShippingZones.length) {
         try {
@@ -1566,30 +1625,10 @@
       populateBannerInputsFromSettings();
       renderShippingZonesList();
 
-      let items = [];
-      try {
-        if (window.SekiflexStore && typeof window.SekiflexStore.getProducts === 'function') {
-          items = await window.SekiflexStore.getProducts();
-        }
-      } catch {}
-      if (!Array.isArray(items) || !items.length) {
-        try {
-          const res = await fetchWithTimeout(`./${PRODUCTS_FILE}?t=${Date.now()}`, { cache: 'no-store' });
-          if (res.ok) {
-            const data = await res.json();
-            if (Array.isArray(data)) items = data;
-            else if (Array.isArray(data?.products)) items = data.products;
-          }
-        } catch {}
-      }
-      if (!Array.isArray(items) || !items.length) {
-        try {
-          items = JSON.parse(localStorage.getItem(PRODUCTS_CACHE_KEY) || '[]');
-        } catch {}
-      }
-
-      storeProducts = Array.isArray(items) ? items : [];
-      localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(storeProducts));
+      const items = await fetchFreshProductsList();
+      const storeOnlyItems = filterStoreOnlyProducts(items);
+      storeProducts = storeOnlyItems;
+      localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(storeOnlyItems));
       renderStoreProductsList();
     }
 
@@ -1604,15 +1643,16 @@
     function renderStoreProductsList() {
       const listEl = document.getElementById('storeProductsList');
       const countEl = document.getElementById('catalogTotalCount');
-      if (countEl) countEl.textContent = String(storeProducts.length);
+      const visibleProducts = filterStoreOnlyProducts(storeProducts);
+      if (countEl) countEl.textContent = String(visibleProducts.length);
       if (!listEl) return;
 
-      if (!storeProducts.length) {
-        listEl.innerHTML = '<p class="col-span-full text-center text-xs text-stone-400 py-6">No products in catalog yet. Add your first product above.</p>';
+      if (!visibleProducts.length) {
+        listEl.innerHTML = '<p class="col-span-full text-center text-xs text-stone-400 py-6">No store products in catalog yet. Add your first product above.</p>';
         return;
       }
 
-      listEl.innerHTML = storeProducts.map((p, idx) => {
+      listEl.innerHTML = visibleProducts.map((p, idx) => {
         const imgs = Array.isArray(p.images) && p.images.length
           ? p.images.filter(Boolean)
           : (p.image_url ? [p.image_url] : []);
@@ -1665,8 +1705,12 @@
       renderStoreProductsList();
 
       try {
-        const { sha } = await readGithubFile(PRODUCTS_FILE, []);
-        await writeGithubFile(PRODUCTS_FILE, nextList, sha, `Delete product ${target.name}`);
+        const { data: remoteData, sha } = await readGithubFile(PRODUCTS_FILE, []);
+        const remoteList = Array.isArray(remoteData)
+          ? remoteData
+          : (Array.isArray(remoteData?.products) ? remoteData.products : []);
+        const updatedRemote = remoteList.filter(p => String(p?.id) !== String(productId));
+        await writeGithubFile(PRODUCTS_FILE, updatedRemote, sha, `Delete product ${target.name}`);
       } catch (err) {
         console.warn('Product delete sync note:', err);
       }
@@ -1704,7 +1748,7 @@
     }
 
     async function syncSavedProductBackground({
-      nextList,
+      productRecord,
       exists,
       name,
       categoryObj,
@@ -1715,10 +1759,18 @@
     }) {
       const statusEl = document.getElementById('productFormStatus');
       try {
-        const { sha } = await readGithubFile(PRODUCTS_FILE, []);
+        const { data: remoteData, sha } = await readGithubFile(PRODUCTS_FILE, []);
+        const remoteList = Array.isArray(remoteData)
+          ? remoteData
+          : (Array.isArray(remoteData?.products) ? remoteData.products : []);
+        const alreadyInRemote = remoteList.some(p => String(p?.id) === String(productRecord.id));
+        const mergedCatalog = alreadyInRemote
+          ? remoteList.map(p => String(p?.id) === String(productRecord.id) ? { ...p, ...productRecord } : p)
+          : [productRecord, ...remoteList];
+
         await writeGithubFile(
           PRODUCTS_FILE,
-          nextList,
+          mergedCatalog,
           sha,
           `${exists ? 'Update' : 'Add'} product ${name} [${categoryObj.name}] (${photoCount} photos)`
         );
@@ -1743,79 +1795,109 @@
       }
     }
 
-    function handleSaveProduct(e) {
-      e.preventDefault();
+    async function handleSaveProduct(e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+
       const statusEl = document.getElementById('productFormStatus');
+      const btn = document.getElementById('saveProductBtn');
 
-      const editId = document.getElementById('editProductId').value.trim();
-      const name = document.getElementById('prodName').value.trim();
-      const basePrice = Number(document.getElementById('prodPrice').value || 0);
-      const rawSale = document.getElementById('prodSalePrice').value.trim();
-      const discountPrice = rawSale ? Number(rawSale) : null;
-      const stockQty = Number(document.getElementById('prodStock').value || 0);
-      const description = document.getElementById('prodDesc').value.trim();
+      try {
+        const editId = (document.getElementById('editProductId')?.value || '').trim();
+        const name = (document.getElementById('prodName')?.value || '').trim();
+        const priceRaw = (document.getElementById('prodPrice')?.value || '').trim();
+        const basePrice = Number(priceRaw || 0);
+        const rawSale = (document.getElementById('prodSalePrice')?.value || '').trim();
+        const discountPrice = rawSale ? Number(rawSale) : null;
+        const stockQty = Number(document.getElementById('prodStock')?.value || 10);
+        const description = (document.getElementById('prodDesc')?.value || '').trim();
 
-      if (!currentProductImages.length) {
-        alert('Please select at least one photo (or multiple photos at once) for this product.');
-        return;
+        if (!name) {
+          if (statusEl) statusEl.textContent = 'Please enter a Product Name at the top of the form.';
+          document.getElementById('prodName')?.focus();
+          return;
+        }
+        if (!priceRaw || Number.isNaN(basePrice) || basePrice <= 0) {
+          if (statusEl) statusEl.textContent = 'Please enter a valid Price (₦).';
+          document.getElementById('prodPrice')?.focus();
+          return;
+        }
+        if (!Array.isArray(currentProductImages) || !currentProductImages.length) {
+          if (statusEl) statusEl.textContent = 'Please select at least one photo first.';
+          return;
+        }
+
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Detecting & Saving...';
+        }
+        if (statusEl) statusEl.textContent = 'Detecting category & saving...';
+
+        const photoCount = currentProductImages.length;
+        const { primary: detectedCatName, secondary: secondaryCats } = analyzeCategoryMatches(name, description);
+        const { category: categoryObj, createdNew } = ensureLocalCategory(detectedCatName);
+
+        const productRecord = {
+          id: editId || ('prod_' + Date.now()),
+          name,
+          category_id: categoryObj.id,
+          category_name: categoryObj.name,
+          secondary_categories: secondaryCats,
+          base_price: basePrice,
+          discount_price: discountPrice,
+          stock_quantity: stockQty,
+          description,
+          images: [...currentProductImages],
+          image_url: currentProductImages[0],
+          is_vendor: false,
+          source: 'store_admin',
+          updated_at: new Date().toISOString()
+        };
+
+        const exists = storeProducts.some(p => String(p.id) === String(productRecord.id));
+        const nextList = exists
+          ? storeProducts.map(p => String(p.id) === String(productRecord.id) ? { ...p, ...productRecord } : p)
+          : [productRecord, ...storeProducts];
+
+        storeProducts = filterStoreOnlyProducts(nextList);
+        try { localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(storeProducts)); } catch {}
+        renderStoreProductsList();
+
+        const activePrice = (discountPrice !== null && discountPrice > 0 && discountPrice < basePrice)
+          ? discountPrice
+          : basePrice;
+        const prodUrl = `https://sekiflexcollections.com/shop.html?product=${encodeURIComponent(productRecord.id)}`;
+
+        if (!exists) {
+          showAdminLivePopup(
+            '✦ New Product Published',
+            `${name} — ₦${Number(activePrice || 0).toLocaleString()}`,
+            `Added to ${categoryObj.name} with ${photoCount} photo(s).`
+          );
+        }
+
+        resetProductForm();
+        if (statusEl) {
+          statusEl.textContent = `Saved "${name}" under "${categoryObj.name}" (${photoCount} photo(s)) — syncing to GitHub...`;
+        }
+
+        syncSavedProductBackground({
+          productRecord,
+          exists,
+          name,
+          categoryObj,
+          createdNew,
+          photoCount,
+          activePrice,
+          prodUrl
+        });
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Save error: ' + (err?.message || err);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Save Product & Photos';
+        }
       }
-
-      const photoCount = currentProductImages.length;
-      const { primary: detectedCatName, secondary: secondaryCats } = analyzeCategoryMatches(name, description);
-      const { category: categoryObj, createdNew } = ensureLocalCategory(detectedCatName);
-
-      const productRecord = {
-        id: editId || ('prod_' + Date.now()),
-        name,
-        category_id: categoryObj.id,
-        category_name: categoryObj.name,
-        secondary_categories: secondaryCats,
-        base_price: basePrice,
-        discount_price: discountPrice,
-        stock_quantity: stockQty,
-        description,
-        images: [...currentProductImages],
-        image_url: currentProductImages[0],
-        updated_at: new Date().toISOString()
-      };
-
-      const exists = storeProducts.some(p => String(p.id) === String(productRecord.id));
-      const nextList = exists
-        ? storeProducts.map(p => String(p.id) === String(productRecord.id) ? { ...p, ...productRecord } : p)
-        : [productRecord, ...storeProducts];
-
-      storeProducts = nextList;
-      localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(storeProducts));
-      renderStoreProductsList();
-
-      const activePrice = (discountPrice !== null && discountPrice > 0 && discountPrice < basePrice)
-        ? discountPrice
-        : basePrice;
-      const prodUrl = `https://sekiflexcollections.com/shop.html?product=${encodeURIComponent(productRecord.id)}`;
-
-      if (!exists) {
-        showAdminLivePopup(
-          '✦ New Product Published',
-          `${name} — ₦${Number(activePrice || 0).toLocaleString()}`,
-          `Added to ${categoryObj.name} with ${photoCount} photo(s).`
-        );
-      }
-
-      resetProductForm();
-      if (statusEl) {
-        statusEl.textContent = `Saved "${name}" under "${categoryObj.name}" (${photoCount} photo(s)) — syncing to GitHub...`;
-      }
-
-      syncSavedProductBackground({
-        nextList,
-        exists,
-        name,
-        categoryObj,
-        createdNew,
-        photoCount,
-        activePrice,
-        prodUrl
-      });
     }
 
     updateFreeShippingButtonUi();
