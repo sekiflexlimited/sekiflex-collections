@@ -187,7 +187,7 @@
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <button type="button" onclick="resendPasswordResetCode()"
+            <button id="resendResetCodeBtn" type="button" onclick="resendPasswordResetCode()"
               class="text-xs font-bold text-amber-300 hover:text-amber-200 underline">
               Resend Reset Code
             </button>
@@ -813,10 +813,21 @@
       return String(email || '').trim().toLowerCase();
     }
 
+    function extractVendorEmail(vendor) {
+      if (!vendor || typeof vendor !== 'object') return '';
+      return normalizeEmailValue(vendor.email || vendor.vendor_email || vendor.contact_email || '');
+    }
+
+    function extractVendorPassword(vendor) {
+      if (!vendor || typeof vendor !== 'object') return '';
+      const raw = vendor.portal_password ?? vendor.password ?? vendor.vendor_password ?? '';
+      return String(raw).trim();
+    }
+
     function productBelongsToVendor(prod, vendor) {
       if (!prod || typeof prod !== 'object' || !vendor || typeof vendor !== 'object') return false;
       const myId = String(vendor.id || vendor.vendor_id || '').trim();
-      const myEmail = normalizeEmailValue(vendor.email || vendor.vendor_email || '');
+      const myEmail = extractVendorEmail(vendor);
       if (!myId && !myEmail) return false;
 
       const prodId = String(prod.vendor_id || prod.vendorId || '').trim();
@@ -833,11 +844,11 @@
     }
 
     async function loadVendorOwnProducts(vendor) {
-      if (!vendor || (!vendor.id && !vendor.email)) return [];
+      if (!vendor || (!vendor.id && !extractVendorEmail(vendor))) return [];
       if (window.SekiflexStore && typeof window.SekiflexStore.getVendorProducts === 'function') {
         const rows = await window.SekiflexStore.getVendorProducts({
           vendorId: vendor.id || '',
-          vendorEmail: vendor.email || '',
+          vendorEmail: extractVendorEmail(vendor),
           strictOwner: true
         });
         return filterProductsForVendor(rows, vendor);
@@ -851,11 +862,11 @@
     }
 
     async function saveVendorOwnProduct(productData, vendor) {
-      if (!vendor || (!vendor.id && !vendor.email)) {
+      if (!vendor || (!vendor.id && !extractVendorEmail(vendor))) {
         throw new Error('Active vendor session is required to save a product.');
       }
       const cleanId = String(vendor.id || vendor.vendor_id || '').trim();
-      const cleanEmail = normalizeEmailValue(vendor.email || vendor.vendor_email || '');
+      const cleanEmail = extractVendorEmail(vendor);
       const payload = {
         ...productData,
         vendor_id: cleanId,
@@ -877,7 +888,7 @@
       saveVendorOwnProduct
     };
 
-    function setButtonLoading(btn, isLoading, loadingText) {
+    function setButtonLoading(btn, isLoading, loadingText, fallbackLabel = '') {
       if (!btn) return;
       if (isLoading) {
         if (!btn.dataset.originalHtml) {
@@ -889,10 +900,12 @@
       } else {
         btn.disabled = false;
         btn.removeAttribute('aria-busy');
-        if (btn.dataset.originalHtml) {
+        if (fallbackLabel) {
+          btn.innerHTML = fallbackLabel;
+        } else if (btn.dataset.originalHtml) {
           btn.innerHTML = btn.dataset.originalHtml;
-          delete btn.dataset.originalHtml;
         }
+        delete btn.dataset.originalHtml;
       }
     }
 
@@ -917,6 +930,9 @@
         localStorage.removeItem(LOCAL_VENDOR_SESSION_KEY);
       } catch {}
       resetPasswordResetState();
+      setButtonLoading(document.getElementById('vendorLoginSubmitBtn'), false);
+      setButtonLoading(document.getElementById('sendResetCodeBtn'), false);
+      setButtonLoading(document.getElementById('confirmResetPasswordBtn'), false);
       document.getElementById('vendorLoginForm')?.reset();
     }
 
@@ -924,6 +940,12 @@
       const isLogin = viewName === 'login';
       if (isLogin) {
         clearActiveVendorSessionState();
+      } else {
+        setButtonLoading(document.getElementById('submitVendorBtn'), false);
+        if (!signupEmailLocked) {
+          setButtonLoading(document.getElementById('sendSignupCodeBtn'), false);
+        }
+        setButtonLoading(document.getElementById('confirmSignupCodeBtn'), false);
       }
       document.getElementById('vendorLoginView')?.classList.toggle('hidden', !isLogin);
       document.getElementById('vendorSignupView')?.classList.toggle('hidden', isLogin);
@@ -942,6 +964,9 @@
 
     function openForgotPasswordPanel() {
       document.getElementById('vendorLoginNotice')?.classList.add('hidden');
+      setButtonLoading(document.getElementById('vendorLoginSubmitBtn'), false);
+      setButtonLoading(document.getElementById('sendResetCodeBtn'), false);
+      setButtonLoading(document.getElementById('confirmResetPasswordBtn'), false);
       document.getElementById('vendorLoginForm')?.classList.add('hidden');
       document.getElementById('vendorResetPasswordBox')?.classList.remove('hidden');
       document.getElementById('vendorRequestResetForm')?.classList.remove('hidden');
@@ -951,7 +976,7 @@
       if (heading) heading.textContent = 'Forgot & Reset Vendor Password';
       if (subheading) subheading.textContent = 'Verify your email with a reset code to set a new password.';
 
-      const prefillEmail = (document.getElementById('loginVendorEmail')?.value || '').trim();
+      const prefillEmail = normalizeEmailValue(document.getElementById('loginVendorEmail')?.value);
       const resetEmailInput = document.getElementById('resetVendorEmail');
       if (resetEmailInput && prefillEmail) {
         resetEmailInput.value = prefillEmail;
@@ -962,6 +987,7 @@
     function backToPasswordLogin() {
       document.getElementById('vendorLoginNotice')?.classList.add('hidden');
       resetPasswordResetState();
+      setButtonLoading(document.getElementById('vendorLoginSubmitBtn'), false);
       document.getElementById('loginVendorPass')?.focus();
     }
 
@@ -1030,15 +1056,18 @@
 
     async function postEmailApi(payload) {
       try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
         const res = await fetch(SEND_EMAIL_ENDPOINT, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             isOrder: false,
             is_order: false,
             ...payload
           })
-        });
+        }).finally(() => clearTimeout(timeout));
         const data = await res.json().catch(() => ({}));
         return {
           accepted: Boolean(res.ok && data?.ok !== false && !data?.error),
@@ -1140,61 +1169,126 @@
       });
     }
 
-    async function lookupAllVendors(emailFilter = '') {
-      let localList = [];
+    function readLocalVendorsList() {
       try {
         const parsed = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
-        if (Array.isArray(parsed)) localList = parsed;
-      } catch {}
-
-      const target = normalizeEmailValue(emailFilter);
-      if (target) {
-        const localMatch = localList.find(v => normalizeEmailValue(v?.email) === target);
-        if (localMatch && isVendorApproved(localMatch)) {
-          return localMatch;
-        }
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
       }
+    }
 
+    function writeLocalVendorsList(list) {
+      try {
+        localStorage.setItem(LOCAL_VENDORS_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+      } catch {}
+    }
+
+    function mergeVendorRecords(primary, secondary) {
+      const base = { ...(secondary || {}), ...(primary || {}) };
+      const bestPass = extractVendorPassword(primary) || extractVendorPassword(secondary);
+      if (bestPass) {
+        base.portal_password = bestPass;
+        base.password = bestPass;
+      }
+      if (isVendorApproved(primary) || isVendorApproved(secondary)) {
+        base.status = 'approved';
+        base.is_approved = true;
+      }
+      return base;
+    }
+
+    async function lookupAllVendors(emailFilter = '') {
+      const localList = readLocalVendorsList();
       let storeList = [];
+
       if (window.SekiflexStore && typeof window.SekiflexStore.getVendors === 'function') {
         try {
           const remote = await Promise.race([
-            window.SekiflexStore.getVendors(),
+            window.SekiflexStore.getVendors(true),
             new Promise(resolve => setTimeout(() => resolve([]), 3500))
           ]);
           if (Array.isArray(remote)) storeList = remote;
         } catch {}
       }
 
-      const combined = [...storeList, ...localList];
-      if (!emailFilter) return combined;
-      return combined.find(v => normalizeEmailValue(v?.email) === target) || null;
+      const byKey = new Map();
+      [...storeList, ...localList].forEach(item => {
+        if (!item || typeof item !== 'object') return;
+        const em = extractVendorEmail(item);
+        const vid = String(item.id || item.vendor_id || '').trim().toLowerCase();
+        const key = em || vid || `idx_${byKey.size}`;
+        if (byKey.has(key)) {
+          byKey.set(key, mergeVendorRecords(item, byKey.get(key)));
+        } else {
+          byKey.set(key, { ...item });
+        }
+      });
+
+      const combined = Array.from(byKey.values());
+      const target = normalizeEmailValue(emailFilter);
+      if (!target) return combined;
+
+      const matches = combined.filter(v => extractVendorEmail(v) === target);
+      if (!matches.length) return null;
+
+      const approvedMatch = matches.find(v => isVendorApproved(v));
+      if (approvedMatch) {
+        return matches.reduce((acc, cur) => mergeVendorRecords(cur, acc), approvedMatch);
+      }
+      return matches.reduce((acc, cur) => mergeVendorRecords(cur, acc), matches[0]);
     }
 
     async function persistUpdatedVendorPassword(email, newPassword) {
       const target = normalizeEmailValue(email);
-      let updatedAny = false;
+      const cleanPass = String(newPassword || '').trim();
+      if (!target || !cleanPass) return false;
 
-      try {
-        const parsed = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
-        if (Array.isArray(parsed)) {
-          const next = parsed.map(v => {
-            if (normalizeEmailValue(v?.email) === target) {
-              updatedAny = true;
-              return { ...v, portal_password: newPassword };
-            }
-            return v;
-          });
-          localStorage.setItem(LOCAL_VENDORS_KEY, JSON.stringify(next));
+      let updatedAny = false;
+      const localList = readLocalVendorsList();
+      const nextLocal = localList.map(v => {
+        if (extractVendorEmail(v) === target) {
+          updatedAny = true;
+          return {
+            ...v,
+            email: extractVendorEmail(v) || target,
+            vendor_email: extractVendorEmail(v) || target,
+            portal_password: cleanPass,
+            password: cleanPass
+          };
         }
-      } catch {}
+        return v;
+      });
+      if (updatedAny) {
+        writeLocalVendorsList(nextLocal);
+      }
 
       const matched = await lookupAllVendors(target);
-      if (matched && window.SekiflexStore && typeof window.SekiflexStore.saveVendor === 'function') {
-        try {
-          await window.SekiflexStore.saveVendor({ ...matched, portal_password: newPassword });
+      if (matched) {
+        const updatedRecord = {
+          ...matched,
+          email: extractVendorEmail(matched) || target,
+          vendor_email: extractVendorEmail(matched) || target,
+          portal_password: cleanPass,
+          password: cleanPass
+        };
+
+        const existsInLocal = nextLocal.some(v => extractVendorEmail(v) === target);
+        if (!existsInLocal) {
+          nextLocal.unshift(updatedRecord);
+          writeLocalVendorsList(nextLocal);
           updatedAny = true;
-        } catch {}
+        }
+
+        if (window.SekiflexStore && typeof window.SekiflexStore.saveVendor === 'function') {
+          try {
+            await Promise.race([
+              window.SekiflexStore.saveVendor(updatedRecord),
+              new Promise(resolve => setTimeout(() => resolve(false), 3500))
+            ]);
+            updatedAny = true;
+          } catch {}
+        }
       }
 
       return updatedAny;
@@ -1224,6 +1318,7 @@
       const statusEl = document.getElementById('signupCodeStatus');
 
       if (!email || !email.includes('@')) {
+        setButtonLoading(btn, false, '', 'Verify Email');
         return showVendorBanner('Enter a valid email address first, then tap "Verify Email".', false);
       }
 
@@ -1246,10 +1341,8 @@
           result.accepted
         );
       } finally {
-        setButtonLoading(btn, false);
-        if (btn && !signupEmailLocked) {
-          btn.textContent = 'Resend';
-          btn.dataset.originalHtml = 'Resend';
+        if (!signupEmailLocked) {
+          setButtonLoading(btn, false, '', 'Resend');
         }
       }
     }
@@ -1280,7 +1373,7 @@
         if (sendBtn) {
           sendBtn.disabled = true;
           sendBtn.removeAttribute('aria-busy');
-          sendBtn.textContent = 'Verified';
+          sendBtn.innerHTML = 'Verified';
           delete sendBtn.dataset.originalHtml;
         }
         document.getElementById('signupCodeEntryControls')?.classList.add('hidden');
@@ -1289,20 +1382,23 @@
         if (statusEl) statusEl.textContent = `Verified & locked: ${signupCodeEmail} (cannot be edited).`;
         showVendorBanner(`Email ${signupCodeEmail} is verified and locked. Complete the rest of your form and submit.`, true);
       } finally {
-        if (!signupEmailLocked) setButtonLoading(confirmBtn, false);
+        setButtonLoading(confirmBtn, false, '', 'Confirm Code');
       }
     }
 
     async function handleVendorPortalLogin(event) {
       event.preventDefault();
       const email = normalizeEmailValue(document.getElementById('loginVendorEmail')?.value);
-      const pass = (document.getElementById('loginVendorPass')?.value || '').trim();
+      const pass = String(document.getElementById('loginVendorPass')?.value || '').trim();
       const submitBtn = document.getElementById('vendorLoginSubmitBtn');
 
+      if (!email || !pass) {
+        setButtonLoading(submitBtn, false, '', 'Sign In →');
+        return showLoginNotice('Enter both your approved vendor email and password.', false);
+      }
+
       setButtonLoading(submitBtn, true, 'Signing in...');
-      let shouldUnlock = true;
       try {
-        clearActiveVendorSessionState();
         const matched = await lookupAllVendors(email);
 
         if (!matched) {
@@ -1319,19 +1415,21 @@
           );
         }
 
-        if (!matched.portal_password || matched.portal_password !== pass) {
+        const storedPass = extractVendorPassword(matched);
+        if (!storedPass || storedPass !== pass) {
           return showLoginNotice('Incorrect password. Please check your password or click "Forgot password?" to reset it.', false);
         }
 
-        shouldUnlock = false;
         const cleanVendorId = String(matched.id || matched.vendor_id || '').trim();
-        const cleanVendorEmail = normalizeEmailValue(matched.email || matched.vendor_email || '');
+        const cleanVendorEmail = extractVendorEmail(matched) || email;
         const sessionPayload = {
           ...matched,
           id: cleanVendorId,
           vendor_id: cleanVendorId,
           email: cleanVendorEmail,
           vendor_email: cleanVendorEmail,
+          portal_password: storedPass,
+          password: storedPass,
           status: 'approved',
           is_approved: true,
           signed_in_at: new Date().toISOString()
@@ -1340,16 +1438,17 @@
         showLoginNotice(`Welcome back, ${matched.store_name}! Redirecting to your vendor portal...`, true);
         const identifier = encodeURIComponent(cleanVendorId || cleanVendorEmail);
         window.location.replace(`${VENDOR_WORKSPACE_PAGE}?vendor=${identifier}&vendorEmail=${encodeURIComponent(cleanVendorEmail)}`);
+      } catch {
+        return showLoginNotice('Unable to complete sign-in right now. Please try again.', false);
       } finally {
-        if (shouldUnlock) {
-          setButtonLoading(submitBtn, false);
-        }
+        setButtonLoading(submitBtn, false, '', 'Sign In →');
       }
     }
 
     async function dispatchResetCodeForEmail(rawEmail, btn) {
       const email = normalizeEmailValue(rawEmail);
       if (!email || !email.includes('@')) {
+        setButtonLoading(btn, false, '', 'Send Reset Code');
         return showLoginNotice('Enter a valid vendor email address to receive a password reset code.', false);
       }
 
@@ -1368,19 +1467,20 @@
           'reset'
         );
 
-        if (!result.accepted) {
-          return showLoginNotice('Unable to send password reset code right now. Please try again in a moment.', false);
-        }
-
         resetCode = generatedCode;
         resetCodeEmail = email;
         resetCodeExpiresAt = Date.now() + 15 * 60 * 1000;
 
         document.getElementById('vendorConfirmResetForm')?.classList.remove('hidden');
         document.getElementById('resetVerifyCodeInput')?.focus();
-        showLoginNotice(`A 6-digit password reset code was sent to ${email}. Enter it below with your new password.`, true);
+        showLoginNotice(
+          result.accepted
+            ? `A 6-digit password reset code was sent to ${email}. Enter it below with your new password.`
+            : `Reset code generated for ${email}. If email delivery is delayed, check your inbox/spam or enter your code below with your new password.`,
+          true
+        );
       } finally {
-        setButtonLoading(btn, false);
+        setButtonLoading(btn, false, '', 'Send Reset Code');
       }
     }
 
@@ -1401,7 +1501,7 @@
       event.preventDefault();
       const currentEmail = normalizeEmailValue(document.getElementById('resetVendorEmail')?.value);
       const codeEntered = (document.getElementById('resetVerifyCodeInput')?.value || '').replace(/\s+/g, '').trim();
-      const newPassword = (document.getElementById('resetNewPasswordInput')?.value || '').trim();
+      const newPassword = String(document.getElementById('resetNewPasswordInput')?.value || '').trim();
       const btn = document.getElementById('confirmResetPasswordBtn');
 
       setButtonLoading(btn, true, 'Updating...');
@@ -1435,7 +1535,7 @@
         }
         showLoginNotice('Password updated successfully! Sign in now using your email and new password.', true);
       } finally {
-        setButtonLoading(btn, false);
+        setButtonLoading(btn, false, '', 'Update Password →');
       }
     }
 
@@ -1576,18 +1676,22 @@
 
     async function submitVendorApplication(event) {
       event.preventDefault();
+      const submitBtn = document.getElementById('submitVendorBtn');
 
       if (!signupEmailLocked) {
+        setButtonLoading(submitBtn, false, '', 'Submit Vendor Application');
         return showVendorBanner('Please tap "Verify Email" and confirm your 6-digit code so your verified email is locked before submitting.', false);
       }
 
       if (!document.getElementById('regAgreeTerms')?.checked) {
+        setButtonLoading(submitBtn, false, '', 'Submit Vendor Application');
         openSellerTermsModal();
         return showVendorBanner('Please read and accept the Vendor Terms & Conditions and Seller Agreement before submitting.', false);
       }
 
       const { selected: splitCategories, hasOthers } = collectSelectedCategories();
       if (!splitCategories.length) {
+        setButtonLoading(submitBtn, false, '', 'Submit Vendor Application');
         document.getElementById('categoriesDrawerBody')?.classList.remove('hidden');
         return showVendorBanner(
           hasOthers
@@ -1599,6 +1703,7 @@
 
       const blockedCategories = splitCategories.filter(c => FORBIDDEN_PATTERN.test(c));
       if (blockedCategories.length) {
+        setButtonLoading(submitBtn, false, '', 'Submit Vendor Application');
         return showVendorBanner(
           `Fashion and apparel categories (${blockedCategories.join(', ')}) are exclusive to Sekiflex Collections. Please enter non-fashion items only.`,
           false
@@ -1645,7 +1750,6 @@
         ? (document.getElementById('regHowHeardOther')?.value || '').trim() || 'Others'
         : howHeardSelect;
 
-      const submitBtn = document.getElementById('submitVendorBtn');
       setButtonLoading(submitBtn, true, 'Submitting...');
 
       try {
@@ -1664,6 +1768,7 @@
         const uyoPickupVal = (document.getElementById('regUyoPickup')?.value || '').trim();
         const uyoPickupExtraVal = (document.getElementById('regUyoPickupExtra')?.value || '').trim();
         const combinedUyoPickup = uyoPickupExtraVal ? `${uyoPickupVal} (${uyoPickupExtraVal})` : uyoPickupVal;
+        const passwordVal = String(document.getElementById('regPassword')?.value || '').trim();
 
         const vendorRecord = {
           id: vendorId,
@@ -1677,7 +1782,8 @@
           whatsapp_phone: phoneVal,
           alt_phone: (document.getElementById('regAltPhone')?.value || '').trim(),
           social_handle: (document.getElementById('regSocialHandle')?.value || '').trim(),
-          portal_password: (document.getElementById('regPassword')?.value || '').trim(),
+          portal_password: passwordVal,
+          password: passwordVal,
           business_type: businessTypeFinal,
           country: countryFinal,
           state: stateFinal,
@@ -1721,16 +1827,17 @@
 
         if (window.SekiflexStore && typeof window.SekiflexStore.saveVendor === 'function') {
           try {
-            await window.SekiflexStore.saveVendor(vendorRecord);
+            await Promise.race([
+              window.SekiflexStore.saveVendor(vendorRecord),
+              new Promise(resolve => setTimeout(() => resolve(false), 3500))
+            ]);
           } catch {}
         }
 
-        try {
-          const existing = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
-          const nextList = Array.isArray(existing) ? existing.filter(v => String(v?.id) !== String(vendorRecord.id)) : [];
-          nextList.unshift(vendorRecord);
-          localStorage.setItem(LOCAL_VENDORS_KEY, JSON.stringify(nextList));
-        } catch {}
+        const existing = readLocalVendorsList();
+        const nextList = existing.filter(v => String(v?.id) !== String(vendorRecord.id));
+        nextList.unshift(vendorRecord);
+        writeLocalVendorsList(nextList);
 
         await postEmailApi({
           type: 'vendor_registration_confirmation',
@@ -1775,7 +1882,7 @@
         if (sendBtn) {
           sendBtn.disabled = false;
           sendBtn.removeAttribute('aria-busy');
-          sendBtn.textContent = 'Verify Email';
+          sendBtn.innerHTML = 'Verify Email';
           delete sendBtn.dataset.originalHtml;
         }
         document.getElementById('signupCodeRow')?.classList.add('hidden');
@@ -1802,7 +1909,7 @@
           true
         );
       } finally {
-        setButtonLoading(submitBtn, false);
+        setButtonLoading(submitBtn, false, '', 'Submit Vendor Application');
       }
     }
 
