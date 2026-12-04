@@ -700,28 +700,23 @@
   };
 
   window.SekiflexStore.getProducts = async function () {
-    let storeProducts = [];
+    let fileProducts = [];
     try {
       const res = await fetch(`./data/products.json?t=${Date.now()}`, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data)) storeProducts = data;
-        else if (Array.isArray(data?.products)) storeProducts = data.products;
+        if (Array.isArray(data)) fileProducts = data;
+        else if (Array.isArray(data?.products)) fileProducts = data.products;
       }
     } catch {}
 
-    if (!storeProducts.length) {
-      try {
-        const cached = JSON.parse(localStorage.getItem(LOCAL_PRODUCTS_CACHE_KEY) || '[]');
-        if (Array.isArray(cached)) {
-          storeProducts = cached.filter(p => p && p.source !== 'vendor');
-        }
-      } catch {}
-    } else {
-      try {
-        localStorage.setItem(LOCAL_PRODUCTS_CACHE_KEY, JSON.stringify(storeProducts));
-      } catch {}
-    }
+    let cachedStoreProducts = [];
+    try {
+      const cached = JSON.parse(localStorage.getItem(LOCAL_PRODUCTS_CACHE_KEY) || '[]');
+      if (Array.isArray(cached)) {
+        cachedStoreProducts = cached.filter(p => p && typeof p === 'object' && p.source !== 'vendor');
+      }
+    } catch {}
 
     let approvedVendorProducts = [];
     try {
@@ -731,11 +726,33 @@
     }
 
     const mergedMap = new Map();
-    storeProducts.forEach(p => {
+
+    fileProducts.forEach(p => {
       if (!p || typeof p !== 'object' || p.source === 'vendor') return;
       const key = String(p.id || p.slug || p.name || '').trim().toLowerCase();
       if (key) mergedMap.set(key, p);
     });
+
+    cachedStoreProducts.forEach(p => {
+      const key = String(p.id || p.slug || p.name || '').trim().toLowerCase();
+      if (!key) return;
+      const existing = mergedMap.get(key);
+      if (!existing) {
+        mergedMap.set(key, p);
+      } else {
+        const existingTime = new Date(existing.updated_at || existing.created_at || 0).getTime() || 0;
+        const cachedTime = new Date(p.updated_at || p.created_at || 0).getTime() || 0;
+        if (cachedTime >= existingTime) {
+          mergedMap.set(key, { ...existing, ...p });
+        }
+      }
+    });
+
+    const combinedStoreList = Array.from(mergedMap.values());
+    try {
+      localStorage.setItem(LOCAL_PRODUCTS_CACHE_KEY, JSON.stringify(combinedStoreList));
+    } catch {}
+
     approvedVendorProducts.filter(isApprovedLiveVendorProduct).forEach(vp => {
       const normVp = normalizeVendorProductRecord(vp);
       const key = String(normVp.id || normVp.slug || normVp.name || '').trim().toLowerCase();
