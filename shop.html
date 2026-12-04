@@ -548,6 +548,44 @@
         .replace(/\s+/g, '_');
     }
 
+    function isVendorItem(prod) {
+      if (!prod || typeof prod !== 'object') return false;
+      const idStr = String(prod.id || '').trim().toLowerCase();
+      return (
+        prod.source === 'vendor' ||
+        Boolean(prod.vendor_id) ||
+        Boolean(prod.vendorId) ||
+        Boolean(prod.vendor_email) ||
+        Boolean(prod.vendor_store_name) ||
+        idStr.startsWith('vprod')
+      );
+    }
+
+    function isStrictlyApprovedVendorItem(prod) {
+      if (!prod || typeof prod !== 'object' || prod._deleted) return false;
+      const st = String(prod.status || prod.approval_status || '').trim().toLowerCase();
+      if (
+        st === 'rejected' ||
+        st === 'declined' ||
+        st === 'pending' ||
+        st === 'pending_approval' ||
+        st === 'draft' ||
+        prod.is_approved === false ||
+        prod.approved === false ||
+        prod.is_active === false ||
+        prod.published === false
+      ) {
+        return false;
+      }
+      return (
+        prod.is_approved === true &&
+        prod.approved !== false &&
+        prod.is_active !== false &&
+        prod.published !== false &&
+        st === 'approved'
+      );
+    }
+
     async function fetchFreshStoreProducts() {
       try {
         const res = await fetch(`./data/products.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -555,8 +593,9 @@
           const data = await res.json().catch(() => null);
           const list = Array.isArray(data) ? data : (Array.isArray(data?.products) ? data.products : null);
           if (Array.isArray(list)) {
-            localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(list));
-            return list;
+            const cleanOwn = list.filter(p => p && !isVendorItem(p));
+            localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(cleanOwn));
+            return cleanOwn;
           }
         }
       } catch {}
@@ -565,15 +604,16 @@
         if (window.SekiflexStore && typeof window.SekiflexStore.getProducts === 'function') {
           const items = await window.SekiflexStore.getProducts(true);
           if (Array.isArray(items)) {
-            localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(items));
-            return items;
+            const cleanOwn = items.filter(p => p && !isVendorItem(p));
+            localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(cleanOwn));
+            return cleanOwn;
           }
         }
       } catch {}
 
       try {
         const cached = JSON.parse(localStorage.getItem(PRODUCTS_CACHE_KEY) || '[]');
-        if (Array.isArray(cached)) return cached;
+        if (Array.isArray(cached)) return cached.filter(p => p && !isVendorItem(p));
       } catch {}
 
       return [];
@@ -611,9 +651,9 @@
     }
 
     async function getMergedStorefrontProducts(baseProducts = []) {
-      const baseList = Array.isArray(baseProducts) ? [...baseProducts] : [];
-      const seenIds = new Set(baseList.map(p => String(p?.id || '')));
-      if (!window.SekiflexStore) return baseList;
+      const ownList = (Array.isArray(baseProducts) ? baseProducts : []).filter(p => p && !isVendorItem(p));
+      const seenIds = new Set(ownList.map(p => String(p?.id || '')));
+      if (!window.SekiflexStore) return ownList;
 
       try {
         const [vendors, vendorProds] = await Promise.all([
@@ -621,50 +661,54 @@
             ? window.SekiflexStore.getVendors(true).catch(() => [])
             : Promise.resolve([]),
           typeof window.SekiflexStore.getVendorProducts === 'function'
-            ? window.SekiflexStore.getVendorProducts(true).catch(() => [])
+            ? window.SekiflexStore.getVendorProducts({ approvedOnly: true }).catch(() => [])
             : Promise.resolve([])
         ]);
 
         const blockedVendorIds = new Set();
+        const blockedVendorEmails = new Set();
         const blockedVendorNames = new Set();
 
         (Array.isArray(vendors) ? vendors : []).forEach(v => {
           if (!v) return;
           const vStatus = String(v.status || '').toLowerCase();
-          if (vStatus === 'declined' || vStatus === 'suspended' || v.is_declined === true) {
-            if (v.id) blockedVendorIds.add(String(v.id));
+          if (vStatus === 'declined' || vStatus === 'suspended' || vStatus === 'paused' || v.is_declined === true) {
+            if (v.id) blockedVendorIds.add(String(v.id).trim().toLowerCase());
+            if (v.email) blockedVendorEmails.add(String(v.email).trim().toLowerCase());
             if (v.store_name) blockedVendorNames.add(String(v.store_name).trim().toLowerCase());
           }
         });
 
         const approvedVendorProds = (Array.isArray(vendorProds) ? vendorProds : []).filter(p => {
-          if (!p || !p.id) return false;
-          const prodStatus = String(p.status || p.approval_status || '').toLowerCase();
-          const isApproved = p.is_approved === true || prodStatus === 'approved';
-          if (!isApproved) return false;
+          if (!p || !p.id || !isStrictlyApprovedVendorItem(p)) return false;
 
-          if (p.vendor_id && blockedVendorIds.has(String(p.vendor_id))) return false;
-          if (p.vendor_store_name && blockedVendorNames.has(String(p.vendor_store_name).trim().toLowerCase())) return false;
+          const pVendorId = String(p.vendor_id || p.vendorId || '').trim().toLowerCase();
+          const pVendorEmail = String(p.vendor_email || p.vendorEmail || '').trim().toLowerCase();
+          const pVendorName = String(p.vendor_store_name || '').trim().toLowerCase();
+
+          if (pVendorId && blockedVendorIds.has(pVendorId)) return false;
+          if (pVendorEmail && blockedVendorEmails.has(pVendorEmail)) return false;
+          if (pVendorName && blockedVendorNames.has(pVendorName)) return false;
           if (seenIds.has(String(p.id))) return false;
 
           seenIds.add(String(p.id));
           return true;
         });
 
-        return [...baseList, ...approvedVendorProds];
+        return [...ownList, ...approvedVendorProds];
       } catch {
-        return baseList;
+        return ownList;
       }
     }
 
     function getOwnProductImage(prod) {
       if (!prod) return '';
       if (Array.isArray(prod.images) && prod.images.length) return prod.images.find(Boolean) || '';
-      return prod.image_url || '';
+      return prod.image_url || prod.image || '';
     }
 
     function getProductPricing(prod) {
-      const base = Number(prod?.base_price || 0);
+      const base = Number(prod?.base_price ?? prod?.price ?? 0);
       const cmp = prod?.compare_at_price;
       if (cmp !== null && cmp !== undefined && cmp !== '' && Number(cmp) > base) {
         return { effectivePrice: base, originalPrice: Number(cmp) };
@@ -1029,6 +1073,14 @@
       updateShippingFee();
     }
 
+    async function refreshCatalogOnly() {
+      const products = await fetchFreshStoreProducts();
+      allProducts = await getMergedStorefrontProducts(products);
+      renderCategoryButtons(allCategories);
+      renderFeaturedStrip(allProducts);
+      applyCatalogFilters();
+    }
+
     async function init() {
       populateNigeriaStates();
       renderCart();
@@ -1038,8 +1090,9 @@
         fetchFreshStoreConfig()
       ]);
 
-      allProducts = await getMergedStorefrontProducts(products);
       await applyConfig(cfg);
+      allProducts = await getMergedStorefrontProducts(products);
+      renderCategoryButtons(allCategories);
       renderFeaturedStrip(allProducts);
       applyCatalogFilters();
 
@@ -1050,6 +1103,21 @@
         } catch {}
       }
     }
+
+    window.addEventListener('pageshow', () => { refreshCatalogOnly(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') refreshCatalogOnly();
+    });
+    window.addEventListener('storage', (e) => {
+      if (
+        e.key === 'sekiflex_vendor_products_v1' ||
+        e.key === 'sekiflex_local_vendor_products_v1' ||
+        e.key === 'sekiflex_vendors_v1' ||
+        e.key === 'sekiflex_local_vendors_v1'
+      ) {
+        refreshCatalogOnly();
+      }
+    });
 
     init();
   </script>
