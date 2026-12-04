@@ -17,6 +17,9 @@
   const LEGACY_LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_local_vendor_products_v1';
   const LOCAL_OTP_KEY = 'sekiflex_pending_otps_v1';
   const LOCAL_PRODUCTS_CACHE_KEY = 'sekiflex_products_cache';
+  const DELETED_PRODUCTS_KEY = 'sekiflex_deleted_product_ids_v1';
+  const SKF_IDB_NAME = 'sekiflex_admin_idb_v1';
+  const SKF_IDB_STORE = 'products';
   const MAX_STORED_VISITORS = 500;
   const MAX_INLINE_DOC_CHARS = 650000; // ~485 KB base64 safe budget
 
@@ -25,6 +28,45 @@
       Promise.resolve().then(() => promise).catch(() => fallbackValue),
       new Promise(resolve => setTimeout(() => resolve(fallbackValue), ms))
     ]);
+  }
+
+  function readStoreProductsFromIdb() {
+    return new Promise((resolve) => {
+      if (!('indexedDB' in window)) return resolve([]);
+      try {
+        const req = indexedDB.open(SKF_IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(SKF_IDB_STORE)) {
+            db.createObjectStore(SKF_IDB_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => {
+          try {
+            const db = req.result;
+            const tx = db.transaction(SKF_IDB_STORE, 'readonly');
+            const store = tx.objectStore(SKF_IDB_STORE);
+            const getAllReq = store.getAll();
+            getAllReq.onsuccess = () => resolve(Array.isArray(getAllReq.result) ? getAllReq.result : []);
+            getAllReq.onerror = () => resolve([]);
+          } catch {
+            resolve([]);
+          }
+        };
+        req.onerror = () => resolve([]);
+      } catch {
+        resolve([]);
+      }
+    });
+  }
+
+  function getDeletedStoreProductIds() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(DELETED_PRODUCTS_KEY) || '[]');
+      return new Set(Array.isArray(raw) ? raw.map(String) : []);
+    } catch {
+      return new Set();
+    }
   }
 
   function encodeUtf8Base64(str) {
@@ -353,30 +395,38 @@
   }
 
   async function writeGithubJsonFile(filePath, items, sha, commitMessage) {
-    const putBody = {
-      message: commitMessage || `Update ${filePath}`,
-      content: encodeUtf8Base64(JSON.stringify(items, null, 2)),
-      branch: 'main'
+    const attemptPut = async (currentSha) => {
+      const putBody = {
+        message: commitMessage || `Update ${filePath}`,
+        content: encodeUtf8Base64(JSON.stringify(items, null, 2)),
+        branch: 'main'
+      };
+      if (currentSha) putBody.sha = currentSha;
+      const res = await withTimeout(
+        fetch(GH_PROXY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminPass: STORE_ADMIN_PASS,
+            path: `contents/${filePath}`,
+            method: 'PUT',
+            body: putBody
+          })
+        }),
+        5500,
+        null
+      );
+      if (!res) throw new Error('GitHub write timed out');
+      const data = await res.json().catch(() => ({}));
+      return { res, data };
     };
-    if (sha) putBody.sha = sha;
-    const res = await withTimeout(
-      fetch(GH_PROXY_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          adminPass: STORE_ADMIN_PASS,
-          path: `contents/${filePath}`,
-          method: 'PUT',
-          body: putBody
-        })
-      }),
-      5500,
-      null
-    );
-    if (!res) {
-      throw new Error('GitHub write timed out');
+
+    let { res, data } = await attemptPut(sha);
+    if ((res.status === 409 || res.status === 422) && !res.ok) {
+      const latest = await readGithubJsonFile(filePath);
+      ({ res, data } = await attemptPut(latest?.sha || null));
     }
-    const data = await res.json().catch(() => ({}));
+
     if (!res.ok || data?.ok === false || data?.error) {
       throw new Error(data?.message || data?.error || `GitHub write failed (${res.status})`);
     }
@@ -700,6 +750,8 @@
   };
 
   window.SekiflexStore.getProducts = async function () {
+    const deletedIds = getDeletedStoreProductIds();
+
     let fileProducts = [];
     try {
       const res = await fetch(`./data/products.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -709,6 +761,8 @@
         else if (Array.isArray(data?.products)) fileProducts = data.products;
       }
     } catch {}
+
+    const idbStoreProducts = await readStoreProductsFromIdb();
 
     let cachedStoreProducts = [];
     try {
@@ -729,11 +783,14 @@
 
     fileProducts.forEach(p => {
       if (!p || typeof p !== 'object' || p.source === 'vendor') return;
+      if (p.id && deletedIds.has(String(p.id))) return;
       const key = String(p.id || p.slug || p.name || '').trim().toLowerCase();
       if (key) mergedMap.set(key, p);
     });
 
-    cachedStoreProducts.forEach(p => {
+    [...cachedStoreProducts, ...idbStoreProducts].forEach(p => {
+      if (!p || typeof p !== 'object' || p.source === 'vendor') return;
+      if (p.id && deletedIds.has(String(p.id))) return;
       const key = String(p.id || p.slug || p.name || '').trim().toLowerCase();
       if (!key) return;
       const existing = mergedMap.get(key);
@@ -742,15 +799,33 @@
       } else {
         const existingTime = new Date(existing.updated_at || existing.created_at || 0).getTime() || 0;
         const cachedTime = new Date(p.updated_at || p.created_at || 0).getTime() || 0;
+        const pImgs = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
+        const exImgs = Array.isArray(existing.images) ? existing.images.filter(Boolean) : [];
         if (cachedTime >= existingTime) {
-          mergedMap.set(key, { ...existing, ...p });
+          mergedMap.set(key, {
+            ...existing,
+            ...p,
+            images: pImgs.length ? pImgs : exImgs,
+            image_url: p.image_url || existing.image_url || pImgs[0] || exImgs[0] || ''
+          });
+        } else if (!exImgs.length && pImgs.length) {
+          mergedMap.set(key, { ...existing, images: pImgs, image_url: p.image_url || pImgs[0] });
         }
       }
     });
 
     const combinedStoreList = Array.from(mergedMap.values());
     try {
-      localStorage.setItem(LOCAL_PRODUCTS_CACHE_KEY, JSON.stringify(combinedStoreList));
+      const lightCache = combinedStoreList.map(p => {
+        const imgs = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
+        const firstImg = imgs[0] || p.image_url || '';
+        return {
+          ...p,
+          images: firstImg && !firstImg.startsWith('data:') ? [firstImg] : [],
+          image_url: firstImg && !firstImg.startsWith('data:') ? firstImg : ''
+        };
+      });
+      localStorage.setItem(LOCAL_PRODUCTS_CACHE_KEY, JSON.stringify(lightCache));
     } catch {}
 
     approvedVendorProducts.filter(isApprovedLiveVendorProduct).forEach(vp => {
