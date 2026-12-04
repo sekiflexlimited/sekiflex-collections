@@ -167,7 +167,7 @@
     <header class="sticky top-0 z-40 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/25 px-3 pt-2.5 pb-2 shadow-xl">
       <div class="max-w-5xl mx-auto space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <a href="shop.html" onclick="resetToHome(event)" class="font-editorial text-lg sm:text-xl font-bold tracking-wide text-amber-50 shrink-0">
+          <a href="index.html" onclick="resetToHome(event)" class="font-editorial text-lg sm:text-xl font-bold tracking-wide text-amber-50 shrink-0">
             Sekiflex <span class="text-amber-400 italic font-semibold">Collections</span>
           </a>
 
@@ -281,7 +281,7 @@
           Powered by <span class="text-amber-300 font-bold">Sekiflex Collections</span> • A Brand of <span class="text-amber-300 font-semibold">Sekiflex Limited</span>
         </p>
         <p class="text-[10px] text-stone-500">
-          <a href="store-admin.html" class="underline hover:text-amber-300">Store Manager</a> • <a href="vendor.html" class="underline hover:text-amber-300">Vendor Hub</a> • <a href="vendors-admin.html" class="underline hover:text-amber-300">Vendors Admin</a> • <a href="track.html" class="underline hover:text-amber-300">Track Order</a>
+          <a href="index.html" class="underline hover:text-amber-300">Main Store</a> • <a href="vendor.html" class="underline hover:text-amber-300">Vendor Hub</a> • <a href="track.html" class="underline hover:text-amber-300">Track Order</a>
         </p>
       </footer>
     </div>
@@ -387,7 +387,7 @@
 
   <!-- BOTTOM NAV -->
   <nav class="fixed bottom-0 inset-x-0 z-50 bg-[#0d0c0a]/95 backdrop-blur-md border-t border-amber-400/30">
-    <div class="max-w-5xl mx-auto grid grid-cols-3 h-16">
+    <div class="max-w-5xl mx-auto grid grid-cols-2 h-16">
       <button type="button" onclick="switchBottomTab('home')" class="flex flex-col items-center justify-center gap-1 text-amber-400 font-bold text-[11px]">
         <span>🏠</span>
         <span>Shop</span>
@@ -395,9 +395,6 @@
       <button type="button" onclick="switchBottomTab('cart')" class="relative flex flex-col items-center justify-center gap-1 text-stone-400 hover:text-amber-300 font-semibold text-[11px]">
         <span>🛒 Cart (<span id="cartCount">0</span>)</span>
       </button>
-      <a href="store-admin.html" class="flex flex-col items-center justify-center gap-1 text-stone-400 hover:text-amber-300 font-semibold text-[11px]">
-        <span>⚙️ Admin</span>
-      </a>
     </div>
   </nav>
 
@@ -1121,5 +1118,6 @@
 
     init();
   </script>
+  <script src="skf-ui-guard.js"></script>
 </body>
 </html>
