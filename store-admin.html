@@ -1434,6 +1434,66 @@
       }
       return data;
     }
+async function uploadProductImagesToGithub(images, productId) {
+  const uploadedImages = [];
+  const safeId = String(productId || 'product').replace(/[^a-zA-Z0-9_-]/g, '_');
+
+  for (let i = 0; i < images.length; i++) {
+    const image = String(images[i] || '').trim();
+    if (!image) continue;
+
+    if (!image.startsWith('data:')) {
+      uploadedImages.push(image);
+      continue;
+    }
+
+    const match = image.match(/^data:(image\/[\w.+-]+);base64,([\s\S]+)$/i);
+    if (!match) throw new Error(`Photo ${i + 1} has an invalid format.`);
+
+    const mime = match[1].toLowerCase();
+    const extensions = {
+      'image/jpeg': 'jpg',
+      'image/jpg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+      'image/gif': 'gif',
+      'image/avif': 'avif'
+    };
+
+    const extension = extensions[mime] || 'jpg';
+    const fileName = `${safeId}_${Date.now()}_${i + 1}.${extension}`;
+
+    const response = await fetchWithTimeout(GH_PROXY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        adminPass: STORE_ADMIN_PASS,
+        path: `contents/uploads/products/${fileName}`,
+        method: 'PUT',
+        body: {
+          message: `Upload product image ${fileName}`,
+          content: match[2],
+          branch: 'main'
+        }
+      })
+    });
+
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(result.message || `Photo ${i + 1} upload failed.`);
+    }
+
+    uploadedImages.push(
+      `https://sekiflexcollections.com/uploads/products/${fileName}`
+    );
+  }
+
+  if (!uploadedImages.length) {
+    throw new Error('No product photos were uploaded.');
+  }
+
+  return uploadedImages;
+}
 
     function updateFreeShippingButtonUi() {
       const btn = document.getElementById('freeShippingToggleBtn');
@@ -2110,8 +2170,15 @@
         deletedProductIds.delete(String(productId));
         persistDeletedProductIds();
 
-        const existingProd = storeProducts.find(p => String(p.id) === String(productId));
-        const nowIso = new Date().toISOString();
+        if (statusEl) statusEl.textContent = `Uploading ${photoCount} photo(s) to GitHub...`;
+
+const uploadedImages = await uploadProductImagesToGithub(
+  currentProductImages,
+  productId
+);
+
+const existingProd = storeProducts.find(p => String(p.id) === String(productId));
+const nowIso = new Date().toISOString();
 
         const productRecord = {
           id: productId,
@@ -2123,8 +2190,8 @@
           discount_price: discountPrice,
           stock_quantity: stockQty,
           description,
-          images: [...currentProductImages],
-          image_url: currentProductImages[0],
+          images: uploadedImages,
+          image_url: uploadedImages[0],
           is_vendor: false,
           source: 'store_admin',
           created_at: existingProd?.created_at || nowIso,
