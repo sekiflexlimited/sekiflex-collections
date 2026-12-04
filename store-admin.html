@@ -963,20 +963,39 @@
         .replace(/\s+/g, '_');
     }
 
-    function detectCategoryNameFromProduct(name, description) {
-      const text = `${String(name || '')} ${String(description || '')}`.toLowerCase();
-      if (!text.trim()) return 'Featured Collection';
-
-      for (const rule of CATEGORY_RULES) {
-        const hit = rule.keywords.some(kw => {
-          const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const re = new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i');
-          return re.test(text);
-        });
-        if (hit) return rule.name;
+    function analyzeCategoryMatches(name, description) {
+      const titleText = String(name || '').toLowerCase();
+      const descText = String(description || '').toLowerCase();
+      const combined = `${titleText} ${descText}`.trim();
+      if (!combined) {
+        return { primary: 'Featured Collection', secondary: [] };
       }
 
-      return 'Featured Collection';
+      const scored = CATEGORY_RULES.map((rule, idx) => {
+        let score = 0;
+        for (const kw of rule.keywords) {
+          const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const re = new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i');
+          if (re.test(titleText)) score += 3;
+          if (re.test(descText)) score += 1.5;
+        }
+        return { name: rule.name, score, idx };
+      })
+        .filter(item => item.score > 0)
+        .sort((a, b) => b.score - a.score || a.idx - b.idx);
+
+      if (!scored.length) {
+        return { primary: 'Featured Collection', secondary: [] };
+      }
+
+      return {
+        primary: scored[0].name,
+        secondary: scored.slice(1).map(item => item.name)
+      };
+    }
+
+    function detectCategoryNameFromProduct(name, description) {
+      return analyzeCategoryMatches(name, description).primary;
     }
 
     function updateLiveAutoCategoryHint() {
@@ -988,11 +1007,13 @@
         badge.textContent = 'Auto Category: Ready on upload';
         return;
       }
-      const detected = detectCategoryNameFromProduct(name, desc);
-      badge.textContent = `Auto Category: ${detected}`;
+      const { primary, secondary } = analyzeCategoryMatches(name, desc);
+      badge.textContent = secondary.length
+        ? `Auto Category: ${primary} (+ ${secondary[0]})`
+        : `Auto Category: ${primary}`;
     }
 
-    function compressImageFileToDataUrl(file, maxDim = 960, quality = 0.82) {
+    function compressImageFileToDataUrl(file, maxDim = 800, quality = 0.78) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error('Failed to read image file'));
@@ -1048,15 +1069,16 @@
     }
 
     async function handleMultiPhotoSelection(event) {
-      const files = Array.from(event?.target?.files || []);
+      const files = Array.from(event?.target?.files || []).filter(f => f.type && f.type.startsWith('image/'));
       if (!files.length) return;
 
       const statusEl = document.getElementById('productFormStatus');
       if (statusEl) statusEl.textContent = `Processing ${files.length} photo(s)...`;
 
-      for (const file of files) {
-        if (!file.type || !file.type.startsWith('image/')) continue;
-        const dataUrl = await compressImageFileToDataUrl(file);
+      const compressedList = await Promise.all(
+        files.map(file => compressImageFileToDataUrl(file))
+      );
+      for (const dataUrl of compressedList) {
         if (dataUrl) currentProductImages.push(dataUrl);
       }
 
@@ -1421,7 +1443,7 @@
       }
     }
 
-    async function ensureUniqueCategoryCreated(detectedName) {
+    function ensureLocalCategory(detectedName) {
       const cleanName = String(detectedName || 'Featured Collection').trim();
       const targetKey = normalizeCategoryKey(cleanName);
 
@@ -1452,42 +1474,47 @@
       if (existingMatch) {
         storeCategories = deduped;
         localStorage.setItem(CATS_CACHE_KEY, JSON.stringify(storeCategories));
-        return existingMatch;
+        return { category: existingMatch, createdNew: false };
       }
 
       const newCat = {
         id: targetKey || ('cat_' + Date.now()),
         name: cleanName
       };
-      const nextCats = [...deduped, newCat];
-      storeCategories = nextCats;
-      localStorage.setItem(CATS_CACHE_KEY, JSON.stringify(nextCats));
+      storeCategories = [...deduped, newCat];
+      localStorage.setItem(CATS_CACHE_KEY, JSON.stringify(storeCategories));
+      return { category: newCat, createdNew: true };
+    }
 
+    async function syncCategoriesToGithubQuietly(newCat, targetKey) {
       try {
         const { data: cfgData, sha: cfgSha } = await readGithubFile(CONFIG_FILE, {});
         const cfgObj = (cfgData && typeof cfgData === 'object' && !Array.isArray(cfgData)) ? cfgData : {};
         const remoteCats = Array.isArray(cfgObj.categories) ? cfgObj.categories : [];
         const remoteKeys = new Set(remoteCats.map(rc => normalizeCategoryKey(rc?.name || rc?.id)));
-        const mergedRemoteCats = [...remoteCats];
-        if (!remoteKeys.has(targetKey)) {
-          mergedRemoteCats.push(newCat);
-        }
+        if (remoteKeys.has(targetKey)) return;
         await writeGithubFile(
           CONFIG_FILE,
           {
             ...cfgObj,
-            categories: mergedRemoteCats,
+            categories: [...remoteCats, newCat],
             shipping_zones: storeShippingZones,
             store_settings: storeSettingsList
           },
           cfgSha,
-          `Auto-create category ${cleanName}`
+          `Auto-create category ${newCat.name}`
         );
       } catch (err) {
         console.warn('Category config sync note:', err);
       }
+    }
 
-      return newCat;
+    async function ensureUniqueCategoryCreated(detectedName) {
+      const { category, createdNew } = ensureLocalCategory(detectedName);
+      if (createdNew) {
+        await syncCategoriesToGithubQuietly(category, normalizeCategoryKey(category.name));
+      }
+      return category;
     }
 
     async function loadStoreProducts(showSpinner = false) {
@@ -1684,14 +1711,15 @@
       }
       if (statusEl) statusEl.textContent = 'Detecting category and saving product...';
 
-      const detectedCatName = detectCategoryNameFromProduct(name, description);
-      const categoryObj = await ensureUniqueCategoryCreated(detectedCatName);
+      const { primary: detectedCatName, secondary: secondaryCats } = analyzeCategoryMatches(name, description);
+      const { category: categoryObj, createdNew } = ensureLocalCategory(detectedCatName);
 
       const productRecord = {
         id: editId || ('prod_' + Date.now()),
         name,
         category_id: categoryObj.id,
         category_name: categoryObj.name,
+        secondary_categories: secondaryCats,
         base_price: basePrice,
         discount_price: discountPrice,
         stock_quantity: stockQty,
@@ -1718,6 +1746,9 @@
           sha,
           `${exists ? 'Update' : 'Add'} product ${name} [${categoryObj.name}] (${currentProductImages.length} photos)`
         );
+        if (createdNew) {
+          syncCategoriesToGithubQuietly(categoryObj, normalizeCategoryKey(categoryObj.name));
+        }
         if (statusEl) {
           statusEl.textContent = `Saved "${name}" under "${categoryObj.name}" with ${currentProductImages.length} photo(s).`;
         }
