@@ -813,7 +813,6 @@
       return String(email || '').trim().toLowerCase();
     }
 
-    // Strict per-vendor ownership helper so vendors never see other vendors' or store-only products
     function productBelongsToVendor(prod, vendor) {
       if (!prod || typeof prod !== 'object' || !vendor || typeof vendor !== 'object') return false;
       const myId = String(vendor.id || vendor.vendor_id || '').trim();
