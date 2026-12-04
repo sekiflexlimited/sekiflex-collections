@@ -28,8 +28,8 @@ export default async function handler(req, res) {
 
   const cleanPath = String(path || '').replace(/^\/+/, '');
 
-  const allowedPath = /^contents\/data\/(orders|customers|visitors|vendors|vendor-products)\.json(?:\?.*)?$/;
-
+  const allowedPath =
+  /^contents\/(?:data\/(?:orders|customers|visitors|vendors|vendor-products|products|store-config|promo-codes)\.json|uploads\/products\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp|gif|avif))(?:\?.*)?$/;
   if (!allowedPath.test(cleanPath)) {
     return res.status(403).json({ message: 'Access to this file is not allowed' });
   }
