@@ -78,6 +78,18 @@ export default async function handler(req, res) {
     productLink = 'https://sekiflexcollections.com'
   } = body;
 
+  const normalizedType = String(type || '').trim();
+
+  // Do NOT send login OTP/verification emails (password-only login is used)
+  if (['vendor_login_code', 'vendor_login_otp', 'vendor_signin_code'].includes(normalizedType)) {
+    return res.status(200).json({
+      ok: true,
+      sent: false,
+      skipped: true,
+      message: 'Login verification code disabled; password-only login is active'
+    });
+  }
+
   const resolvedRecipientEmail = String(
     customerEmail || email || to || vendorEmail || vendor_email || ''
   ).trim();
@@ -131,24 +143,19 @@ export default async function handler(req, res) {
     return { ok: resp.ok, status: resp.status, data };
   };
 
-  // 1. 6-DIGIT VERIFICATION CODE (SIGNUP, LOGIN, RESET & GENERAL)
+  // 1. 6-DIGIT VERIFICATION CODE (SIGN-UP & PASSWORD RESET ONLY)
   const isOtpRequest = [
     'verification_code',
     'vendor_email_verification',
-    'vendor_login_code',
-    'vendor_login_otp',
-    'vendor_signin_code',
     'signup_verification_code',
     'password_reset_code'
-  ].includes(String(type || '').trim());
+  ].includes(normalizedType);
 
   if (isOtpRequest) {
     const verifyEmail = resolvedRecipientEmail;
     const verifyCode = String(verificationCode || otp || otpCode || '').trim();
     const verifyName = String(resolvedPersonName || 'Valued Member').trim();
-    const purposeLabel = String(type).includes('login') || String(type).includes('signin')
-      ? 'Vendor Portal Sign-In Verification'
-      : type === 'password_reset_code'
+    const purposeLabel = normalizedType === 'password_reset_code'
       ? 'Account Password Reset Verification'
       : 'Account Email Verification';
 
