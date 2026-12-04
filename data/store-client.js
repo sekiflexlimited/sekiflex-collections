@@ -218,6 +218,24 @@
     };
   }
 
+  function productMatchesVendorScope(prod, vendorId, vendorEmail) {
+    if (!prod || typeof prod !== 'object') return false;
+    const targetId = String(vendorId || '').trim();
+    const targetEmail = normalizeEmail(vendorEmail || '');
+    if (!targetId && !targetEmail) return true;
+
+    const prodId = String(prod.vendor_id || prod.vendorId || '').trim();
+    const prodEmail = normalizeEmail(prod.vendor_email || prod.vendorEmail || '');
+
+    if (targetId && targetEmail) {
+      return (Boolean(prodId) && prodId === targetId) || (Boolean(prodEmail) && prodEmail === targetEmail);
+    }
+    if (targetId) {
+      return Boolean(prodId) && prodId === targetId;
+    }
+    return Boolean(prodEmail) && prodEmail === targetEmail;
+  }
+
   function getLocalVendorProducts() {
     const combined = [
       ...readArrayStorage(LEGACY_LOCAL_VENDOR_PRODUCTS_KEY),
@@ -461,6 +479,14 @@
   };
 
   window.SekiflexStore.getVendorProducts = async function (options = {}) {
+    const opts = options && typeof options === 'object' ? options : {};
+    const targetVendorId = String(opts.vendorId || opts.vendor_id || '').trim();
+    const targetEmail = normalizeEmail(opts.vendorEmail || opts.vendor_email || '');
+
+    if (opts.strictOwner && !targetVendorId && !targetEmail) {
+      return [];
+    }
+
     const local = getLocalVendorProducts();
     const { items: rawRemote } = await withTimeout(
       readGithubJsonFile(VENDOR_PRODUCTS_FILE),
@@ -485,26 +511,17 @@
     );
     saveLocalVendorProducts(merged);
 
-    if (options.vendorId) {
-      const targetVendorId = String(options.vendorId).trim();
-      const targetEmail = normalizeEmail(options.vendorEmail || '');
-      merged = merged.filter(p => {
-        const matchesId = String(p.vendor_id || p.vendorId || '').trim() === targetVendorId;
-        const matchesEmail = targetEmail && normalizeEmail(p.vendor_email || p.vendorEmail || '') === targetEmail;
-        return matchesId || matchesEmail;
-      });
-    } else if (options.vendorEmail) {
-      const targetEmail = normalizeEmail(options.vendorEmail);
-      merged = merged.filter(p => normalizeEmail(p.vendor_email || p.vendorEmail || '') === targetEmail);
+    if (targetVendorId || targetEmail) {
+      merged = merged.filter(p => productMatchesVendorScope(p, targetVendorId, targetEmail));
     }
 
-    if (options.status) {
-      const targetStatus = String(options.status).toLowerCase() === 'pending_approval'
+    if (opts.status) {
+      const targetStatus = String(opts.status).toLowerCase() === 'pending_approval'
         ? 'pending'
-        : String(options.status).toLowerCase();
+        : String(opts.status).toLowerCase();
       merged = merged.filter(p => String(p.status || 'pending').toLowerCase() === targetStatus);
     }
-    if (options.approvedOnly) {
+    if (opts.approvedOnly) {
       merged = merged.filter(p => p.is_approved === true && String(p.status || '').toLowerCase() === 'approved');
     }
     return merged;
@@ -517,13 +534,24 @@
       ? existingList.find(p => String(p.id) === String(prodObj.id)) || {}
       : {};
 
+    const resolvedVendorId = String(
+      prodObj?.vendor_id || prodObj?.vendorId || existing?.vendor_id || existing?.vendorId || ''
+    ).trim();
+    const resolvedVendorEmail = normalizeEmail(
+      prodObj?.vendor_email || prodObj?.vendorEmail || existing?.vendor_email || existing?.vendorEmail || ''
+    );
+
     const record = normalizeVendorProductRecord({
       ...existing,
       ...prodObj,
       id: prodObj.id || existing.id || ('vprod_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+      vendor_id: resolvedVendorId,
+      vendorId: resolvedVendorId,
+      vendor_email: resolvedVendorEmail,
       is_approved: false,
       approved: false,
       status: 'pending',
+      source: 'vendor',
       created_at: existing.created_at || prodObj.created_at || nowIso,
       updated_at: nowIso
     });
@@ -565,6 +593,8 @@
     const nextProd = normalizeVendorProductRecord({
       ...target,
       ...(updates || {}),
+      vendor_id: String(updates?.vendor_id ?? updates?.vendorId ?? target.vendor_id ?? target.vendorId ?? '').trim(),
+      vendor_email: normalizeEmail(updates?.vendor_email ?? updates?.vendorEmail ?? target.vendor_email ?? target.vendorEmail ?? ''),
       updated_at: new Date().toISOString()
     });
 
