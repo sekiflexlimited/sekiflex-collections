@@ -481,6 +481,7 @@
     const PROMO_CODES_CACHE_KEY = 'sekiflex_promo_codes_v1';
     const PAUSE_RECEIVE_EMAIL_KEY = 'sekiflex_pause_receive_email_v1';
     const PAUSE_VENDOR_EMAILS_KEY = 'sekiflex_pause_vendor_emails_v1';
+    const REQUEST_TIMEOUT_MS = 9000;
 
     const CATEGORY_RULES = [
       { name: 'Dresses', keywords: ['dress', 'gown', 'bodycon', 'maxi', 'midi', 'mini dress', 'jumpsuit', 'romper'] },
@@ -504,6 +505,21 @@
       localStorage.getItem(PAUSE_VENDOR_EMAILS_KEY) === '1'
     );
     let currentProductImages = [];
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } catch (err) {
+        if (err?.name === 'AbortError') {
+          throw new Error(`Request timed out after ${Math.round(timeoutMs / 1000)}s`);
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
 
     function updatePauseReceiveEmailUi() {
       const btn = document.getElementById('pauseReceiveEmailBtn');
@@ -574,7 +590,7 @@
       } catch {}
 
       try {
-        await fetch(SEND_EMAIL_URL, {
+        await fetchWithTimeout(SEND_EMAIL_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -588,7 +604,7 @@
             message: message || '',
             productLink: productLink || 'https://sekiflexcollections.com'
           })
-        });
+        }, 7000);
         return { paused: false };
       } catch (err) {
         return { paused: false, error: err?.message || 'mail request failed' };
@@ -645,7 +661,7 @@
           return;
         }
 
-        const resp = await fetch(SEND_EMAIL_URL, {
+        const resp = await fetchWithTimeout(SEND_EMAIL_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -791,7 +807,7 @@
 
     async function skfLoadPromoCodesFromGithub() {
       try {
-        const res = await fetch(`./${PROMO_CODES_FILE}?t=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetchWithTimeout(`./${PROMO_CODES_FILE}?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return;
         const payload = await res.json().catch(() => null);
         const remoteList = Array.isArray(payload?.promos) ? payload.promos : (Array.isArray(payload) ? payload : null);
@@ -1136,7 +1152,7 @@
     }
 
     async function readGithubFile(filePath, fallbackValue) {
-      const res = await fetch(GH_PROXY_URL, {
+      const res = await fetchWithTimeout(GH_PROXY_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1163,7 +1179,7 @@
         branch: 'main'
       };
       if (sha) putBody.sha = sha;
-      const res = await fetch(GH_PROXY_URL, {
+      const res = await fetchWithTimeout(GH_PROXY_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1558,7 +1574,7 @@
       } catch {}
       if (!Array.isArray(items) || !items.length) {
         try {
-          const res = await fetch(`./${PRODUCTS_FILE}?t=${Date.now()}`, { cache: 'no-store' });
+          const res = await fetchWithTimeout(`./${PRODUCTS_FILE}?t=${Date.now()}`, { cache: 'no-store' });
           if (res.ok) {
             const data = await res.json();
             if (Array.isArray(data)) items = data;
