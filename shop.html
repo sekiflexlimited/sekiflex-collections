@@ -583,37 +583,64 @@
       );
     }
 
+    function mergeOwnProductLists(remoteList = [], cachedList = []) {
+      const map = new Map();
+      (Array.isArray(remoteList) ? remoteList : []).forEach(p => {
+        if (!p || typeof p !== 'object' || isVendorItem(p)) return;
+        const key = String(p.id || p.slug || p.name || '').trim().toLowerCase();
+        if (key) map.set(key, p);
+      });
+      (Array.isArray(cachedList) ? cachedList : []).forEach(p => {
+        if (!p || typeof p !== 'object' || isVendorItem(p)) return;
+        const key = String(p.id || p.slug || p.name || '').trim().toLowerCase();
+        if (!key) return;
+        const existing = map.get(key);
+        if (!existing) {
+          map.set(key, p);
+        } else {
+          const existingTime = new Date(existing.updated_at || existing.created_at || 0).getTime() || 0;
+          const cachedTime = new Date(p.updated_at || p.created_at || 0).getTime() || 0;
+          if (cachedTime >= existingTime) {
+            map.set(key, { ...existing, ...p });
+          }
+        }
+      });
+      return Array.from(map.values());
+    }
+
     async function fetchFreshStoreProducts() {
+      let cachedOwn = [];
+      try {
+        const cached = JSON.parse(localStorage.getItem(PRODUCTS_CACHE_KEY) || '[]');
+        if (Array.isArray(cached)) cachedOwn = cached.filter(p => p && !isVendorItem(p));
+      } catch {}
+
+      let remoteOwn = null;
       try {
         const res = await fetch(`./data/products.json?t=${Date.now()}`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json().catch(() => null);
           const list = Array.isArray(data) ? data : (Array.isArray(data?.products) ? data.products : null);
           if (Array.isArray(list)) {
-            const cleanOwn = list.filter(p => p && !isVendorItem(p));
-            localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(cleanOwn));
-            return cleanOwn;
+            remoteOwn = list.filter(p => p && !isVendorItem(p));
           }
         }
       } catch {}
 
-      try {
-        if (window.SekiflexStore && typeof window.SekiflexStore.getProducts === 'function') {
+      if (remoteOwn === null && window.SekiflexStore && typeof window.SekiflexStore.getProducts === 'function') {
+        try {
           const items = await window.SekiflexStore.getProducts(true);
           if (Array.isArray(items)) {
-            const cleanOwn = items.filter(p => p && !isVendorItem(p));
-            localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(cleanOwn));
-            return cleanOwn;
+            remoteOwn = items.filter(p => p && !isVendorItem(p));
           }
-        }
-      } catch {}
+        } catch {}
+      }
 
+      const mergedOwn = mergeOwnProductLists(remoteOwn || [], cachedOwn);
       try {
-        const cached = JSON.parse(localStorage.getItem(PRODUCTS_CACHE_KEY) || '[]');
-        if (Array.isArray(cached)) return cached.filter(p => p && !isVendorItem(p));
+        localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(mergedOwn));
       } catch {}
-
-      return [];
+      return mergedOwn;
     }
 
     async function fetchFreshStoreConfig() {
@@ -1070,6 +1097,16 @@
       updateShippingFee();
     }
 
+    function openDeepLinkedProductIfPresent() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const prodParam = params.get('product');
+        if (!prodParam) return;
+        const match = allProducts.find(p => String(p.id) === String(prodParam));
+        if (match) openProductDetail(match.id);
+      } catch {}
+    }
+
     async function refreshCatalogOnly() {
       const products = await fetchFreshStoreProducts();
       allProducts = await getMergedStorefrontProducts(products);
@@ -1092,6 +1129,7 @@
       renderCategoryButtons(allCategories);
       renderFeaturedStrip(allProducts);
       applyCatalogFilters();
+      openDeepLinkedProductIfPresent();
 
       if (window.SekiflexStore && typeof window.SekiflexStore.getOrders === 'function') {
         try {
@@ -1107,6 +1145,8 @@
     });
     window.addEventListener('storage', (e) => {
       if (
+        e.key === PRODUCTS_CACHE_KEY ||
+        e.key === CATS_CACHE_KEY ||
         e.key === 'sekiflex_vendor_products_v1' ||
         e.key === 'sekiflex_local_vendor_products_v1' ||
         e.key === 'sekiflex_vendors_v1' ||
