@@ -406,6 +406,9 @@
     const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
     const STORE_ADMIN_EMAIL = 'Sekiflexcollections@gmail.com';
     const SHOP_SEEN_ORDER_STATUS_KEY = 'sekiflex_shop_seen_order_statuses_v1';
+    const PRODUCTS_CACHE_KEY = 'sekiflex_products_cache';
+    const CATS_CACHE_KEY = 'sekiflex_cats_cache';
+    const ZONES_CACHE_KEY = 'sekiflex_zones_cache';
     const NIGERIA_STATES = [
       'Abia', 'Abuja (FCT)', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa',
       'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu',
@@ -545,6 +548,68 @@
         .replace(/\s+/g, '_');
     }
 
+    async function fetchFreshStoreProducts() {
+      try {
+        const res = await fetch(`./data/products.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          const list = Array.isArray(data) ? data : (Array.isArray(data?.products) ? data.products : null);
+          if (Array.isArray(list)) {
+            localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(list));
+            return list;
+          }
+        }
+      } catch {}
+
+      try {
+        if (window.SekiflexStore && typeof window.SekiflexStore.getProducts === 'function') {
+          const items = await window.SekiflexStore.getProducts(true);
+          if (Array.isArray(items)) {
+            localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(items));
+            return items;
+          }
+        }
+      } catch {}
+
+      try {
+        const cached = JSON.parse(localStorage.getItem(PRODUCTS_CACHE_KEY) || '[]');
+        if (Array.isArray(cached)) return cached;
+      } catch {}
+
+      return [];
+    }
+
+    async function fetchFreshStoreConfig() {
+      try {
+        const res = await fetch(`./data/store-config.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const cfg = await res.json().catch(() => null);
+          if (cfg && typeof cfg === 'object') {
+            if (Array.isArray(cfg.categories)) localStorage.setItem(CATS_CACHE_KEY, JSON.stringify(cfg.categories));
+            if (Array.isArray(cfg.shipping_zones)) localStorage.setItem(ZONES_CACHE_KEY, JSON.stringify(cfg.shipping_zones));
+            return cfg;
+          }
+        }
+      } catch {}
+
+      try {
+        if (window.SekiflexStore && typeof window.SekiflexStore.getConfig === 'function') {
+          const cfg = await window.SekiflexStore.getConfig(true);
+          if (cfg && typeof cfg === 'object') return cfg;
+        }
+      } catch {}
+
+      let cachedCats = [];
+      let cachedZones = [];
+      try { cachedCats = JSON.parse(localStorage.getItem(CATS_CACHE_KEY) || '[]'); } catch {}
+      try { cachedZones = JSON.parse(localStorage.getItem(ZONES_CACHE_KEY) || '[]'); } catch {}
+      return {
+        categories: Array.isArray(cachedCats) ? cachedCats : [],
+        shipping_zones: Array.isArray(cachedZones) ? cachedZones : [],
+        store_settings: []
+      };
+    }
+
     async function getMergedStorefrontProducts(baseProducts = []) {
       const baseList = Array.isArray(baseProducts) ? [...baseProducts] : [];
       const seenIds = new Set(baseList.map(p => String(p?.id || '')));
@@ -553,10 +618,10 @@
       try {
         const [vendors, vendorProds] = await Promise.all([
           typeof window.SekiflexStore.getVendors === 'function'
-            ? window.SekiflexStore.getVendors().catch(() => [])
+            ? window.SekiflexStore.getVendors(true).catch(() => [])
             : Promise.resolve([]),
           typeof window.SekiflexStore.getVendorProducts === 'function'
-            ? window.SekiflexStore.getVendorProducts().catch(() => [])
+            ? window.SekiflexStore.getVendorProducts(true).catch(() => [])
             : Promise.resolve([])
         ]);
 
@@ -967,19 +1032,20 @@
     async function init() {
       populateNigeriaStates();
       renderCart();
-      if (!window.SekiflexStore) return;
+
       const [products, cfg] = await Promise.all([
-        window.SekiflexStore.getProducts(false),
-        window.SekiflexStore.getConfig()
+        fetchFreshStoreProducts(),
+        fetchFreshStoreConfig()
       ]);
+
       allProducts = await getMergedStorefrontProducts(products);
       await applyConfig(cfg);
       renderFeaturedStrip(allProducts);
       applyCatalogFilters();
 
-      if (typeof window.SekiflexStore.getOrders === 'function') {
+      if (window.SekiflexStore && typeof window.SekiflexStore.getOrders === 'function') {
         try {
-          const orders = await window.SekiflexStore.getOrders();
+          const orders = await window.SekiflexStore.getOrders(true);
           checkShopOrderStatusChanges(orders);
         } catch {}
       }
