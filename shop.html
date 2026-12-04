@@ -696,17 +696,15 @@
       });
       return Array.from(map.values());
     }
+async function fetchFreshStoreProducts() {
+  let storeProducts = [];
+  let fileProducts = [];
 
-    async function fetchFreshStoreProducts() {
   try {
     if (window.SekiflexStore &&
         typeof window.SekiflexStore.getProducts === 'function') {
-
-      const products = await window.SekiflexStore.getProducts();
-
-      if (Array.isArray(products)) {
-        return products;
-      }
+      const result = await window.SekiflexStore.getProducts();
+      if (Array.isArray(result)) storeProducts = result;
     }
   } catch (error) {
     console.error('Store product loading error:', error);
@@ -718,20 +716,18 @@
       { cache: 'no-store' }
     );
 
-    if (!response.ok) return [];
-
-    const data = await response.json();
-
-    return Array.isArray(data)
-      ? data
-      : (Array.isArray(data.products) ? data.products : []);
-
+    if (response.ok) {
+      const data = await response.json();
+      fileProducts = Array.isArray(data)
+        ? data
+        : (Array.isArray(data.products) ? data.products : []);
+    }
   } catch (error) {
     console.error('Product file loading error:', error);
-    return [];
   }
-}
 
+  return mergeOwnProductLists(fileProducts, storeProducts);
+}
     async function fetchFreshStoreConfig() {
       try {
         const res = await fetch(`./data/store-config.json?t=${Date.now()}`, { cache: 'no-store' });
