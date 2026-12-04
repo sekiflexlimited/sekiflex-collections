@@ -509,14 +509,19 @@
     function isStoreOnlyProduct(item) {
       if (!item || typeof item !== 'object') return false;
       const source = String(item.source || item.created_by || item.owner || item.origin || '').toLowerCase().trim();
+      const idStr = String(item.id || '').trim().toLowerCase();
       const hasVendorFlag =
         Boolean(item.is_vendor) ||
         Boolean(item.isVendor) ||
         Boolean(item.vendor_id) ||
         Boolean(item.vendorId) ||
+        Boolean(item.vendor_email) ||
+        Boolean(item.vendorEmail) ||
+        Boolean(item.vendor_store_name) ||
         Boolean(item.merchant_id) ||
         Boolean(item.merchantId) ||
         Boolean(item.shop_id) ||
+        idStr.startsWith('vprod') ||
         source === 'vendor' ||
         source === 'vendors' ||
         source === 'vendor_portal' ||
