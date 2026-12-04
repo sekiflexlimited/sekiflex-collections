@@ -18,7 +18,7 @@
   const LOCAL_OTP_KEY = 'sekiflex_pending_otps_v1';
   const LOCAL_PRODUCTS_CACHE_KEY = 'sekiflex_products_cache';
   const MAX_STORED_VISITORS = 500;
-  const MAX_INLINE_DOC_CHARS = 650000;
+  const MAX_INLINE_DOC_CHARS = 650000; // ~485 KB base64 safe budget
 
   function withTimeout(promise, ms = 3500, fallbackValue = null) {
     return Promise.race([
@@ -275,7 +275,7 @@
             body: null
           })
         }),
-        4500,
+        4000,
         null
       );
       if (!res) {
@@ -320,11 +320,11 @@
           body: putBody
         })
       }),
-      6000,
+      5500,
       null
     );
     if (!res) {
-      throw new Error('GitHub save timed out; saved locally and retrying.');
+      throw new Error('GitHub write timed out');
     }
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data?.ok === false || data?.error) {
@@ -552,7 +552,7 @@
     let remoteItems = [];
     let remoteSha = null;
     try {
-      const remoteData = await withTimeout(readGithubJsonFile(VENDOR_PRODUCTS_FILE), 4000, { items: [], sha: null });
+      const remoteData = await withTimeout(readGithubJsonFile(VENDOR_PRODUCTS_FILE), 3500, { items: [], sha: null });
       remoteItems = Array.isArray(remoteData?.items) ? remoteData.items.map(normalizeVendorProductRecord) : [];
       remoteSha = remoteData?.sha || null;
       if (!target) {
@@ -597,7 +597,7 @@
 
     let githubDeleted = false;
     try {
-      const { items, sha } = await withTimeout(readGithubJsonFile(VENDOR_PRODUCTS_FILE), 4000, { items: [], sha: null });
+      const { items, sha } = await withTimeout(readGithubJsonFile(VENDOR_PRODUCTS_FILE), 3500, { items: [], sha: null });
       const remoteList = Array.isArray(items) ? items : [];
       const filteredRemote = remoteList.filter(p => String(p?.id || '') !== targetId);
       if (filteredRemote.length !== remoteList.length || sha) {
