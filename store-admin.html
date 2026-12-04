@@ -30,18 +30,18 @@
 </head>
 <body class="text-stone-100 min-h-screen pb-20">
 
-  <!-- ON-SCREEN POPUP NOTIFICATION FOR NEW ORDERS, PRODUCTS, BANNERS & STATUS UPDATES -->
-  <div id="skfAdminLivePopup" class="hidden fixed top-20 inset-x-3 z-50 max-w-md mx-auto bg-[#14110c] border-2 border-amber-400 rounded-2xl p-3.5 shadow-2xl space-y-1.5">
-    <div class="flex items-start justify-between gap-2">
+  <!-- COMPACT NON-BLOCKING TOAST NOTIFICATION (NEVER COVERS HALF THE SCREEN) -->
+  <div id="skfAdminLivePopup" class="hidden fixed bottom-4 right-4 z-50 w-[calc(100vw-2rem)] max-w-xs bg-[#14110c]/95 backdrop-blur border border-amber-400/80 rounded-xl p-3 shadow-2xl space-y-1">
+    <div class="flex items-center justify-between gap-2">
       <span id="skfAdminPopupBadge" class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
-        ✦ Admin Alert
+        ✦ Push Alert
       </span>
-      <button type="button" onclick="closeSkfAdminLivePopup()" class="w-6 h-6 rounded-full bg-stone-900 text-stone-400 hover:text-amber-300 text-xs font-bold flex items-center justify-center">
+      <button type="button" onclick="closeSkfAdminLivePopup()" class="w-5 h-5 rounded-full bg-stone-900 text-stone-400 hover:text-amber-300 text-xs font-bold flex items-center justify-center">
         &times;
       </button>
     </div>
-    <p id="skfAdminPopupTitle" class="font-editorial text-sm font-bold text-amber-100 leading-snug"></p>
-    <p id="skfAdminPopupBody" class="text-xs text-stone-300 leading-snug"></p>
+    <p id="skfAdminPopupTitle" class="text-xs font-bold text-amber-100 leading-snug"></p>
+    <p id="skfAdminPopupBody" class="text-[11px] text-stone-300 leading-snug"></p>
   </div>
 
   <header class="sticky top-0 z-30 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/35 px-4 py-3 shadow-lg">
@@ -57,6 +57,10 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" id="enablePushBtn" onclick="requestBrowserPushPermission()"
+          class="px-3 py-1.5 rounded-full text-xs font-extrabold transition border bg-stone-900 text-amber-300 border-amber-400/35 hover:bg-stone-800">
+          Push: Check
+        </button>
         <button type="button" id="pauseReceiveEmailBtn" onclick="togglePauseReceiveEmail()"
           class="px-3 py-1.5 rounded-full text-xs font-extrabold transition border">
           Pause Receive Email: OFF
@@ -268,7 +272,7 @@
           <h2 class="font-editorial text-lg font-bold text-white">Update Order Status &amp; Notify Customer</h2>
         </div>
         <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-          Emails Customer Only
+          Order Owner Only
         </span>
       </div>
 
@@ -584,6 +588,7 @@
       localStorage.getItem(PAUSE_VENDOR_EMAILS_KEY) === '1'
     );
     let currentProductImages = [];
+    let popupAutoHideTimer = null;
 
     function safeSetLocalStorage(key, value) {
       try {
@@ -595,12 +600,75 @@
       }
     }
 
+    // Strict session helper: returns normalized email ONLY if a customer is actively logged in.
+    function getLoggedInCustomerEmail() {
+      try {
+        const activeSession = JSON.parse(localStorage.getItem('sekiflex_logged_in_customer_v1') || 'null');
+        if (activeSession?.email && String(activeSession.email).includes('@')) {
+          return String(activeSession.email).trim().toLowerCase();
+        }
+      } catch {}
+      return '';
+    }
+
+    function updatePushStatusButton() {
+      const btn = document.getElementById('enablePushBtn');
+      if (!btn) return;
+      if (!('Notification' in window)) {
+        btn.textContent = 'Push: Unsupported';
+        btn.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold transition border bg-stone-900 text-stone-400 border-stone-700';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        btn.textContent = 'Push: ON';
+        btn.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold transition border bg-emerald-500/20 text-emerald-300 border-emerald-400/40';
+      } else if (Notification.permission === 'denied') {
+        btn.textContent = 'Push: Blocked';
+        btn.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold transition border bg-rose-950/80 text-rose-300 border-rose-500/40';
+      } else {
+        btn.textContent = 'Enable Push';
+        btn.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold transition border bg-amber-500 text-stone-950 border-amber-300';
+      }
+    }
+
+    async function requestBrowserPushPermission() {
+      if (!('Notification' in window)) return;
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+      if (Notification.permission === 'default') {
+        await Notification.requestPermission().catch(() => {});
+      }
+      updatePushStatusButton();
+    }
+
+    async function triggerNativePushNotification(title, body, url = 'https://sekiflexcollections.com/shop.html') {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg && typeof reg.showNotification === 'function') {
+            await reg.showNotification(title, {
+              body,
+              icon: './favicon.ico',
+              badge: './favicon.ico',
+              data: { url }
+            });
+            return true;
+          }
+        }
+        new Notification(title, { body });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
     async function persistProductsCatalog(list) {
       const cleanList = filterStoreOnlyProducts(list);
       storeProducts = cleanList;
       await writeProductsToIdb(cleanList);
 
-      // Keep lightweight metadata in localStorage so small caches never throw QuotaExceededError
       const lightCache = cleanList.map((p) => {
         const imgs = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
         const firstImg = imgs[0] || p.image_url || '';
@@ -700,29 +768,39 @@
 
     function closeSkfAdminLivePopup() {
       document.getElementById('skfAdminLivePopup')?.classList.add('hidden');
+      if (popupAutoHideTimer) {
+        clearTimeout(popupAutoHideTimer);
+        popupAutoHideTimer = null;
+      }
     }
 
-    function showAdminLivePopup(badge, title, body) {
+    // Small non-blocking toast + native push notification when permitted
+    function showAdminLivePopup(badge, title, body, url = 'https://sekiflexcollections.com/shop.html') {
+      triggerNativePushNotification(title || 'Sekiflex Collections', body || '', url);
+
       const box = document.getElementById('skfAdminLivePopup');
       const bEl = document.getElementById('skfAdminPopupBadge');
       const tEl = document.getElementById('skfAdminPopupTitle');
       const pEl = document.getElementById('skfAdminPopupBody');
       if (!box || !tEl || !pEl) return;
-      if (bEl) bEl.textContent = badge || '✦ Admin Alert';
+      if (bEl) bEl.textContent = badge || '✦ Push Alert';
       tEl.textContent = title || 'Sekiflex Collections';
       pEl.textContent = body || '';
       box.classList.remove('hidden');
+
+      if (popupAutoHideTimer) clearTimeout(popupAutoHideTimer);
+      popupAutoHideTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 5000);
     }
 
+    // Storefront alerts only address a currently logged-in customer; guests are never targeted.
     async function dispatchStoreUpdateToCustomers({ subject, headline, message, productLink }) {
       if (receiveEmailPaused) return { paused: true };
-      let knownEmail = '';
-      try {
-        const cust = JSON.parse(localStorage.getItem('sekiflex_local_customer_v1') || 'null');
-        if (cust?.email && String(cust.email).includes('@')) {
-          knownEmail = String(cust.email).trim();
-        }
-      } catch {}
+      const loggedInEmail = getLoggedInCustomerEmail();
+      if (!loggedInEmail) {
+        return { skippedGuest: true };
+      }
 
       try {
         await fetchWithTimeout(SEND_EMAIL_URL, {
@@ -733,7 +811,7 @@
             notifyCustomer: true,
             notifyAdmin: false,
             pauseReceiveEmail: receiveEmailPaused,
-            customerEmail: knownEmail,
+            customerEmail: loggedInEmail,
             subject: subject || 'Sekiflex Collections Update',
             headline: headline || 'New Store Update',
             message: message || '',
@@ -758,11 +836,12 @@
       el.classList.remove('hidden');
     }
 
+    // Order updates strictly target ONLY the order's matching customerEmail.
     async function handleAdminOrderStatusUpdate(e) {
       e.preventDefault();
       const btn = document.getElementById('sendStatusUpdateBtn');
       const tracking = String(document.getElementById('statusUpdateTracking')?.value || '').trim();
-      const custEmail = String(document.getElementById('statusUpdateCustomerEmail')?.value || '').trim();
+      const custEmail = String(document.getElementById('statusUpdateCustomerEmail')?.value || '').trim().toLowerCase();
       const custName = String(document.getElementById('statusUpdateCustomerName')?.value || '').trim() || 'Valued Customer';
       const newStatus = String(document.getElementById('statusUpdateNewStatus')?.value || 'Order confirmed').trim();
       const payStatus = String(document.getElementById('statusUpdatePaymentStatus')?.value || '').trim();
@@ -781,6 +860,7 @@
         if (window.SekiflexStore && typeof window.SekiflexStore.updateOrder === 'function') {
           await window.SekiflexStore.updateOrder(tracking, {
             status: newStatus,
+            customer_email: custEmail,
             ...(payStatus ? { payment_status: payStatus } : {}),
             ...(note ? { custom_note: note } : {})
           });
@@ -790,9 +870,9 @@
           showAdminLivePopup(
             '📦 Status Updated (Email Paused)',
             `${tracking} → ${newStatus}`,
-            'Order updated; customer email skipped because Pause Receive Email is ON.'
+            `Order updated for ${custEmail}; email skipped because Pause Receive Email is ON.`
           );
-          showStatusUpdateFeedback(`Updated ${tracking} to "${newStatus}". Email is currently paused.`, true);
+          showStatusUpdateFeedback(`Updated ${tracking} for ${custEmail} to "${newStatus}". Email is currently paused.`, true);
           return;
         }
 
@@ -804,6 +884,7 @@
             notifyCustomer: true,
             notifyAdmin: false,
             pauseReceiveEmail: false,
+            recipientScope: 'order_owner_only',
             adminEmail: STORE_ADMIN_EMAIL,
             customerEmail: custEmail,
             customerName: custName,
@@ -820,11 +901,11 @@
         }
 
         showAdminLivePopup(
-          '📦 Status Updated',
+          '📦 Order Owner Notified',
           `${tracking} → ${newStatus}`,
-          `Customer email sent to ${custEmail} (admin email skipped for status update).`
+          `Sent strictly to order owner ${custEmail}.`
         );
-        showStatusUpdateFeedback(`Updated ${tracking} to "${newStatus}" and emailed ${custEmail}.`, true);
+        showStatusUpdateFeedback(`Updated ${tracking} to "${newStatus}" and emailed order owner ${custEmail} only.`, true);
       } catch (err) {
         showStatusUpdateFeedback(err.message || 'Status update failed.', false);
       } finally {
@@ -1343,7 +1424,6 @@
       };
 
       let { res, data } = await attemptWrite(sha);
-      // If GitHub rejected due to a stale SHA (409/422), re-read latest SHA once and retry
       if ((res.status === 409 || res.status === 422) && !res.ok) {
         const latest = await readGithubFile(filePath, contentObj);
         ({ res, data } = await attemptWrite(latest?.sha || null));
@@ -1443,7 +1523,7 @@
         showAdminLivePopup(
           '✦ Store Promo Updated',
           `Free Shipping is now ${freeShippingEnabled ? 'ON' : 'OFF'}`,
-          'Customers visiting the store will see the updated shipping status.'
+          'Updated storefront shipping status.'
         );
         await dispatchStoreUpdateToCustomers({
           subject: `Sekiflex Collections: Free Shipping ${freeShippingEnabled ? 'Is Now LIVE' : 'Update'}`,
@@ -2068,7 +2148,8 @@
           showAdminLivePopup(
             '✦ New Product Published',
             `${name} — ₦${Number(activePrice || 0).toLocaleString()}`,
-            `Added to ${categoryObj.name} with ${photoCount} photo(s).`
+            `Added to ${categoryObj.name} with ${photoCount} photo(s).`,
+            prodUrl
           );
         }
 
@@ -2097,6 +2178,7 @@
       }
     }
 
+    updatePushStatusButton();
     updateFreeShippingButtonUi();
     updatePauseReceiveEmailUi();
     renderSelectedPhotosPreview();
