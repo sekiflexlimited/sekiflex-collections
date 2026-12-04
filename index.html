@@ -271,6 +271,22 @@
       background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
     }
 
+    .skf-spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: skfSpin 0.65s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes skfSpin {
+      to { transform: rotate(360deg); }
+    }
+
     .skf-cat-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -4925,6 +4941,32 @@
         }
       }
     }
+    function setButtonLoadingState(btnEl, isLoading, loadingText = 'Loading...', idleText = '', timeoutMs = 10000) {
+      if (!btnEl) return;
+      if (btnEl.__skfLoadingTimer) {
+        clearTimeout(btnEl.__skfLoadingTimer);
+        btnEl.__skfLoadingTimer = null;
+      }
+
+      if (!isLoading) {
+        btnEl.disabled = false;
+        btnEl.classList.remove('opacity-80', 'cursor-wait');
+        if (idleText) btnEl.textContent = idleText;
+        else if (btnEl.dataset.idleText) btnEl.textContent = btnEl.dataset.idleText;
+        return;
+      }
+
+      if (idleText) btnEl.dataset.idleText = idleText;
+      else if (!btnEl.dataset.idleText && btnEl.textContent) btnEl.dataset.idleText = btnEl.textContent.trim();
+
+      btnEl.disabled = true;
+      btnEl.classList.add('opacity-80', 'cursor-wait');
+      btnEl.innerHTML = `<span class="inline-flex items-center justify-center gap-1.5"><span class="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin"></span><span>${loadingText}</span></span>`;
+
+      btnEl.__skfLoadingTimer = setTimeout(() => {
+        setButtonLoadingState(btnEl, false);
+      }, timeoutMs);
+    }
 
     function syncPaymentOptionUi() {
       const btnOnline = document.getElementById('btnPayOnlineMode');
@@ -5717,10 +5759,7 @@
       applyStatusBadgeStyle(document.getElementById('successOrderStatusBadge'), `${orderStatus} • ${payStatus}`);
       document.getElementById('newTrackingCode').textContent = tracking;
       document.getElementById('trackNowLink').href = `track.html?tracking=${tracking}`;
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = originalBtnText;
-      }
+      setButtonLoadingState(submitBtn, false, '', originalBtnText);
       openSuccessModalWithHistory();
     }
 
@@ -5782,36 +5821,38 @@
       const custNotes = (document.getElementById('custNotes')?.value || '').trim();
 
       if (isPod) {
-        if (submitBtn) {
-          submitBtn.disabled = true;
-          submitBtn.textContent = 'Submitting Order...';
+        setButtonLoadingState(submitBtn, true, 'Submitting Order...', originalBtnText, 10000);
+        try {
+          await finalizeCompletedOrder({
+            tracking,
+            custName,
+            custPhone,
+            custEmail,
+            address,
+            city,
+            state,
+            country,
+            custNotes,
+            summary,
+            destination,
+            productLinksEntries,
+            productLinksText,
+            sub,
+            promoCodeUsed,
+            promoDiscountAmount,
+            discountedSub,
+            total,
+            orderStatus: 'Order processing',
+            payStatus: 'Pay on delivery (pending)',
+            paymentMethodLabel: 'Payment on Delivery (Akwa Ibom)',
+            paymentRefValue: '',
+            submitBtn,
+            originalBtnText
+          });
+        } catch (err) {
+          setButtonLoadingState(submitBtn, false, '', originalBtnText);
+          alert(err?.message || 'Could not submit order. Please try again.');
         }
-        await finalizeCompletedOrder({
-          tracking,
-          custName,
-          custPhone,
-          custEmail,
-          address,
-          city,
-          state,
-          country,
-          custNotes,
-          summary,
-          destination,
-          productLinksEntries,
-          productLinksText,
-          sub,
-          promoCodeUsed,
-          promoDiscountAmount,
-          discountedSub,
-          total,
-          orderStatus: 'Order processing',
-          payStatus: 'Pay on delivery (pending)',
-          paymentMethodLabel: 'Payment on Delivery (Akwa Ibom)',
-          paymentRefValue: '',
-          submitBtn,
-          originalBtnText
-        });
         return;
       }
 
@@ -5819,10 +5860,7 @@
         return alert('Payment service could not load. Please refresh the page and try again.');
       }
 
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Opening Payment...';
-      }
+      setButtonLoadingState(submitBtn, true, 'Opening Payment...', originalBtnText, 10000);
 
       const amountInKobo = Math.round(total * 100);
       const txRef = 'SKF-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7).toUpperCase();
@@ -5843,16 +5881,11 @@
           ]
         },
         onClose: function () {
-          if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.textContent = originalBtnText;
-          }
+          setButtonLoadingState(submitBtn, false, '', originalBtnText);
         },
         callback: function (response) {
           (async function () {
-            if (submitBtn) {
-              submitBtn.textContent = 'Verifying Payment...';
-            }
+            setButtonLoadingState(submitBtn, true, 'Verifying Payment...', originalBtnText, 10000);
 
             try {
               const verifyResp = await fetch(VERIFY_PAYSTACK_ENDPOINT, {
@@ -5900,10 +5933,7 @@
               });
             } catch (err) {
               alert(err?.message || 'Payment verification failed. Contact support with reference: ' + response.reference);
-              if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.textContent = originalBtnText;
-              }
+              setButtonLoadingState(submitBtn, false, '', originalBtnText);
             }
           })();
         }
