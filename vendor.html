@@ -71,7 +71,7 @@
   <main class="max-w-4xl mx-auto px-4 pt-5 space-y-6">
     <p id="vendorStatusBanner" class="hidden text-xs font-semibold p-3.5 rounded-xl"></p>
 
-    <!-- DEDICATED SEPARATE LOGIN PORTAL VIEW -->
+    <!-- DEDICATED SEPARATE LOGIN & PASSWORD RESET PORTAL VIEW -->
     <section id="vendorLoginView" class="hidden skf-login-card rounded-3xl p-4 sm:p-6 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-amber-400/25 pb-3.5">
         <div class="flex items-center gap-2.5">
@@ -79,8 +79,8 @@
             Login Portal
           </span>
           <div>
-            <h2 class="font-editorial text-xl sm:text-2xl font-bold text-amber-200 leading-tight">Approved Vendor Sign In</h2>
-            <p class="text-[11px] text-stone-300">Only approved vendors can access the vendor workspace.</p>
+            <h2 id="loginPortalHeading" class="font-editorial text-xl sm:text-2xl font-bold text-amber-200 leading-tight">Approved Vendor Sign In</h2>
+            <p id="loginPortalSubheading" class="text-[11px] text-stone-300">Sign in directly with your approved vendor email and password.</p>
           </div>
         </div>
         <button type="button" onclick="showPortalView('signup')"
@@ -91,13 +91,14 @@
 
       <p id="vendorLoginNotice" class="hidden text-xs font-semibold p-3.5 rounded-xl"></p>
 
+      <!-- 1. PASSWORD-ONLY SIGN IN FORM -->
       <form id="vendorLoginForm" onsubmit="handleVendorPortalLogin(event)" class="space-y-3.5">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="space-y-1">
             <label for="loginVendorEmail" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
               Approved Vendor Email *
             </label>
-            <input id="loginVendorEmail" type="email" required autocomplete="off" placeholder="vendor@example.com"
+            <input id="loginVendorEmail" type="email" required autocomplete="email" placeholder="vendor@example.com"
               class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs" />
           </div>
 
@@ -106,9 +107,9 @@
               Account Password *
             </label>
             <div class="relative">
-              <input id="loginVendorPass" type="password" required autocomplete="new-password" placeholder="Your password"
+              <input id="loginVendorPass" type="password" required autocomplete="current-password" placeholder="Your password"
                 class="w-full skf-input rounded-xl px-3.5 py-2.5 pr-14 text-xs" />
-              <button type="button" onclick="toggleLoginPasswordVisibility()"
+              <button type="button" onclick="togglePasswordVisibility('loginVendorPass', this)"
                 class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold uppercase text-amber-300 hover:text-amber-200">
                 Show
               </button>
@@ -116,20 +117,87 @@
           </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-          <button id="sendLoginCodeBtn" type="button" onclick="sendLoginVerificationCode()"
-            class="px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-400/45 text-amber-200 text-xs font-extrabold transition shrink-0 disabled:opacity-65">
-            Send Login Code
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+          <button type="button" onclick="openForgotPasswordPanel()"
+            class="text-left text-xs font-bold text-amber-300 hover:text-amber-200 underline underline-offset-2 self-start">
+            Forgot password? Reset password
           </button>
-          <input id="loginVerifyCodeInput" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Enter latest 6-digit login code *"
-            class="flex-1 skf-input rounded-xl px-3.5 py-2.5 text-xs tracking-widest" />
+
           <button id="vendorLoginSubmitBtn" type="submit"
-            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-stone-950 font-extrabold text-xs transition shadow-md shrink-0 disabled:opacity-65">
-            Verify &amp; Sign In →
+            class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-stone-950 font-extrabold text-xs transition shadow-md shrink-0 disabled:opacity-65">
+            Sign In →
           </button>
         </div>
-        <p id="loginCodeHintText" class="text-[11px] text-stone-400"></p>
       </form>
+
+      <!-- 2. FORGOT / RESET PASSWORD FLOW -->
+      <div id="vendorResetPasswordBox" class="hidden space-y-4 bg-[#0d0a06] border border-amber-400/30 rounded-2xl p-4">
+        <div class="flex items-center justify-between gap-2 border-b border-stone-800 pb-2.5">
+          <div>
+            <h3 class="text-sm font-extrabold text-amber-300">Reset Vendor Password</h3>
+            <p class="text-[11px] text-stone-300">Request a 6-digit reset code to your registered vendor email, then set a new password.</p>
+          </div>
+          <button type="button" onclick="backToPasswordLogin()"
+            class="text-xs font-bold text-stone-300 hover:text-white underline shrink-0">
+            ← Back to Sign In
+          </button>
+        </div>
+
+        <!-- Step A: Request Reset Code -->
+        <form id="vendorRequestResetForm" onsubmit="sendPasswordResetCode(event)" class="space-y-3">
+          <div class="space-y-1">
+            <label for="resetVendorEmail" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              Vendor Email Address *
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="resetVendorEmail" type="email" required placeholder="vendor@example.com"
+                class="flex-1 skf-input rounded-xl px-3.5 py-2.5 text-xs" />
+              <button id="sendResetCodeBtn" type="submit"
+                class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-xs transition shrink-0 disabled:opacity-65">
+                Send Reset Code
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Step B: Confirm Code & Set New Password -->
+        <form id="vendorConfirmResetForm" onsubmit="confirmVendorPasswordReset(event)" class="hidden space-y-3 pt-2 border-t border-stone-800/80">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label for="resetVerifyCodeInput" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                6-Digit Reset Code *
+              </label>
+              <input id="resetVerifyCodeInput" type="text" inputmode="numeric" maxlength="6" required placeholder="Enter 6-digit code"
+                class="w-full skf-input rounded-xl px-3.5 py-2.5 text-xs tracking-widest" />
+            </div>
+
+            <div class="space-y-1">
+              <label for="resetNewPasswordInput" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                New Password (min 6 chars) *
+              </label>
+              <div class="relative">
+                <input id="resetNewPasswordInput" type="password" minlength="6" required placeholder="Enter new password"
+                  class="w-full skf-input rounded-xl px-3.5 py-2.5 pr-14 text-xs" />
+                <button type="button" onclick="togglePasswordVisibility('resetNewPasswordInput', this)"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold uppercase text-amber-300 hover:text-amber-200">
+                  Show
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onclick="resendPasswordResetCode()"
+              class="text-xs font-bold text-amber-300 hover:text-amber-200 underline">
+              Resend Reset Code
+            </button>
+            <button id="confirmResetPasswordBtn" type="submit"
+              class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-extrabold text-xs transition shrink-0 disabled:opacity-65">
+              Update Password →
+            </button>
+          </div>
+        </form>
+      </div>
     </section>
 
     <!-- DEDICATED SEPARATE SIGN-UP / REGISTRATION VIEW -->
@@ -737,8 +805,9 @@
     let signupCodeEmail = '';
     let signupEmailLocked = false;
 
-    let loginCode = '';
-    let loginCodeEmail = '';
+    let resetCode = '';
+    let resetCodeEmail = '';
+    let resetCodeExpiresAt = 0;
 
     function setButtonLoading(btn, isLoading, loadingText) {
       if (!btn) return;
@@ -759,15 +828,28 @@
       }
     }
 
+    function resetPasswordResetState() {
+      resetCode = '';
+      resetCodeEmail = '';
+      resetCodeExpiresAt = 0;
+      document.getElementById('vendorRequestResetForm')?.reset();
+      document.getElementById('vendorConfirmResetForm')?.reset();
+      document.getElementById('vendorConfirmResetForm')?.classList.add('hidden');
+      document.getElementById('vendorRequestResetForm')?.classList.remove('hidden');
+      document.getElementById('vendorResetPasswordBox')?.classList.add('hidden');
+      document.getElementById('vendorLoginForm')?.classList.remove('hidden');
+      const heading = document.getElementById('loginPortalHeading');
+      const subheading = document.getElementById('loginPortalSubheading');
+      if (heading) heading.textContent = 'Approved Vendor Sign In';
+      if (subheading) subheading.textContent = 'Sign in directly with your approved vendor email and password.';
+    }
+
     function clearActiveVendorSessionState() {
       try {
         localStorage.removeItem(LOCAL_VENDOR_SESSION_KEY);
       } catch {}
-      loginCode = '';
-      loginCodeEmail = '';
+      resetPasswordResetState();
       document.getElementById('vendorLoginForm')?.reset();
-      const hintEl = document.getElementById('loginCodeHintText');
-      if (hintEl) hintEl.textContent = '';
     }
 
     function showPortalView(viewName) {
@@ -788,6 +870,31 @@
       document.getElementById('vendorStatusBanner')?.classList.add('hidden');
       document.getElementById('vendorLoginNotice')?.classList.add('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openForgotPasswordPanel() {
+      document.getElementById('vendorLoginNotice')?.classList.add('hidden');
+      document.getElementById('vendorLoginForm')?.classList.add('hidden');
+      document.getElementById('vendorResetPasswordBox')?.classList.remove('hidden');
+      document.getElementById('vendorRequestResetForm')?.classList.remove('hidden');
+      document.getElementById('vendorConfirmResetForm')?.classList.add('hidden');
+      const heading = document.getElementById('loginPortalHeading');
+      const subheading = document.getElementById('loginPortalSubheading');
+      if (heading) heading.textContent = 'Forgot & Reset Vendor Password';
+      if (subheading) subheading.textContent = 'Verify your email with a reset code to set a new password.';
+
+      const prefillEmail = (document.getElementById('loginVendorEmail')?.value || '').trim();
+      const resetEmailInput = document.getElementById('resetVendorEmail');
+      if (resetEmailInput && prefillEmail) {
+        resetEmailInput.value = prefillEmail;
+      }
+      resetEmailInput?.focus();
+    }
+
+    function backToPasswordLogin() {
+      document.getElementById('vendorLoginNotice')?.classList.add('hidden');
+      resetPasswordResetState();
+      document.getElementById('loginVendorPass')?.focus();
     }
 
     function openSellerTermsModal() {
@@ -874,14 +981,16 @@
       }
     }
 
+    // Only used for sign-up verification and forgot-password reset — NEVER for login
     async function sendEmailCodePayload(recipientEmail, recipientName, code, purpose) {
       logOtpLocally({ purpose, email: recipientEmail, code });
-      const eventType = purpose === 'login' ? 'vendor_login_code' : 'vendor_email_verification';
-      const subject = purpose === 'login'
-        ? `Your Sekiflex Collections Login Code: ${code}`
+      const isReset = purpose === 'reset';
+      const eventType = isReset ? 'password_reset_code' : 'vendor_email_verification';
+      const subject = isReset
+        ? `Your Sekiflex Collections Password Reset Code: ${code}`
         : `Your Sekiflex Collections Vendor Verification Code: ${code}`;
-      const message = purpose === 'login'
-        ? `Hello ${recipientName || 'Vendor'}, use code ${code} to verify your sign-in to the Sekiflex Collections Vendor Portal.`
+      const message = isReset
+        ? `Hello ${recipientName || 'Vendor'}, use code ${code} to reset your Sekiflex Collections Vendor Portal password.`
         : `Hello ${recipientName || 'Vendor'}, use code ${code} to verify your email for Sekiflex Collections vendor registration.`;
 
       return await postEmailApi({
@@ -995,6 +1104,35 @@
       return combined.find(v => String(v?.email || '').trim().toLowerCase() === target) || null;
     }
 
+    async function persistUpdatedVendorPassword(email, newPassword) {
+      const target = String(email || '').trim().toLowerCase();
+      let updatedAny = false;
+
+      try {
+        const parsed = JSON.parse(localStorage.getItem(LOCAL_VENDORS_KEY) || '[]');
+        if (Array.isArray(parsed)) {
+          const next = parsed.map(v => {
+            if (String(v?.email || '').trim().toLowerCase() === target) {
+              updatedAny = true;
+              return { ...v, portal_password: newPassword };
+            }
+            return v;
+          });
+          localStorage.setItem(LOCAL_VENDORS_KEY, JSON.stringify(next));
+        }
+      } catch {}
+
+      const matched = await lookupAllVendors(target);
+      if (matched && window.SekiflexStore && typeof window.SekiflexStore.saveVendor === 'function') {
+        try {
+          await window.SekiflexStore.saveVendor({ ...matched, portal_password: newPassword });
+          updatedAny = true;
+        } catch {}
+      }
+
+      return updatedAny;
+    }
+
     function isVendorApproved(vendor) {
       if (!vendor) return false;
       const status = String(vendor.status || vendor.approval_status || '').trim().toLowerCase();
@@ -1088,67 +1226,11 @@
       }
     }
 
-    async function sendLoginVerificationCode() {
-      const email = (document.getElementById('loginVendorEmail')?.value || '').trim().toLowerCase();
-      const hintEl = document.getElementById('loginCodeHintText');
-      const btn = document.getElementById('sendLoginCodeBtn');
-
-      if (!email || !email.includes('@')) {
-        return showLoginNotice('Enter your approved vendor email first, then tap "Send Login Code".', false);
-      }
-
-      setButtonLoading(btn, true, 'Sending...');
-      try {
-        const matched = await lookupAllVendors(email);
-        if (!matched) {
-          return showLoginNotice('This email is not registered as an approved vendor account.', false);
-        }
-        if (!isVendorApproved(matched)) {
-          const currentSt = String(matched.status || 'pending').toLowerCase();
-          return showLoginNotice(
-            currentSt === 'declined' || currentSt === 'rejected'
-              ? 'This vendor application was declined. Login is not available.'
-              : `Your vendor account is currently ${currentSt || 'pending approval'}. Only approved vendors can log in.`,
-            false
-          );
-        }
-
-        const generatedCode = String(Math.floor(100000 + Math.random() * 900000));
-        const result = await sendEmailCodePayload(
-          email,
-          matched?.owner_name || matched?.store_name || 'Vendor',
-          generatedCode,
-          'login'
-        );
-
-        loginCode = generatedCode;
-        loginCodeEmail = email;
-        const codeField = document.getElementById('loginVerifyCodeInput');
-        if (codeField) codeField.value = '';
-
-        if (hintEl) {
-          hintEl.textContent = `Latest login code sent to ${email} (check Inbox & Spam). Earlier codes are replaced.`;
-        }
-        showLoginNotice(
-          result.accepted
-            ? `A new 6-digit login code was sent to ${email}. Enter that exact latest code and click "Verify & Sign In →".`
-            : 'Unable to send login code right now. Please try again in a moment.',
-          result.accepted
-        );
-      } finally {
-        setButtonLoading(btn, false);
-        if (btn && btn.dataset.originalHtml) {
-          btn.textContent = 'Resend Code';
-          btn.dataset.originalHtml = 'Resend Code';
-        }
-      }
-    }
-
+    // Password-only sign-in: NO login code email is sent
     async function handleVendorPortalLogin(event) {
       event.preventDefault();
       const email = (document.getElementById('loginVendorEmail')?.value || '').trim().toLowerCase();
       const pass = (document.getElementById('loginVendorPass')?.value || '').trim();
-      const codeEntered = (document.getElementById('loginVerifyCodeInput')?.value || '').replace(/\s+/g, '').trim();
       const submitBtn = document.getElementById('vendorLoginSubmitBtn');
 
       setButtonLoading(submitBtn, true, 'Signing in...');
@@ -1157,7 +1239,7 @@
         const matched = await lookupAllVendors(email);
 
         if (!matched) {
-          return showLoginNotice('This email is not registered as an approved vendor account.', false);
+          return showLoginNotice('This email is not registered as a vendor account.', false);
         }
 
         if (!isVendorApproved(matched)) {
@@ -1170,24 +1252,11 @@
           );
         }
 
-        if (matched.portal_password && matched.portal_password !== pass) {
-          return showLoginNotice('Incorrect password for this vendor account.', false);
-        }
-
-        if (!loginCode || loginCodeEmail !== email) {
-          return showLoginNotice('Tap "Send Login Code" first to request your 6-digit verification code.', false);
-        }
-
-        if (!codeEntered || codeEntered !== loginCode) {
-          return showLoginNotice(
-            'Invalid 6-digit login code. If you tapped Resend Code, use only the newest code from your latest email.',
-            false
-          );
+        if (!matched.portal_password || matched.portal_password !== pass) {
+          return showLoginNotice('Incorrect password. Please check your password or click "Forgot password?" to reset it.', false);
         }
 
         shouldUnlock = false;
-        loginCode = '';
-        loginCodeEmail = '';
         const sessionPayload = {
           ...matched,
           status: 'approved',
@@ -1195,12 +1264,104 @@
           signed_in_at: new Date().toISOString()
         };
         localStorage.setItem(LOCAL_VENDOR_SESSION_KEY, JSON.stringify(sessionPayload));
-        showLoginNotice(`Sign-in verified for ${matched.store_name}. Redirecting to your vendor portal...`, true);
+        showLoginNotice(`Welcome back, ${matched.store_name}! Redirecting to your vendor portal...`, true);
         window.location.replace(`${VENDOR_WORKSPACE_PAGE}?vendor=${encodeURIComponent(matched.id || matched.email)}`);
       } finally {
         if (shouldUnlock) {
           setButtonLoading(submitBtn, false);
         }
+      }
+    }
+
+    async function dispatchResetCodeForEmail(rawEmail, btn) {
+      const email = String(rawEmail || '').trim().toLowerCase();
+      if (!email || !email.includes('@')) {
+        return showLoginNotice('Enter a valid vendor email address to receive a password reset code.', false);
+      }
+
+      setButtonLoading(btn, true, 'Sending...');
+      try {
+        const matched = await lookupAllVendors(email);
+        if (!matched) {
+          return showLoginNotice('No vendor account found with that email address.', false);
+        }
+
+        const generatedCode = String(Math.floor(100000 + Math.random() * 900000));
+        const result = await sendEmailCodePayload(
+          email,
+          matched?.owner_name || matched?.store_name || 'Vendor',
+          generatedCode,
+          'reset'
+        );
+
+        if (!result.accepted) {
+          return showLoginNotice('Unable to send password reset code right now. Please try again in a moment.', false);
+        }
+
+        resetCode = generatedCode;
+        resetCodeEmail = email;
+        resetCodeExpiresAt = Date.now() + 15 * 60 * 1000;
+
+        document.getElementById('vendorConfirmResetForm')?.classList.remove('hidden');
+        document.getElementById('resetVerifyCodeInput')?.focus();
+        showLoginNotice(`A 6-digit password reset code was sent to ${email}. Enter it below with your new password.`, true);
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    }
+
+    async function sendPasswordResetCode(event) {
+      event.preventDefault();
+      const email = (document.getElementById('resetVendorEmail')?.value || '').trim().toLowerCase();
+      const btn = document.getElementById('sendResetCodeBtn');
+      await dispatchResetCodeForEmail(email, btn);
+    }
+
+    async function resendPasswordResetCode() {
+      const email = (resetCodeEmail || document.getElementById('resetVendorEmail')?.value || '').trim().toLowerCase();
+      const btn = document.getElementById('sendResetCodeBtn');
+      await dispatchResetCodeForEmail(email, btn);
+    }
+
+    async function confirmVendorPasswordReset(event) {
+      event.preventDefault();
+      const currentEmail = (document.getElementById('resetVendorEmail')?.value || '').trim().toLowerCase();
+      const codeEntered = (document.getElementById('resetVerifyCodeInput')?.value || '').replace(/\s+/g, '').trim();
+      const newPassword = (document.getElementById('resetNewPasswordInput')?.value || '').trim();
+      const btn = document.getElementById('confirmResetPasswordBtn');
+
+      setButtonLoading(btn, true, 'Updating...');
+      try {
+        if (!resetCode || !resetCodeEmail || currentEmail !== resetCodeEmail) {
+          return showLoginNotice('Please request a password reset code for this email address first.', false);
+        }
+        if (Date.now() > resetCodeExpiresAt) {
+          return showLoginNotice('This reset code has expired. Click "Resend Reset Code" to get a new one.', false);
+        }
+        if (!codeEntered || codeEntered !== resetCode) {
+          return showLoginNotice('Invalid 6-digit reset code. Please check your email and try again.', false);
+        }
+        if (!newPassword || newPassword.length < 6) {
+          return showLoginNotice('New password must be at least 6 characters long.', false);
+        }
+
+        const saved = await persistUpdatedVendorPassword(resetCodeEmail, newPassword);
+        if (!saved) {
+          return showLoginNotice('Could not update password for this account. Please contact support.', false);
+        }
+
+        const verifiedEmail = resetCodeEmail;
+        resetPasswordResetState();
+        const loginEmailEl = document.getElementById('loginVendorEmail');
+        const loginPassEl = document.getElementById('loginVendorPass');
+        if (loginEmailEl) loginEmailEl.value = verifiedEmail;
+        if (loginPassEl) {
+          loginPassEl.value = '';
+          loginPassEl.focus();
+        }
+        showLoginNotice('Password updated successfully! Sign in now using your email and new password.', true);
+      } finally {
+        setButtonLoading(btn, false);
       }
     }
 
@@ -1312,10 +1473,12 @@
         : 'Tap to toggle & choose categories (including Others)';
     }
 
-    function toggleLoginPasswordVisibility() {
-      const inp = document.getElementById('loginVendorPass');
+    function togglePasswordVisibility(inputId, btnEl) {
+      const inp = document.getElementById(inputId);
       if (!inp) return;
-      inp.type = inp.type === 'password' ? 'text' : 'password';
+      const showing = inp.type === 'password';
+      inp.type = showing ? 'text' : 'password';
+      if (btnEl) btnEl.textContent = showing ? 'Hide' : 'Show';
     }
 
     async function mapFilesWithPreview(fileList) {
