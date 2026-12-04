@@ -140,6 +140,7 @@
     const CACHE_PRODUCTS_KEY = 'sekiflex_admin_vendor_products_cache_v1';
     const LOCAL_VENDORS_KEY = 'sekiflex_local_vendors_v1';
     const LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_local_vendor_products_v1';
+    const SHARED_VENDOR_PRODUCTS_KEY = 'sekiflex_vendor_products_v1';
     const PAUSE_RECEIVE_EMAIL_KEY = 'sekiflex_pause_receive_email_v1';
     const PAUSE_VENDOR_EMAILS_KEY = 'sekiflex_pause_vendor_emails_v1';
     const SEND_EMAIL_ENDPOINT = 'https://sekiflex-collections.vercel.app/api/send-email';
@@ -254,17 +255,19 @@
     }
 
     function syncLocalProductStatus(productId, patch) {
-      try {
-        const existing = readJsonArray(localStorage, LOCAL_VENDOR_PRODUCTS_KEY);
-        if (!existing.length) return;
-        const updated = existing.map(p => {
-          if (String(p?.id) === String(productId)) {
-            return { ...p, ...patch };
-          }
-          return p;
-        });
-        localStorage.setItem(LOCAL_VENDOR_PRODUCTS_KEY, JSON.stringify(updated));
-      } catch {}
+      [LOCAL_VENDOR_PRODUCTS_KEY, SHARED_VENDOR_PRODUCTS_KEY].forEach(storageKey => {
+        try {
+          const existing = readJsonArray(localStorage, storageKey);
+          if (!existing.length) return;
+          const updated = existing.map(p => {
+            if (String(p?.id) === String(productId)) {
+              return { ...p, ...patch };
+            }
+            return p;
+          });
+          localStorage.setItem(storageKey, JSON.stringify(updated));
+        } catch {}
+      });
     }
 
     function escapeHtml(val) {
@@ -547,91 +550,9 @@
       }
     }
 
-    async function sendVendorProductStatusEmail(product, nextStatus) {
-      if (isVendorEmailPaused()) {
-        return { accepted: false, paused: true, detail: 'receive email is paused' };
-      }
-
-      const vendorMatch = allVendorsList.find(
-        v => String(v.id) === String(product?.vendor_id)
-          || String(v.email || '').toLowerCase() === String(product?.vendor_email || '').toLowerCase()
-          || String(v.store_name || '').toLowerCase() === String(product?.vendor_store_name || '').toLowerCase()
-      ) || null;
-
-      const email = String(product?.vendor_email || vendorMatch?.email || '').trim();
-      if (!email) {
-        return { accepted: false, detail: 'vendor email not found' };
-      }
-
-      const normalized = String(nextStatus || '').toLowerCase();
-      const isApproved = normalized === 'approved';
-      const badge = getStatusBadgeMeta(normalized, 'product');
-      const productName = String(product?.name || 'Your Product').trim();
-      const storeName = String(product?.vendor_store_name || vendorMatch?.store_name || 'Your Store').trim();
-      const contactLine = ` Questions or concerns? Reach us on WhatsApp (${SUPPORT_WHATSAPP_URL}) or email (${SUPPORT_EMAIL}).`;
-
-      const message = isApproved
-        ? `Hello ${storeName}, your product "${productName}" has been APPROVED and published on Sekiflex Collections.${contactLine}`
-        : `Hello ${storeName}, your product "${productName}" status is now ${badge.label}. Please contact Sekiflex Collections support if you have questions or need clarification.${contactLine}`;
-
-      const subject = isApproved
-        ? `Sekiflex Collections: Product Approved — ${productName}`
-        : `Sekiflex Collections: Product Status (${badge.label}) — ${productName}`;
-
-      const htmlBody = `
-        <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;background:#14110c;color:#f5f5f4;border:1px solid rgba(251,191,36,0.35);border-radius:16px;padding:20px;">
-          <h2 style="margin:0 0 6px;color:#fbbf24;">Sekiflex Collections</h2>
-          <div style="display:inline-block;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;background:${badge.bgHex};color:${badge.textHex};border:1px solid ${badge.colorHex};margin-bottom:14px;">
-            ${escapeHtml(badge.label)}
-          </div>
-          <p style="font-size:14px;line-height:1.6;color:#e7e5e4;margin:0 0 16px;">${escapeHtml(message)}</p>
-          <div style="padding-top:14px;border-top:1px solid #292524;font-size:13px;color:#d6d3d1;">
-            <p style="margin:0 0 10px;font-weight:700;color:#fbbf24;">Contact Sekiflex Collections Support:</p>
-            <a href="${SUPPORT_WHATSAPP_URL}" style="display:inline-block;padding:9px 14px;border-radius:10px;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:700;margin-right:8px;">WhatsApp Support</a>
-            <a href="mailto:${SUPPORT_EMAIL}" style="display:inline-block;padding:9px 14px;border-radius:10px;background:#f59e0b;color:#0c0a09;text-decoration:none;font-weight:700;">Email Support</a>
-          </div>
-        </div>
-      `;
-
-      try {
-        const res = await fetch(SEND_EMAIL_ENDPOINT, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: isApproved ? 'vendor_product_approved' : 'vendor_product_rejected',
-            template: `vendor_product_${normalized}`,
-            emailKind: `vendor_product_${normalized}`,
-            status: normalized,
-            statusLabel: badge.label,
-            badgeText: badge.label,
-            badgeColor: badge.colorHex,
-            isOrder: false,
-            is_order: false,
-            to: email,
-            recipientEmail: email,
-            email,
-            vendorEmail: email,
-            storeName,
-            productName,
-            productId: product?.id || '',
-            whatsappUrl: SUPPORT_WHATSAPP_URL,
-            supportEmail: SUPPORT_EMAIL,
-            subject,
-            emailSubject: subject,
-            text: message,
-            bodyText: message,
-            message,
-            html: htmlBody
-          })
-        });
-        const data = await res.json().catch(() => ({}));
-        return {
-          accepted: Boolean(res.ok && data?.ok !== false && !data?.error),
-          detail: data?.message || data?.error || ''
-        };
-      } catch (err) {
-        return { accepted: false, detail: err?.message || 'network error' };
-      }
+    async function sendVendorProductStatusEmail(_product, _nextStatus) {
+      // Product approval/rejection emails disabled; using on-screen notice and push notifications instead.
+      return { accepted: false, skipped: true, detail: 'product approval emails disabled' };
     }
 
     async function setVendorStatus(vendorId, nextStatus) {
@@ -731,22 +652,13 @@
         saveCachedAdminState();
 
         const liveStateText = isApproved ? 'live on storefront & shop.html' : 'hidden from storefront & shop.html';
-        let bannerMsg = `Vendor product ${nextStatus} (${liveStateText}).`;
-        let bannerErr = Boolean(storeSyncFailed);
+        let bannerMsg = targetProd
+          ? `Product "${targetProd.name}" ${nextStatus} (${liveStateText}).`
+          : `Vendor product ${nextStatus} (${liveStateText}).`;
+        const bannerErr = Boolean(storeSyncFailed);
 
-        if (targetProd) {
-          const mailRes = await sendVendorProductStatusEmail(targetProd, nextStatus);
-          if (mailRes.paused) {
-            bannerMsg = `Product "${targetProd.name}" ${nextStatus} (${liveStateText}). Email paused by your toggle.`;
-          } else if (mailRes.accepted) {
-            bannerMsg = `Product "${targetProd.name}" ${nextStatus} (${liveStateText}) and vendor notified by email.`;
-          } else {
-            bannerMsg = `Product "${targetProd.name}" ${nextStatus} (${liveStateText}), but email notice: ${mailRes.detail || 'check mail service'}.`;
-            bannerErr = true;
-          }
-          if (storeSyncFailed) {
-            bannerMsg += ` (Store sync: ${storeSyncFailed})`;
-          }
+        if (storeSyncFailed) {
+          bannerMsg += ` (Store sync: ${storeSyncFailed})`;
         }
 
         showAdminBanner(bannerMsg, bannerErr);
