@@ -148,6 +148,7 @@
     let allVendorsList = [];
     let allVendorProductsList = [];
     let isEmailPausedByToggle = false;
+    let isSavingAction = false;
     const expandedVendorIds = new Set();
     const docPreviewRegistry = new Map();
     let activeBlobUrl = '';
@@ -191,15 +192,22 @@
 
     function mergeUniqueByIdOrEmail(primaryList, secondaryList, idField = 'id') {
       const merged = [];
-      const seen = new Set();
+      const seen = new Map();
       [...(Array.isArray(primaryList) ? primaryList : []), ...(Array.isArray(secondaryList) ? secondaryList : [])].forEach(item => {
         if (!item || typeof item !== 'object') return;
         const idVal = String(item[idField] || '').trim().toLowerCase();
         const emailVal = String(item.email || '').trim().toLowerCase();
         const key = idVal || emailVal || JSON.stringify(item);
-        if (seen.has(key)) return;
-        seen.add(key);
-        merged.push(item);
+        if (!seen.has(key)) {
+          seen.set(key, merged.length);
+          merged.push(item);
+          return;
+        }
+        const idx = seen.get(key);
+        const prev = merged[idx];
+        const prevTime = new Date(prev.updated_at || prev.created_at || 0).getTime() || 0;
+        const nextTime = new Date(item.updated_at || item.created_at || 0).getTime() || 0;
+        merged[idx] = nextTime >= prevTime ? { ...prev, ...item } : { ...item, ...prev };
       });
       return merged;
     }
@@ -627,14 +635,18 @@
     }
 
     async function setVendorStatus(vendorId, nextStatus) {
+      if (isSavingAction) return;
+      isSavingAction = true;
       try {
         const targetVendor = allVendorsList.find(v => String(v.id) === String(vendorId) || String(v.email) === String(vendorId)) || null;
         const isApproved = nextStatus === 'approved';
         const isDeclined = nextStatus === 'declined';
+        const nowIso = new Date().toISOString();
         const patch = {
           status: nextStatus,
           is_approved: isApproved,
-          is_declined: isDeclined
+          is_declined: isDeclined,
+          updated_at: nowIso
         };
 
         let storeSyncFailed = '';
@@ -677,20 +689,27 @@
         await refreshAllAdminData(false);
       } catch (err) {
         showAdminBanner(err?.message || 'Could not update vendor status.', true);
+      } finally {
+        isSavingAction = false;
       }
     }
 
     async function setVendorProductStatus(productId, nextStatus) {
+      if (isSavingAction) return;
+      isSavingAction = true;
       try {
         const targetProd = allVendorProductsList.find(p => String(p.id) === String(productId)) || null;
         const isApproved = nextStatus === 'approved';
+        const nowIso = new Date().toISOString();
         const patch = {
           status: nextStatus,
           approval_status: isApproved ? 'approved' : nextStatus,
           is_approved: isApproved,
+          approved: isApproved,
           is_active: isApproved,
           published: isApproved,
-          in_stock: isApproved ? true : targetProd?.in_stock
+          in_stock: isApproved ? true : targetProd?.in_stock,
+          updated_at: nowIso
         };
 
         let storeSyncFailed = '';
@@ -711,7 +730,7 @@
         });
         saveCachedAdminState();
 
-        const liveStateText = isApproved ? 'live on shop.html' : 'hidden from shop.html';
+        const liveStateText = isApproved ? 'live on storefront & shop.html' : 'hidden from storefront & shop.html';
         let bannerMsg = `Vendor product ${nextStatus} (${liveStateText}).`;
         let bannerErr = Boolean(storeSyncFailed);
 
@@ -734,6 +753,8 @@
         await refreshAllAdminData(false);
       } catch (err) {
         showAdminBanner(err?.message || 'Could not update product status.', true);
+      } finally {
+        isSavingAction = false;
       }
     }
 
