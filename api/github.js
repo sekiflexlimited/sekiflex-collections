@@ -12,10 +12,9 @@ export default async function handler(req, res) {
   }
 
   const { adminPass, path, method = 'GET', body } = req.body || {};
-  if (adminPass !== '1465884925Ab!') {
-    return res.status(401).json({ message: 'Invalid admin password' });
-  }
-
+  if (adminPass !== String(process.env.ADMIN_PASSWORD || '').trim()) {
+  return res.status(401).json({ message: 'Invalid admin password' });
+}
   const token = String(process.env.GITHUB_TOKEN || '').trim();
   if (!token) {
     return res.status(500).json({ message: 'GITHUB_TOKEN is not set in Vercel Environment Variables' });
