@@ -29,8 +29,7 @@ export default async function handler(req, res) {
   const {
     type = 'new_order',
     notifyCustomer = true,
-    notifyAdmin,
-    adminEmail = 'Sekiflexcollections@gmail.com',
+        notifyAdmin,
     customerEmail = '',
     email = '',
     to = '',
@@ -130,10 +129,12 @@ export default async function handler(req, res) {
     ? allowed_categories.join(', ')
     : String(categories || allowed_categories || '').trim();
 
-  const fromAddress = 'Sekiflex Collections <orders@send.sekiflexcollections.com>';
+    const fromAddress = 'Sekiflex Collections <orders@send.sekiflexcollections.com>';
+
+  // Official Sekiflex Collections administrator email
   const safeAdminEmail = String(
-    adminEmail || body.admin_email || 'Sekiflexcollections@gmail.com'
-  ).trim();
+    process.env.ADMIN_EMAIL || ''
+  ).trim().toLowerCase();
   const isStatusUpdate = type === 'status_update' || type === 'order_status_update';
   const isNewOrder = type === 'new_order';
   const shouldSendAdmin = typeof notifyAdmin === 'boolean'
