@@ -1640,46 +1640,22 @@
     }
 
     
+
 function checkAndNotifyNewProducts(nextProducts, isInitialLoad = false) {
   if (!Array.isArray(nextProducts) || !nextProducts.length) return;
 
-  let seenIds = [];
-  try {
-    seenIds = JSON.parse(localStorage.getItem(SEEN_PRODUCT_IDS_KEY) || '[]');
-    if (!Array.isArray(seenIds)) seenIds = [];
-  } catch {
-    seenIds = [];
-  }
-
   const currentIds = nextProducts.map(p => String(p.id));
 
-  if (!seenIds.length || isInitialLoad) {
-    localStorage.setItem(SEEN_PRODUCT_IDS_KEY, JSON.stringify(currentIds));
-    return;
-  }
-
-  const seenSet = new Set(seenIds.map(String));
-  const brandNew = nextProducts.filter(p => !seenSet.has(String(p.id)));
-
-  localStorage.setItem(SEEN_PRODUCT_IDS_KEY, JSON.stringify(currentIds));
-
-  if (brandNew.length) {
-    const newest = brandNew[0];
-    const linkUrl = getProductShareUrl(newest.id);
-    const priceNum = Number(
-      getProductPricing(newest).effectivePrice || newest.base_price || 0
+  try {
+    localStorage.setItem(
+      SEEN_PRODUCT_IDS_KEY,
+      JSON.stringify(currentIds)
     );
-
-    showLivePopupAlert({
-      badge: '✦ New Product Alert',
-      title: newest.name || 'New Arrival at Sekiflex Collections',
-      body: `Just added — ₦${priceNum.toLocaleString()}. Tap to view details and shop.`,
-      linkText: linkUrl,
-      linkUrl,
-      action: { type: 'product', productId: newest.id }
-    });
+  } catch (error) {
+    console.warn('Could not save seen product IDs:', error);
   }
 }
+
 
 
     function checkAndNotifyBannerUpdate(banner, banner2, heroUrl, heroActive, isInitialLoad = false) {
