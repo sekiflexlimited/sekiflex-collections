@@ -5576,8 +5576,9 @@
       country,
       custNotes,
       summary,
-      destination,
-      productLinksEntries,
+destination,
+orderItems,
+productLinksEntries,
       productLinksText,
       sub,
       promoCodeUsed,
@@ -5610,6 +5611,7 @@
         package_description: summary,
         destination,
         product_links: productLinksEntries,
+        order_items: orderItems,
         subtotal_before_promo: sub,
         promo_code: promoCodeUsed || '',
         promo_discount: promoDiscountAmount || 0,
@@ -5650,6 +5652,10 @@
             customerPhone: custPhone,
             trackingNumber: tracking,
             items: summary,
+           orderItems: orderItems,
+vendorNames: [...new Set(
+  orderItems.map(i => i.vendor_store_name).filter(Boolean)
+)],
             promoCode: promoCodeUsed || '',
             promoDiscount: promoDiscountAmount || 0,
             totalAmount: total,
@@ -5773,7 +5779,36 @@
 
       const tracking = 'SC-2026-' + Math.random().toString(36).substring(2, 8).toUpperCase();
       const summary = cart.map(i => `${i.qty}x ${i.name}`).join('; ');
-      const productLinksEntries = cart.map(i => ({ id: i.id, name: i.name, url: getProductShareUrl(i.id) }));
+
+let vendorProducts = [];
+try {
+  if (window.SekiflexStore && typeof window.SekiflexStore.getVendorProducts === 'function') {
+    vendorProducts = await window.SekiflexStore.getVendorProducts();
+  }
+} catch (err) {
+  console.warn('Could not load vendor product details:', err);
+}
+
+const orderItems = cart.map(i => {
+  const vendorProduct = vendorProducts.find(
+    p => String(p.id) === String(i.id)
+  );
+
+  return {
+    id: i.id,
+    name: i.name,
+    quantity: i.qty,
+    vendor_store_name: String(
+      i.vendor_store_name || vendorProduct?.vendor_store_name || ''
+    ).trim()
+  };
+});
+
+const productLinksEntries = cart.map(i => ({
+  id: i.id,
+  name: i.name,
+  url: getProductShareUrl(i.id)
+}));
       const productLinksText = productLinksEntries.map(x => `${x.name}: ${x.url}`).join('\n');
       const custName = document.getElementById('custName').value.trim() || currentCustomer?.name || 'Customer';
       const custEmail = document.getElementById('custEmail').value.trim() || currentCustomer?.email || '';
