@@ -977,21 +977,26 @@
     } catch (e) {
       console.warn('GitHub order write error:', e);
     }
-
-    await triggerOrderEmail({
-      type: 'new_order',
-      customerEmail: normalized.customer_email || '',
-      customerName: normalized.customer_name || 'Valued Customer',
-      customerPhone: normalized.customer_phone || '',
-      trackingNumber: normalized.tracking_number,
-      items: normalized.package_description || '',
-      productLinks: links,
-      totalAmount: Number(normalized.total_amount || 0) || (Number(normalized.order_amount || 0) + Number(normalized.delivery_amount || 0)),
-      status: normalized.status || 'Order processing',
-      paymentStatus: normalized.payment_status || 'Awaiting payment',
-      destination: normalized.destination || '',
-      customNote: normalized.custom_note || ''
-    });
+await triggerOrderEmail({
+  type: 'new_order',
+  customerEmail: normalized.customer_email || '',
+  customerName: normalized.customer_name || 'Valued Customer',
+  customerPhone: normalized.customer_phone || '',
+  trackingNumber: normalized.tracking_number,
+  items: normalized.package_description || '',
+  orderItems: normalized.order_items || [],
+  vendorNames: [...new Set(
+    (normalized.order_items || [])
+      .map(i => i.vendor_store_name)
+      .filter(Boolean)
+  )],
+  productLinks: links,
+  totalAmount: Number(normalized.total_amount || 0) || (Number(normalized.order_amount || 0) + Number(normalized.delivery_amount || 0)),
+  status: normalized.status || 'Order processing',
+  paymentStatus: normalized.payment_status || 'Awaiting payment',
+  destination: normalized.destination || '',
+  customNote: normalized.custom_note || ''
+});
 
     return normalized;
   };
