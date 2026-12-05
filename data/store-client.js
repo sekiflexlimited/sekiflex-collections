@@ -719,13 +719,15 @@
         remoteSha,
         `Update vendor product ${nextProd.id} -> ${nextProd.status}`
       );
-    } catch (e) {
-      console.warn('GitHub vendor product update note:', e);
+        } catch (e) {
+      console.error('GitHub vendor product update failed:', e);
+      throw new Error(
+        e?.message || 'Product status could not be saved to the online store.'
+      );
     }
 
     return nextProd;
   };
-
   window.SekiflexStore.deleteVendorProduct = async function (productId) {
     const targetId = String(productId || '').trim();
     if (!targetId) return { ok: false, error: 'Missing product ID' };
