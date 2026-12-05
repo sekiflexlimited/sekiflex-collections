@@ -1,17 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- OneSignal Push Notifications -->
-  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-  <script>
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({
-        appId: "504d04a2-d075-4cc3-87c6-a27c6cbd9ae4",
-      });
-    });
-  </script>
-
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f59e0b" />
@@ -1639,24 +1628,46 @@
       } catch {}
     }
 
-    
+    function checkAndNotifyNewProducts(nextProducts, isInitialLoad = false) {
+      if (!Array.isArray(nextProducts) || !nextProducts.length) return;
+      let seenIds = [];
+      try {
+        seenIds = JSON.parse(localStorage.getItem(SEEN_PRODUCT_IDS_KEY) || '[]');
+        if (!Array.isArray(seenIds)) seenIds = [];
+      } catch {
+        seenIds = [];
+      }
 
-function checkAndNotifyNewProducts(nextProducts, isInitialLoad = false) {
-  if (!Array.isArray(nextProducts) || !nextProducts.length) return;
+      const currentIds = nextProducts.map(p => String(p.id));
+      if (!seenIds.length || isInitialLoad) {
+        localStorage.setItem(SEEN_PRODUCT_IDS_KEY, JSON.stringify(currentIds));
+        return;
+      }
 
-  const currentIds = nextProducts.map(p => String(p.id));
+      const seenSet = new Set(seenIds.map(String));
+      const brandNew = nextProducts.filter(p => !seenSet.has(String(p.id)));
+      localStorage.setItem(SEEN_PRODUCT_IDS_KEY, JSON.stringify(currentIds));
 
-  try {
-    localStorage.setItem(
-      SEEN_PRODUCT_IDS_KEY,
-      JSON.stringify(currentIds)
-    );
-  } catch (error) {
-    console.warn('Could not save seen product IDs:', error);
-  }
-}
-
-
+      if (brandNew.length) {
+        const newest = brandNew[0];
+        const linkUrl = getProductShareUrl(newest.id);
+        const priceNum = Number(getProductPricing(newest).effectivePrice || newest.base_price || 0);
+        showLivePopupAlert({
+          badge: '✦ New Product Alert',
+          title: newest.name || 'New Arrival at Sekiflex Collections',
+          body: `Just added — ₦${priceNum.toLocaleString()}. Tap to view details and shop.`,
+          linkText: linkUrl,
+          linkUrl,
+          action: { type: 'product', productId: newest.id }
+        });
+        sendCustomerEmailAlert({
+          subject: `New Arrival: ${newest.name || 'Sekiflex Collections'}`,
+          headline: `New Product: ${newest.name || 'New Arrival'}`,
+          bodyText: `Price: ₦${priceNum.toLocaleString()}. View item: ${linkUrl}`,
+          productLink: linkUrl
+        });
+      }
+    }
 
     function checkAndNotifyBannerUpdate(banner, banner2, heroUrl, heroActive, isInitialLoad = false) {
       const sig = JSON.stringify({
