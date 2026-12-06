@@ -1,16 +1,42 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- OneSignal Push Notifications -->
-  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-  <script>
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    OneSignalDeferred.push(async function(OneSignal) {
+<!-- OneSignal Push Notifications -->
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+
+  window.__sekiflexOneSignalReady = new Promise(function(resolve) {
+    window.__sekiflexResolveOneSignal = resolve;
+  });
+
+  OneSignalDeferred.push(async function(OneSignal) {
+    try {
       await OneSignal.init({
-        appId: "504d04a2-d075-4cc3-87c6-a27c6cbd9ae4",
+        appId: "504d04a2-d075-4cc3-87c6-a27c6cbd9ae4"
       });
-    });
-  </script>
+
+      window.__sekiflexOneSignal = OneSignal;
+
+      if (OneSignal.User?.PushSubscription?.addEventListener) {
+        OneSignal.User.PushSubscription.addEventListener('change', function() {
+          if (typeof window.updatePushBadge === 'function') {
+            window.updatePushBadge();
+          }
+        });
+      }
+
+      window.__sekiflexResolveOneSignal(OneSignal);
+
+      if (typeof window.updatePushBadge === 'function') {
+        window.updatePushBadge();
+      }
+    } catch (error) {
+      console.error('Sekiflex OneSignal initialization failed:', error);
+      window.__sekiflexResolveOneSignal(null);
+    }
+  });
+</script>
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -2989,42 +3015,135 @@
       return prod.image_url || '';
     }
 
-    function updatePushBadge() {
-      const badge = document.getElementById('pushAlertStatusBadge');
-      if (!badge) return;
-      if (!('Notification' in window)) {
-        badge.textContent = 'Unsupported';
-        return;
-      }
-      if (Notification.permission === 'granted') {
-        badge.textContent = 'Enabled ✓';
-        badge.className = 'text-[10px] font-extrabold text-emerald-400';
-      } else if (Notification.permission === 'denied') {
-        badge.textContent = 'Blocked';
-        badge.className = 'text-[10px] font-extrabold text-rose-400';
-      } else {
-        badge.textContent = 'Enable ›';
-        badge.className = 'text-[10px] font-extrabold text-amber-400';
+    
+async function updatePushBadge() {
+  const badge = document.getElementById('pushAlertStatusBadge');
+  if (!badge) return;
+
+  const setBadge = (label, className) => {
+    badge.textContent = label;
+    badge.className = className;
+  };
+
+  if (!('Notification' in window)) {
+    setBadge('Unsupported', 'text-[10px] font-extrabold text-rose-400');
+    return;
+  }
+
+  if (Notification.permission === 'denied') {
+    setBadge('Blocked', 'text-[10px] font-extrabold text-rose-400');
+    return;
+  }
+
+  if (Notification.permission !== 'granted') {
+    setBadge('Enable ›', 'text-[10px] font-extrabold text-amber-400');
+    return;
+  }
+
+  setBadge('Checking…', 'text-[10px] font-extrabold text-amber-300');
+
+  try {
+    const OneSignal = window.__sekiflexOneSignal ||
+      (window.__sekiflexOneSignalReady
+        ? await window.__sekiflexOneSignalReady
+        : null);
+
+    const sub = OneSignal?.User?.PushSubscription;
+    const active = Boolean(sub && sub.optedIn && sub.id);
+
+    setBadge(
+      active ? 'Enabled ✓' : 'Not subscribed',
+      active
+        ? 'text-[10px] font-extrabold text-emerald-400'
+        : 'text-[10px] font-extrabold text-amber-400'
+    );
+  } catch (error) {
+    console.warn('Could not read push subscription:', error);
+    setBadge('Unavailable', 'text-[10px] font-extrabold text-rose-400');
+  }
+}    
+    
+    
+ window.updatePushBadge = updatePushBadge;
+    
+async function enableCustomerPushNotifications(
+  showFeedback = false,
+  customTitle = '',
+  customBody = ''
+) {
+  if (!('Notification' in window)) {
+    if (showFeedback) {
+      alert('Push notifications are not supported on this device.');
+    }
+    return;
+  }
+
+  // Only the customer's deliberate button click should request opt-in.
+  if (!showFeedback) {
+    if (customTitle && Notification.permission === 'granted') {
+      try {
+        const registration = await navigator.serviceWorker?.getRegistration();
+
+        if (registration) {
+          await registration.showNotification(customTitle, {
+            body: customBody || 'Sekiflex Collections update'
+          });
+        } else {
+          new Notification(customTitle, {
+            body: customBody || 'Sekiflex Collections update'
+          });
+        }
+      } catch (error) {
+        console.warn('Local notification could not be displayed:', error);
       }
     }
 
-    async function enableCustomerPushNotifications(showFeedback = false, customTitle = '', customBody = '') {
-      if (!('Notification' in window)) {
-        if (showFeedback) alert('Push notifications are not supported on this browser.');
-        return;
-      }
-      if (Notification.permission === 'default' && showFeedback) {
-        await Notification.requestPermission();
-      }
-      updatePushBadge();
-      if (Notification.permission === 'granted' && customTitle) {
-        try { new Notification(customTitle, { body: customBody || 'Sekiflex Collections update' }); } catch (nErr) {}
-      } else if (showFeedback) {
-        alert(Notification.permission === 'granted'
-          ? 'Push alerts are active for orders, promos & updates.'
-          : 'Allow notifications in your browser to receive order & promo alerts.');
-      }
+    await updatePushBadge();
+    return;
+  }
+
+  if (Notification.permission === 'denied') {
+    alert('Allow notifications for Sekiflex Collections in your device settings, then try again.');
+    await updatePushBadge();
+    return;
+  }
+
+  try {
+    const OneSignal = window.__sekiflexOneSignal ||
+      (window.__sekiflexOneSignalReady
+        ? await window.__sekiflexOneSignalReady
+        : null);
+
+    if (!OneSignal?.User?.PushSubscription) {
+      throw new Error('Notification service is still loading. Please try again.');
     }
+
+    await OneSignal.User.PushSubscription.optIn();
+
+    let active = false;
+
+    for (let i = 0; i < 10; i++) {
+      const sub = OneSignal.User.PushSubscription;
+      active = Boolean(sub && sub.optedIn && sub.id);
+
+      if (active) break;
+
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+
+    await updatePushBadge();
+
+    alert(active
+      ? 'Push notifications are enabled on this device. You can now receive Sekiflex store announcements.'
+      : 'Your notification permission is on, but your subscription is not ready yet. Please try again shortly.');
+
+  } catch (error) {
+    console.error('Push subscription failed:', error);
+    await updatePushBadge();
+
+    alert(error.message || 'Could not enable push notifications. Please try again.');
+  }
+}
 
     function markScreenActive(durationMs = 4500) {
       isScreenScrollingOrTouching = true;
