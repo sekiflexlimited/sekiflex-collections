@@ -123,7 +123,7 @@ ${message}
 `;
 
     const model = String(
-      process.env.GEMINI_MODEL || 'gemini-3.8-flash'
+      process.env.GEMINI_MODEL || 'gemini-2.5-flash'
     ).trim();
 
     console.log('Sekiflex AI request started:', {
