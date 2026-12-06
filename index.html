@@ -2926,6 +2926,7 @@
 window.skfAiHistory = window.skfAiHistory || [];
 window.skfAiBusy = false;
 
+
 window.handleSkfAiPrompt = async function (e) {
   e.preventDefault();
 
@@ -2938,6 +2939,7 @@ window.handleSkfAiPrompt = async function (e) {
   if (!q) return;
 
   window.skfAiBusy = true;
+  window.skfAiHistory = window.skfAiHistory || [];
 
   const addMessage = (message, isUser = false) => {
     const bubble = document.createElement('div');
@@ -2953,13 +2955,17 @@ window.handleSkfAiPrompt = async function (e) {
     return bubble;
   };
 
-  const userBubble = addMessage(q, true);
+  addMessage(q, true);
   const loadingBubble = addMessage('Sekiflex AI is thinking...');
 
   input.value = '';
 
   try {
-    const products = (Array.isArray(allProducts) ? allProducts : [])
+    const products = (
+      typeof allProducts !== 'undefined' && Array.isArray(allProducts)
+        ? allProducts
+        : []
+    )
       .slice(0, 40)
       .map(p => ({
         name: String(p.name || ''),
@@ -2981,11 +2987,21 @@ window.handleSkfAiPrompt = async function (e) {
       })
     });
 
-    const data = await response.json().catch(() => ({}));
+    const raw = await response.text();
+
+    let data = {};
+
+    try {
+      data = raw ? JSON.parse(raw) : {};
+    } catch (parseError) {
+      data = {};
+    }
 
     if (!response.ok || !data.ok || !data.reply) {
+      const details = data.message || raw.slice(0, 300);
+
       throw new Error(
-        data.message || 'The AI service could not respond.'
+        `HTTP ${response.status}: ${details || 'The AI server did not return a reply.'}`
       );
     }
 
@@ -3002,7 +3018,8 @@ window.handleSkfAiPrompt = async function (e) {
     console.error('Sekiflex AI chat error:', error);
 
     loadingBubble.textContent =
-      'Sorry, I could not connect right now. Please try again in a moment.';
+      'AI CONNECTION ERROR: ' +
+      (error.message || 'Unknown error');
 
     input.value = q;
 
@@ -3012,7 +3029,6 @@ window.handleSkfAiPrompt = async function (e) {
     box.scrollTop = box.scrollHeight;
   }
 };
-
 
     function refreshModalFollowButton(prod) {
       const btn = document.getElementById('skfDirectFollowBtn');
