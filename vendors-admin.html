@@ -7,17 +7,19 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="./data/store-client.js"></script>
 </head>
-<body class="bg-stone-950 text-stone-100 min-h-screen">
-  <header class="sticky top-0 z-30 bg-stone-950/95 backdrop-blur border-b border-amber-400/20 px-4 py-3">
-    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
-      <a href="store-admin.html" class="text-xs font-bold text-amber-400 hover:underline">← Store Admin</a>
-      <h1 class="text-sm sm:text-base font-extrabold text-amber-200">Vendors &amp; Listings Admin</h1>
+<body class="bg-stone-950 text-stone-100 min-h-screen pb-14">
+  <header class="sticky top-0 z-30 bg-stone-950/95 backdrop-blur border-b border-amber-400/25 px-4 py-3.5 shadow-lg">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3 flex-wrap">
+      <a href="store-admin.html" class="text-xs font-extrabold text-amber-400 hover:underline bg-stone-900 border border-amber-400/30 px-3 py-1.5 rounded-full">
+        ← Store Admin
+      </a>
+      <h1 class="text-sm sm:text-base font-extrabold text-amber-200 tracking-tight">Vendors &amp; Listings Admin</h1>
       <div class="flex items-center gap-2">
         <button id="lockAdminBtn" type="button" onclick="lockVendorsAdmin()"
-          class="hidden text-xs font-bold bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-300 px-3 py-1.5 rounded-full">
+          class="hidden text-xs font-bold bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-300 px-3 py-1.5 rounded-full transition">
           Lock
         </button>
-        <a href="vendor.html" class="text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-stone-950 px-3 py-1.5 rounded-full">
+        <a href="vendor.html" class="text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-stone-950 px-3.5 py-1.5 rounded-full transition">
           Vendor Hub
         </a>
       </div>
@@ -26,13 +28,13 @@
 
   <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
     <!-- ADMIN GATE -->
-    <section id="adminAuthCard" class="max-w-md mx-auto bg-stone-900 border border-amber-400/35 rounded-3xl p-5 space-y-3">
+    <section id="adminAuthCard" class="max-w-md mx-auto bg-stone-900 border border-amber-400/35 rounded-3xl p-6 space-y-4 shadow-xl">
       <h2 class="text-base font-extrabold text-amber-300">Admin Verification</h2>
-      <p class="text-xs text-stone-400">Enter the store admin password to review vendor applications, documents, and pending vendor products.</p>
-      <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+      <p class="text-xs text-stone-400 leading-relaxed">Enter the store admin password to review vendor applications, documents, and pending vendor products.</p>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-3.5">
         <input required id="adminPassInput" type="password" placeholder="Admin Password"
           class="w-full bg-stone-950 border border-stone-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400" />
-        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-2.5 rounded-xl text-xs">
+        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold py-2.5 rounded-xl text-xs transition">
           Unlock Vendors Admin
         </button>
       </form>
@@ -44,32 +46,32 @@
       <div id="adminActionBanner" class="hidden rounded-2xl p-3.5 text-xs font-semibold border bg-emerald-950/80 border-emerald-500/40 text-emerald-200"></div>
 
       <!-- SUMMARY COUNTS -->
-      <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div class="bg-stone-900 border border-stone-800 rounded-2xl p-3.5">
-          <p class="text-[10px] uppercase text-stone-400 font-bold">Total Vendors</p>
+      <section class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        <div class="bg-stone-900 border border-stone-800 rounded-2xl p-4">
+          <p class="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Total Vendors</p>
           <p id="statTotalVendors" class="text-xl font-extrabold text-amber-300 mt-1">0</p>
         </div>
-        <div class="bg-stone-900 border border-stone-800 rounded-2xl p-3.5">
-          <p class="text-[10px] uppercase text-stone-400 font-bold">Pending Vendors</p>
+        <div class="bg-stone-900 border border-stone-800 rounded-2xl p-4">
+          <p class="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Pending Vendors</p>
           <p id="statPendingVendors" class="text-xl font-extrabold text-amber-400 mt-1">0</p>
         </div>
-        <div class="bg-stone-900 border border-stone-800 rounded-2xl p-3.5">
-          <p class="text-[10px] uppercase text-stone-400 font-bold">Pending Products</p>
+        <div class="bg-stone-900 border border-stone-800 rounded-2xl p-4">
+          <p class="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Pending Products</p>
           <p id="statPendingProducts" class="text-xl font-extrabold text-sky-300 mt-1">0</p>
         </div>
-        <div class="bg-stone-900 border border-stone-800 rounded-2xl p-3.5">
-          <p class="text-[10px] uppercase text-stone-400 font-bold">Live Approved Items</p>
+        <div class="bg-stone-900 border border-stone-800 rounded-2xl p-4">
+          <p class="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Live Approved Items</p>
           <p id="statApprovedProducts" class="text-xl font-extrabold text-emerald-400 mt-1">0</p>
         </div>
       </section>
 
       <!-- SEARCH & STATUS FILTER -->
-      <section class="bg-stone-900 border border-stone-800 rounded-2xl p-3.5 flex flex-col sm:flex-row gap-2.5">
+      <section class="bg-stone-900 border border-stone-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-3">
         <input id="adminSearchInput" type="search" oninput="applyFiltersAndRender()"
           placeholder="Search vendor store, owner, email, or product name..."
-          class="flex-1 bg-stone-950 border border-stone-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400" />
+          class="flex-1 bg-stone-950 border border-stone-800 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-400" />
         <select id="vendorStatusFilter" onchange="applyFiltersAndRender()"
-          class="bg-stone-950 border border-stone-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
+          class="bg-stone-950 border border-stone-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400">
           <option value="all">All Vendor Statuses</option>
           <option value="pending">Pending Vendors</option>
           <option value="approved">Approved Vendors</option>
@@ -80,13 +82,13 @@
       </section>
 
       <!-- PENDING VENDOR PRODUCTS QUEUE -->
-      <section class="bg-stone-900 border border-amber-400/30 rounded-3xl p-5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
+      <section class="bg-stone-900 border border-amber-400/30 rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-3 flex-wrap">
           <div>
             <h2 class="text-base font-extrabold text-amber-300">Pending Vendor Products</h2>
-            <p class="text-xs text-stone-400">Approve items to publish them to the live storefront, or reject them.</p>
+            <p class="text-xs text-stone-400 mt-0.5">Approve items to publish them to the live storefront, or reject them.</p>
           </div>
-          <button id="refreshAdminBtn" type="button" onclick="refreshAllAdminData(true)" class="bg-stone-800 hover:bg-stone-700 text-xs font-bold px-3 py-1.5 rounded-xl">
+          <button id="refreshAdminBtn" type="button" onclick="refreshAllAdminData(true)" class="bg-stone-800 hover:bg-stone-700 text-xs font-bold px-3.5 py-2 rounded-xl transition">
             Refresh
           </button>
         </div>
@@ -94,13 +96,13 @@
       </section>
 
       <!-- ALL VENDOR PRODUCT LISTINGS -->
-      <section class="bg-stone-900 border border-stone-800 rounded-3xl p-5 space-y-3">
+      <section class="bg-stone-900 border border-stone-800 rounded-3xl p-5 sm:p-6 space-y-4">
         <h2 class="text-sm font-extrabold text-amber-300">Reviewed Vendor Products</h2>
         <div id="reviewedVendorProductsList" class="space-y-2.5"></div>
       </section>
 
       <!-- VENDOR APPLICATIONS & STORES -->
-      <section class="bg-stone-900 border border-stone-800 rounded-3xl p-5 space-y-3">
+      <section class="bg-stone-900 border border-stone-800 rounded-3xl p-5 sm:p-6 space-y-4">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <h2 class="text-base font-extrabold text-amber-300">Vendor Applications &amp; Accounts</h2>
           <span class="text-[11px] text-stone-400">All registered vendors remain listed regardless of approval/decline status.</span>
@@ -258,14 +260,13 @@
       [LOCAL_VENDOR_PRODUCTS_KEY, SHARED_VENDOR_PRODUCTS_KEY].forEach(storageKey => {
         try {
           const existing = readJsonArray(localStorage, storageKey);
-          if (!existing.length) return;
-          const updated = existing.map(p => {
-            if (String(p?.id) === String(productId)) {
-              return { ...p, ...patch };
-            }
-            return p;
-          });
-          localStorage.setItem(storageKey, JSON.stringify(updated));
+          const matched = existing.some(p => String(p?.id) === String(productId));
+          const updated = matched
+            ? existing.map(p => String(p?.id) === String(productId) ? { ...p, ...patch } : p)
+            : existing;
+          if (matched) {
+            localStorage.setItem(storageKey, JSON.stringify(updated));
+          }
         } catch {}
       });
     }
@@ -551,7 +552,6 @@
     }
 
     async function sendVendorProductStatusEmail(_product, _nextStatus) {
-      // Product approval/rejection emails disabled; using on-screen notice and push notifications instead.
       return { accepted: false, skipped: true, detail: 'product approval emails disabled' };
     }
 
@@ -615,113 +615,116 @@
       }
     }
 
-async function setVendorProductStatus(productId, nextStatus) {
-  if (isSavingAction) return;
-  isSavingAction = true;
+    async function setVendorProductStatus(productId, nextStatus) {
+      if (isSavingAction) return;
+      isSavingAction = true;
 
-  try {
-    const targetProd = allVendorProductsList.find(
-      p => String(p.id) === String(productId)
-    ) || null;
-
-    const isApproved = nextStatus === 'approved';
-    const nowIso = new Date().toISOString();
-
-    const patch = {
-      status: nextStatus,
-      approval_status: isApproved ? 'approved' : nextStatus,
-      is_approved: isApproved,
-      approved: isApproved,
-      is_active: isApproved,
-      published: isApproved,
-      in_stock: isApproved ? true : targetProd?.in_stock,
-      updated_at: nowIso
-    };
-
-    let storeSyncFailed = '';
-    let storeSynced = false;
-
-    if (
-      window.SekiflexStore &&
-      typeof window.SekiflexStore.updateVendorProduct === 'function'
-    ) {
       try {
-        await window.SekiflexStore.updateVendorProduct(productId, patch);
-        storeSynced = true;
-      } catch (syncErr) {
-        storeSyncFailed = syncErr?.message || 'store sync warning';
-      }
-    }
+        const targetProd = allVendorProductsList.find(
+          p => String(p.id) === String(productId)
+        ) || null;
 
-    syncLocalProductStatus(productId, patch);
+        const isApproved = nextStatus === 'approved';
+        const nowIso = new Date().toISOString();
+        const imgs = Array.isArray(targetProd?.images) && targetProd.images.length
+          ? targetProd.images.filter(Boolean)
+          : (targetProd?.image_url ? [targetProd.image_url] : []);
 
-    allVendorProductsList = allVendorProductsList.map(p => {
-      if (String(p.id) === String(productId)) {
-        return { ...p, ...patch };
-      }
-      return p;
-    });
+        const patch = {
+          status: nextStatus,
+          approval_status: isApproved ? 'approved' : nextStatus,
+          is_approved: isApproved,
+          approved: isApproved,
+          is_active: isApproved,
+          published: isApproved,
+          in_stock: isApproved ? true : targetProd?.in_stock,
+          image_url: targetProd?.image_url || imgs[0] || '',
+          images: imgs,
+          updated_at: nowIso
+        };
 
-    saveCachedAdminState();
+        let storeSyncFailed = '';
+        let storeSynced = false;
 
-    const liveStateText = isApproved
-      ? 'live on storefront & shop.html'
-      : 'hidden from storefront & shop.html';
-
-    let bannerMsg = targetProd
-      ? `Product "${targetProd.name}" ${nextStatus} (${liveStateText}).`
-      : `Vendor product ${nextStatus} (${liveStateText}).`;
-
-    const bannerErr = Boolean(storeSyncFailed);
-
-    if (storeSyncFailed) {
-      bannerMsg += ` (Store sync: ${storeSyncFailed})`;
-    }
-
-    // Notify subscribed customers only after successful product approval and store sync.
-    if (isApproved && storeSynced) {
-      try {
-        const pushResponse = await fetch(
-          'https://sekiflex-collections.vercel.app/api/send-email',
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              type: 'vendor_product_approved',
-              productName: targetProd?.name || 'A new product'
-            })
+        if (
+          window.SekiflexStore &&
+          typeof window.SekiflexStore.updateVendorProduct === 'function'
+        ) {
+          try {
+            await window.SekiflexStore.updateVendorProduct(productId, patch);
+            storeSynced = true;
+          } catch (syncErr) {
+            storeSyncFailed = syncErr?.message || 'store sync warning';
           }
-        );
-
-        const pushResult = await pushResponse.json().catch(() => ({}));
-
-        if (!pushResponse.ok || !pushResult.ok) {
-          console.error('Customer push notification failed:', pushResult);
-          bannerMsg += ' Customer notification could not be sent.';
-        } else {
-          bannerMsg += ' Customers have been notified.';
         }
-      } catch (pushErr) {
-        console.error('Customer push notification error:', pushErr);
-        bannerMsg += ' Customer notification could not be sent.';
+
+        syncLocalProductStatus(productId, patch);
+
+        allVendorProductsList = allVendorProductsList.map(p => {
+          if (String(p.id) === String(productId)) {
+            return { ...p, ...patch };
+          }
+          return p;
+        });
+
+        saveCachedAdminState();
+
+        const liveStateText = isApproved
+          ? 'live on storefront & shop.html'
+          : 'hidden from storefront & shop.html';
+
+        let bannerMsg = targetProd
+          ? `Product "${targetProd.name}" ${nextStatus} (${liveStateText}).`
+          : `Vendor product ${nextStatus} (${liveStateText}).`;
+
+        const bannerErr = Boolean(storeSyncFailed);
+
+        if (storeSyncFailed) {
+          bannerMsg += ` (Store sync: ${storeSyncFailed})`;
+        }
+
+        if (isApproved && storeSynced) {
+          try {
+            const pushResponse = await fetch(
+              'https://sekiflex-collections.vercel.app/api/send-email',
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  type: 'vendor_product_approved',
+                  productName: targetProd?.name || 'A new product'
+                })
+              }
+            );
+
+            const pushResult = await pushResponse.json().catch(() => ({}));
+
+            if (!pushResponse.ok || !pushResult.ok) {
+              console.error('Customer push notification failed:', pushResult);
+              bannerMsg += ' Customer notification could not be sent.';
+            } else {
+              bannerMsg += ' Customers have been notified.';
+            }
+          } catch (pushErr) {
+            console.error('Customer push notification error:', pushErr);
+            bannerMsg += ' Customer notification could not be sent.';
+          }
+        }
+
+        showAdminBanner(bannerMsg, bannerErr);
+        await refreshAllAdminData(false);
+
+      } catch (err) {
+        showAdminBanner(
+          err?.message || 'Could not update product status.',
+          true
+        );
+      } finally {
+        isSavingAction = false;
       }
     }
-
-    showAdminBanner(bannerMsg, bannerErr);
-    await refreshAllAdminData(false);
-
-  } catch (err) {
-    showAdminBanner(
-      err?.message || 'Could not update product status.',
-      true
-    );
-  } finally {
-    isSavingAction = false;
-  }
-}
-    
 
     function renderDocPreview(label, url, fileName, docKey) {
       const safeLabel = escapeHtml(label);
