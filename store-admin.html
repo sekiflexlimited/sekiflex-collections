@@ -559,7 +559,9 @@
           const store = tx.objectStore(SKF_IDB_STORE);
           store.clear();
           (Array.isArray(list) ? list : []).forEach((item) => {
-            if (item && item.id) store.put(item);
+            if (item && item.id && !deletedProductIds.has(String(item.id))) {
+              store.put(item);
+            }
           });
           tx.oncomplete = () => resolve(true);
           tx.onerror = () => resolve(false);
@@ -673,7 +675,9 @@
     }
 
     async function persistProductsCatalog(list) {
-      const cleanList = filterStoreOnlyProducts(list);
+      const cleanList = filterStoreOnlyProducts(list).filter(
+        p => p?.id && !deletedProductIds.has(String(p.id))
+      );
       storeProducts = cleanList;
       await writeProductsToIdb(cleanList);
 
@@ -1968,7 +1972,9 @@
     function renderStoreProductsList() {
       const listEl = document.getElementById('storeProductsList');
       const countEl = document.getElementById('catalogTotalCount');
-      const visibleProducts = filterStoreOnlyProducts(storeProducts);
+      const visibleProducts = filterStoreOnlyProducts(storeProducts).filter(
+        p => p?.id && !deletedProductIds.has(String(p.id))
+      );
       if (countEl) countEl.textContent = String(visibleProducts.length);
       if (!listEl) return;
 
@@ -2020,11 +2026,12 @@
     }
 
     async function deleteStoreProduct(productId) {
-      const target = storeProducts.find(p => String(p.id) === String(productId));
-      if (!target) return;
-      if (!confirm(`Delete "${target.name}" from the catalog?`)) return;
+      const pid = String(productId || '').trim();
+      if (!pid) return;
+      const target = storeProducts.find(p => String(p.id) === pid);
+      const targetName = target?.name || pid;
+      if (!confirm(`Delete "${targetName}" from the catalog?`)) return;
 
-      const pid = String(productId);
       deletedProductIds.add(pid);
       persistDeletedProductIds();
       pendingProductIds.delete(pid);
@@ -2033,18 +2040,21 @@
       await persistProductsCatalog(nextList);
       renderStoreProductsList();
 
+      const statusEl = document.getElementById('productFormStatus');
+      if (statusEl) statusEl.textContent = `Removing "${targetName}" from catalog...`;
+
       try {
         await enqueueGithubWrite(async () => {
           const { data: remoteData, sha } = await readGithubFile(PRODUCTS_FILE, []);
           const remoteList = Array.isArray(remoteData)
             ? remoteData
             : (Array.isArray(remoteData?.products) ? remoteData.products : []);
-          const updatedRemote = remoteList.filter(p => String(p?.id) !== pid);
-          await writeGithubFile(PRODUCTS_FILE, updatedRemote, sha, `Delete product ${target.name}`);
+          const updatedRemote = remoteList.filter(p => p?.id && String(p.id) !== pid && !deletedProductIds.has(String(p.id)));
+          await writeGithubFile(PRODUCTS_FILE, updatedRemote, sha, `Delete product ${targetName}`);
         });
+        if (statusEl) statusEl.textContent = `Deleted "${targetName}" from catalog and GitHub.`;
       } catch (err) {
-        const statusEl = document.getElementById('productFormStatus');
-        if (statusEl) statusEl.textContent = 'Deleted locally; GitHub sync note: ' + (err?.message || err);
+        if (statusEl) statusEl.textContent = `Deleted locally; GitHub sync note: ${err?.message || err}`;
       }
     }
 
