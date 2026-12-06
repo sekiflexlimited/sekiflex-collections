@@ -1,4 +1,3 @@
-
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -76,6 +75,37 @@ export default async function handler(req, res) {
 
   const normalizedType = String(type || '').trim();
 
+  const allowedTypes = [
+    'new_order',
+    'status_update',
+    'order_status_update',
+    'verification_code',
+    'vendor_email_verification',
+    'signup_verification_code',
+    'password_reset_code',
+    'vendor_login_code',
+    'vendor_login_otp',
+    'vendor_signin_code',
+    'vendor_registered',
+    'vendor_registration_confirmation',
+    'product_submitted',
+    'vendor_product_approved',
+    'vendor_product_rejected',
+    'vendor_product_status_update',
+    'vendor_status_update',
+    'vendor_application_approved',
+    'vendor_application_declined',
+    'store_alert'
+  ];
+
+  if (!allowedTypes.includes(normalizedType)) {
+    return res.status(400).json({
+      ok: false,
+      sent: false,
+      message: 'Invalid notification type'
+    });
+  }
+
   // Do NOT send login OTP/verification emails.
   if ([
     'vendor_login_code',
@@ -127,10 +157,10 @@ export default async function handler(req, res) {
   ).trim().toLowerCase();
 
   const isStatusUpdate =
-    type === 'status_update' ||
-    type === 'order_status_update';
+    normalizedType === 'status_update' ||
+    normalizedType === 'order_status_update';
 
-  const isNewOrder = type === 'new_order';
+  const isNewOrder = normalizedType === 'new_order';
 
   const shouldSendAdmin = typeof notifyAdmin === 'boolean'
     ? notifyAdmin
@@ -223,8 +253,17 @@ export default async function handler(req, res) {
 
       const data = await response.json().catch(() => ({}));
 
+      const hasErrors = Array.isArray(data.errors)
+        ? data.errors.length > 0
+        : Boolean(data.errors);
+
+      const actuallySent =
+        response.ok &&
+        Boolean(data.id) &&
+        !hasErrors;
+
       return {
-        ok: response.ok,
+        ok: actuallySent,
         status: response.status,
         data
       };
@@ -710,11 +749,18 @@ export default async function handler(req, res) {
         </div>
       `;
 
-      emailResult = await sendViaResend({
-        to: alertEmail,
-        subject: alertSubject,
-        html: alertHtml
-      });
+      try {
+        emailResult = await sendViaResend({
+          to: alertEmail,
+          subject: alertSubject,
+          html: alertHtml
+        });
+      } catch (emailError) {
+        emailResult = {
+          ok: false,
+          message: emailError.message || 'Store alert email failed'
+        };
+      }
     }
 
     const pushSent = Boolean(pushResult?.ok);
@@ -1118,10 +1164,16 @@ export default async function handler(req, res) {
       : (anySucceeded ? 200 : 500);
 
     return res.status(statusCode).json({
-      ok: attempted.length === 0 ? true : anySucceeded,
+      ok: anySucceeded,
       sent: anySucceeded,
+      skipped: attempted.length === 0,
       partial: anySucceeded && !allSucceeded,
       paused: emailPaused,
+      message: attempted.length === 0
+        ? 'No eligible email recipients; no email was sent'
+        : anySucceeded
+          ? 'Email notification processed successfully'
+          : 'Email notification failed',
       results
     });
   } catch (err) {
@@ -1161,4 +1213,3 @@ function sanitizeHttpUrl(rawUrl, fallbackUrl) {
 
   return fallbackUrl;
 }
-
