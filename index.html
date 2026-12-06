@@ -2922,57 +2922,97 @@
       document.getElementById('skfAiDrawer')?.classList.toggle('hidden');
     };
 
-    window.handleSkfAiPrompt = function (e) {
-      e.preventDefault();
-      const input = document.getElementById('skfAiInput');
-      const box = document.getElementById('skfAiMessages');
-      if (!input || !box) return;
-      const q = input.value.trim();
-      if (!q) return;
+    
+window.skfAiHistory = window.skfAiHistory || [];
+window.skfAiBusy = false;
 
-      const safeQ = q.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      box.innerHTML += `<div class="bg-rose-500/25 border border-rose-400/50 rounded-xl p-2 text-rose-100 font-semibold">${safeQ}</div>`;
+window.handleSkfAiPrompt = async function (e) {
+  e.preventDefault();
 
-      const ql = q.toLowerCase();
-      let replyHtml = '';
+  const input = document.getElementById('skfAiInput');
+  const box = document.getElementById('skfAiMessages');
 
-      if (/^(hi|hello|hey|good morning|good afternoon|good evening|yo|sup)\b/.test(ql)) {
-        replyHtml = 'Hello! Welcome to Sekiflex Collections. Ask me to find an item (e.g. "jeans", "bag", "dress"), or ask about delivery from Uyo, payments, policies, or vendor registration.';
-      } else if (ql.includes('how are you') || ql.includes('how r u') || ql.includes('how far')) {
-        replyHtml = 'I am doing great, thank you! What item or info can I help you with today?';
-      } else if (ql.includes('deliver') || ql.includes('ship') || ql.includes('uyo') || ql.includes('akwa ibom') || ql.includes('track')) {
-        replyHtml = 'We dispatch from Urua Ekpa, Uyo, Akwa Ibom State: Akwa Ibom courier delivery is ₦2,000 (Pay on Delivery available for Akwa Ibom courier deliveries), other states vary by zone, and Uyo Store Pickup is free. Use Track Order at the top to check any SC code.';
-      } else if (ql.includes('vendor') || ql.includes('marketplace') || ql.includes('sell')) {
-        replyHtml = 'Tap <strong>Account</strong> at the bottom and select <strong>Open Marketplace Hub</strong> to open <a href="vendor.html" class="underline text-amber-300 font-bold">vendor.html</a>.';
-      } else if (ql.includes('pay') || ql.includes('card') || ql.includes('transfer') || ql.includes('ussd') || ql.includes('delivery')) {
-        replyHtml = 'At checkout, you can pay securely online by Card, Bank Transfer, or USSD, or choose Pay on Delivery when Akwa Ibom courier delivery is selected.';
-      } else if (ql.includes('refund') || ql.includes('return') || ql.includes('policy') || ql.includes('privacy') || ql.includes('terms')) {
-        replyHtml = 'Open <strong>Account → Company &amp; Policies</strong> to read our full About, Privacy, Refund/Returns/Payment, and Terms &amp; Conditions.';
-      } else {
-        const words = ql.split(/[^a-z0-9]+/).filter(w => w.length >= 2);
-        const matches = (Array.isArray(allProducts) ? allProducts : []).filter(p => {
-          const hay = `${p.name || ''} ${p.description || ''}`.toLowerCase();
-          return words.some(w => hay.includes(w));
-        });
-        if (matches.length) {
-          const itemsList = matches.slice(0, 4).map(m => {
-            const safeId = String(m.id).replace(/'/g, "\\'");
-            const safeName = String(m.name || 'Item').replace(/</g, '&lt;');
-            return `<div class="flex items-center justify-between gap-2 pt-1.5 mt-1.5 border-t border-slate-700">
-              <span class="truncate text-amber-100 font-semibold">${safeName} — ₦${Number(m.base_price || 0).toLocaleString()}</span>
-              <button type="button" onclick="toggleSkfAiDrawer(); openProductDetail('${safeId}');" class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold text-[10px] shrink-0">View</button>
-            </div>`;
-          }).join('');
-          replyHtml = `Found ${matches.length} matching item(s):${itemsList}`;
-        } else {
-          replyHtml = `No exact catalog match for "${safeQ}". Try searching another keyword or ask about delivery, payments, or Marketplace Hub.`;
-        }
-      }
+  if (!input || !box || window.skfAiBusy) return;
 
-      box.innerHTML += `<div class="bg-slate-800 border border-slate-600 rounded-xl p-2.5 text-slate-100 leading-relaxed">${replyHtml}</div>`;
-      box.scrollTop = box.scrollHeight;
-      input.value = '';
-    };
+  const q = input.value.trim();
+  if (!q) return;
+
+  window.skfAiBusy = true;
+
+  const addMessage = (message, isUser = false) => {
+    const bubble = document.createElement('div');
+
+    bubble.className = isUser
+      ? 'bg-rose-500/25 border border-rose-400/50 rounded-xl p-2 text-rose-100 font-semibold'
+      : 'bg-slate-800 border border-slate-600 rounded-xl p-2.5 text-slate-100 leading-relaxed whitespace-pre-wrap';
+
+    bubble.textContent = message;
+    box.appendChild(bubble);
+    box.scrollTop = box.scrollHeight;
+
+    return bubble;
+  };
+
+  const userBubble = addMessage(q, true);
+  const loadingBubble = addMessage('Sekiflex AI is thinking...');
+
+  input.value = '';
+
+  try {
+    const products = (Array.isArray(allProducts) ? allProducts : [])
+      .slice(0, 40)
+      .map(p => ({
+        name: String(p.name || ''),
+        description: String(p.description || ''),
+        base_price: Number(p.base_price || 0),
+        category: String(p.category || p.category_name || ''),
+        stock_status: String(p.stock_status || p.availability || '')
+      }));
+
+    const response = await fetch('/api/gemini', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        message: q,
+        history: window.skfAiHistory.slice(-10),
+        products
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || !data.ok || !data.reply) {
+      throw new Error(
+        data.message || 'The AI service could not respond.'
+      );
+    }
+
+    loadingBubble.textContent = data.reply;
+
+    window.skfAiHistory.push(
+      { role: 'user', text: q },
+      { role: 'model', text: data.reply }
+    );
+
+    window.skfAiHistory = window.skfAiHistory.slice(-10);
+
+  } catch (error) {
+    console.error('Sekiflex AI chat error:', error);
+
+    loadingBubble.textContent =
+      'Sorry, I could not connect right now. Please try again in a moment.';
+
+    input.value = q;
+
+  } finally {
+    window.skfAiBusy = false;
+    input.focus();
+    box.scrollTop = box.scrollHeight;
+  }
+};
+
 
     function refreshModalFollowButton(prod) {
       const btn = document.getElementById('skfDirectFollowBtn');
