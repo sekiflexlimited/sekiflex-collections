@@ -805,34 +805,50 @@
       }, 5000);
     }
 
-    async function dispatchStoreUpdateToCustomers({ subject, headline, message, productLink }) {
-      if (receiveEmailPaused) return { paused: true };
-      const loggedInEmail = getLoggedInCustomerEmail();
-      if (!loggedInEmail) {
-        return { skippedGuest: true };
-      }
+    
+async function dispatchStoreUpdateToCustomers({ subject, headline, message, productLink }) {
+  try {
+    const response = await fetchWithTimeout(SEND_EMAIL_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'store_alert',
+        notifyCustomer: true,
+        notifyAdmin: false,
 
-      try {
-        await fetchWithTimeout(SEND_EMAIL_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'store_alert',
-            notifyCustomer: true,
-            notifyAdmin: false,
-            pauseReceiveEmail: receiveEmailPaused,
-            customerEmail: loggedInEmail,
-            subject: subject || 'Sekiflex Collections Update',
-            headline: headline || 'New Store Update',
-            message: message || '',
-            productLink: productLink || 'https://sekiflexcollections.com'
-          })
-        }, 7000);
-        return { paused: false };
-      } catch (err) {
-        return { paused: false, error: err?.message || 'mail request failed' };
-      }
+        // Email pause must not block OneSignal push notifications.
+        pauseReceiveEmail: Boolean(receiveEmailPaused),
+
+        subject: subject || 'Sekiflex Collections Update',
+        headline: headline || 'New Store Update',
+        message: message || '',
+        productLink: productLink || 'https://sekiflexcollections.com'
+      })
+    }, 10000);
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok || result?.ok === false || result?.success === false) {
+      throw new Error(
+        result?.message || result?.error || `Notification failed (${response.status})`
+      );
     }
+
+    return {
+      success: true,
+      result
+    };
+
+  } catch (err) {
+    console.error('Sekiflex customer notification error:', err);
+
+    return {
+      success: false,
+      error: err?.message || 'Notification request failed'
+    };
+  }
+}
+
 
     function showStatusUpdateFeedback(msg, isOk = true) {
       const el = document.getElementById('statusUpdateFeedback');
