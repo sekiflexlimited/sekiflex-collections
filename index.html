@@ -3138,12 +3138,11 @@ window.handleSkfAiPrompt = async function (e) {
 
     window.skfAiHistory = window.skfAiHistory.slice(-12);
 
-  } catch (error) {
+    } catch (error) {
     console.error('Sekiflex AI chat error:', error);
 
     loadingBubble.textContent =
-      'AI CONNECTION ERROR: ' +
-      (error.message || 'Unknown error');
+      'Thank you for your patience. Our shopping assistant is temporarily unavailable. Please try again shortly, or contact our customer support for assistance.';
 
     input.value = q;
 
