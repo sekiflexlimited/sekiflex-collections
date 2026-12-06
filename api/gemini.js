@@ -1,24 +1,19 @@
 
 export default async function handler(req, res) {
-  const allowedOrigins = [
-    'https://sekiflexcollections.com',
-    'https://www.sekiflexcollections.com',
-    'https://sekiflex-collections.vercel.app'
-  ];
-
-  const origin = String(req.headers.origin || '');
-
-  if (allowedOrigins.includes(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-  }
-
-  res.setHeader('Vary', 'Origin');
+  // This endpoint is public and does not use browser cookies.
+  // Allow the storefront to call it without an origin mismatch.
+  res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'Content-Type, Authorization, X-Requested-With'
+  );
+  res.setHeader('Access-Control-Max-Age', '86400');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
 
+  // Always finish browser preflight requests before processing POST.
   if (req.method === 'OPTIONS') {
-    return res.status(204).end();
+    return res.status(200).end();
   }
 
   if (req.method !== 'POST') {
@@ -27,6 +22,8 @@ export default async function handler(req, res) {
       message: 'This request could not be processed.'
     });
   }
+
+  console.log('Sekiflex AI POST request received.');
 
   const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
 
@@ -40,7 +37,16 @@ export default async function handler(req, res) {
   }
 
   try {
-    const body = req.body || {};
+    let body = req.body || {};
+
+    if (typeof body === 'string') {
+      try {
+        body = JSON.parse(body);
+      } catch {
+        body = {};
+      }
+    }
+
     const message = String(body.message || '').trim();
 
     if (!message) {
@@ -157,7 +163,7 @@ Do not invent missing information.
 `;
 
     const configuredModel = String(
-      process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+      process.env.GEMINI_MODEL || 'gemini-3.8-flash'
     ).trim();
 
     const modelCandidates = [
@@ -173,7 +179,7 @@ Do not invent missing information.
 
     for (const model of modelCandidates) {
       try {
-        console.log('Sekiflex AI trying:', model);
+        console.log('Sekiflex AI trying model:', model);
 
         const response = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -202,18 +208,28 @@ Do not invent missing information.
           }
         );
 
-        const data = await response.json().catch(() => ({}));
+        const raw = await response.text();
+        let data = {};
+
+        try {
+          data = raw ? JSON.parse(raw) : {};
+        } catch {
+          data = {};
+        }
 
         if (!response.ok) {
-          console.error('Model request failed:', {
+          console.error('Sekiflex AI model failed:', {
             model,
             status: response.status
           });
 
-          if ([400, 401, 403].includes(response.status)) {
+          // Authentication errors affect the API key, not the model.
+          if ([401, 403].includes(response.status)) {
             break;
           }
 
+          // Try the next model for overload, unavailable models,
+          // and other model-specific failures.
           continue;
         }
 
@@ -227,14 +243,16 @@ Do not invent missing information.
           break;
         }
 
-        console.error('Model returned no text:', model);
+        console.error('Sekiflex AI returned an empty response:', model);
 
       } catch (error) {
-        console.error('Model connection failed:', model);
+        console.error('Sekiflex AI connection failed:', model);
       }
     }
 
     if (!reply) {
+      console.error('All Sekiflex AI models failed.');
+
       return res.status(503).json({
         ok: false,
         message: 'Our shopping assistant is temporarily busy. Please try again shortly.'
