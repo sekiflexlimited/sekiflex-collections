@@ -15,6 +15,7 @@
   const LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_vendor_products_v1';
   const LEGACY_LOCAL_VENDORS_KEY = 'sekiflex_local_vendors_v1';
   const LEGACY_LOCAL_VENDOR_PRODUCTS_KEY = 'sekiflex_local_vendor_products_v1';
+  const ADMIN_PRODUCTS_CACHE_KEY = 'sekiflex_admin_vendor_products_cache_v1';
   const LOCAL_OTP_KEY = 'sekiflex_pending_otps_v1';
   const LOCAL_PRODUCTS_CACHE_KEY = 'sekiflex_products_cache';
   const DELETED_PRODUCTS_KEY = 'sekiflex_deleted_product_ids_v1';
@@ -326,6 +327,9 @@
       .map(normalizeVendorProductRecord);
     writeArrayStorage(LOCAL_VENDOR_PRODUCTS_KEY, arr);
     writeArrayStorage(LEGACY_LOCAL_VENDOR_PRODUCTS_KEY, arr);
+    try {
+      sessionStorage.setItem(ADMIN_PRODUCTS_CACHE_KEY, JSON.stringify(arr));
+    } catch {}
   }
 
   function getPendingOtps() {
@@ -719,7 +723,7 @@
         remoteSha,
         `Update vendor product ${nextProd.id} -> ${nextProd.status}`
       );
-        } catch (e) {
+    } catch (e) {
       console.error('GitHub vendor product update failed:', e);
       throw new Error(
         e?.message || 'Product status could not be saved to the online store.'
@@ -728,6 +732,7 @@
 
     return nextProd;
   };
+
   window.SekiflexStore.deleteVendorProduct = async function (productId) {
     const targetId = String(productId || '').trim();
     if (!targetId) return { ok: false, error: 'Missing product ID' };
@@ -833,7 +838,7 @@
     approvedVendorProducts.filter(isApprovedLiveVendorProduct).forEach(vp => {
       const normVp = normalizeVendorProductRecord(vp);
       const key = String(normVp.id || normVp.slug || normVp.name || '').trim().toLowerCase();
-      if (key) {
+      if (key && !deletedIds.has(String(normVp.id))) {
         mergedMap.set(key, normVp);
       }
     });
@@ -979,26 +984,27 @@
     } catch (e) {
       console.warn('GitHub order write error:', e);
     }
-await triggerOrderEmail({
-  type: 'new_order',
-  customerEmail: normalized.customer_email || '',
-  customerName: normalized.customer_name || 'Valued Customer',
-  customerPhone: normalized.customer_phone || '',
-  trackingNumber: normalized.tracking_number,
-  items: normalized.package_description || '',
-  orderItems: normalized.order_items || [],
-  vendorNames: [...new Set(
-    (normalized.order_items || [])
-      .map(i => i.vendor_store_name)
-      .filter(Boolean)
-  )],
-  productLinks: links,
-  totalAmount: Number(normalized.total_amount || 0) || (Number(normalized.order_amount || 0) + Number(normalized.delivery_amount || 0)),
-  status: normalized.status || 'Order processing',
-  paymentStatus: normalized.payment_status || 'Awaiting payment',
-  destination: normalized.destination || '',
-  customNote: normalized.custom_note || ''
-});
+
+    await triggerOrderEmail({
+      type: 'new_order',
+      customerEmail: normalized.customer_email || '',
+      customerName: normalized.customer_name || 'Valued Customer',
+      customerPhone: normalized.customer_phone || '',
+      trackingNumber: normalized.tracking_number,
+      items: normalized.package_description || '',
+      orderItems: normalized.order_items || [],
+      vendorNames: [...new Set(
+        (normalized.order_items || [])
+          .map(i => i.vendor_store_name)
+          .filter(Boolean)
+      )],
+      productLinks: links,
+      totalAmount: Number(normalized.total_amount || 0) || (Number(normalized.order_amount || 0) + Number(normalized.delivery_amount || 0)),
+      status: normalized.status || 'Order processing',
+      paymentStatus: normalized.payment_status || 'Awaiting payment',
+      destination: normalized.destination || '',
+      customNote: normalized.custom_note || ''
+    });
 
     return normalized;
   };
