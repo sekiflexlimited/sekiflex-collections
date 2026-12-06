@@ -87,8 +87,11 @@
             <label for="hubEmailInput" class="block text-xs font-semibold text-stone-200">
               Email address
             </label>
-            <input id="hubEmailInput" name="sekiflex_hub_email" type="email" autocomplete="off" value="" required
-              placeholder="sekiflexcollections@gmail.com"
+            <input id="hubEmailInput" name="skf_staff_login_id_99" type="text" inputmode="email"
+              autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
+              readonly onfocus="this.removeAttribute('readonly');" onclick="this.removeAttribute('readonly');"
+              value="" required
+              placeholder="Type admin email address"
               class="w-full bg-[#1d1912] border border-amber-400/65 focus:border-amber-300 rounded-xl px-4 py-3 text-sm text-white placeholder:text-stone-500 focus:outline-none" />
           </div>
 
@@ -96,7 +99,9 @@
             <label for="hubPassInput" class="block text-xs font-semibold text-stone-200">
               Password
             </label>
-            <input id="hubPassInput" name="sekiflex_hub_pass" type="password" autocomplete="new-password" required
+            <input id="hubPassInput" name="skf_staff_secret_99" type="password" autocomplete="new-password"
+              readonly onfocus="this.removeAttribute('readonly');" onclick="this.removeAttribute('readonly');"
+              value="" required
               placeholder="Enter admin password"
               class="w-full bg-[#1d1912] border border-stone-700/80 focus:border-amber-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-stone-500 focus:outline-none" />
           </div>
