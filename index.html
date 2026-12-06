@@ -406,6 +406,7 @@
       </button>
     </div>
   </div>
+
   <!-- EXIT CONFIRMATION MODAL WHEN TRYING TO LEAVE SEKIFLEX COLLECTIONS -->
   <div id="skfExitConfirmModal" class="fixed inset-0 z-[95] hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-[#14110c] border-2 border-amber-400/50 rounded-3xl p-5 text-center space-y-3.5 shadow-2xl">
@@ -811,6 +812,7 @@
 
     </div>
   </div>
+
   <!-- CATEGORY VIEW -->
   <div id="splitCategoryStoreView" class="hidden">
     <header class="sticky top-0 z-40 bg-[#0d0c0a]/95 backdrop-blur-md border-b border-amber-400/35 px-3 py-2 shadow-lg">
@@ -917,7 +919,7 @@
         </button>
       </div>
 
-      <!-- ORDER HISTORY BOX (STYLED LIKE DELIVERY & SHIPPING, NO LIVE TRACKING BUTTON) -->
+      <!-- ORDER HISTORY BOX -->
       <div class="luxury-glass-card border border-amber-400/25 rounded-2xl overflow-hidden">
         <button type="button" onclick="toggleOrderHistoryBox()"
           class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5 transition">
@@ -1231,6 +1233,7 @@
       </form>
     </div>
   </div>
+
   <!-- FULL-SCREEN PRODUCT DETAIL VIEW (WITH STAR RATING & COMMENT BOX) -->
   <div id="productDetailModal" onclick="if(event.target === this) closeProductDetailModal();" class="fixed inset-0 z-[75] hidden bg-[#0d0c0a] overflow-y-auto">
     <div class="min-h-screen w-full bg-[#14110c] text-stone-100 flex flex-col justify-between pb-24">
@@ -1316,6 +1319,7 @@
       </div>
     </div>
   </div>
+
   <!-- FIXED BOTTOM NAVIGATION BAR -->
   <nav id="bottomFixedNav" class="fixed bottom-0 inset-x-0 z-50 bg-[#0d0c0a]/95 backdrop-blur-md border-t border-amber-400/30 shadow-[0_-4px_16px_rgba(0,0,0,0.5)]">
     <div class="max-w-5xl mx-auto grid grid-cols-4 h-16">
@@ -1447,10 +1451,10 @@
         ← Back
       </button>
       <div class="w-11 h-11 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-400/30 flex items-center justify-center mx-auto text-xl font-bold mt-2">&#10003;</div>
-   <h2 class="font-editorial text-xl font-bold text-amber-200">Order Successfully Placed!</h2>
-<p class="text-xs font-semibold text-amber-300 leading-relaxed">
-  Thank you for choosing Sekiflex Collections. Your order has been received and is now being processed.
-</p>
+      <h2 class="font-editorial text-xl font-bold text-amber-200">Order Successfully Placed!</h2>
+      <p class="text-xs font-semibold text-amber-300 leading-relaxed">
+        Thank you for choosing Sekiflex Collections. Your order has been received and is now being processed.
+      </p>
       <p id="successOrderStatusBadge" class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
         Order processing • Awaiting payment
       </p>
@@ -1512,6 +1516,7 @@
     const SEEN_PRODUCT_IDS_KEY = 'sekiflex_seen_product_ids_v1';
     const SEEN_BANNER_SIG_KEY = 'sekiflex_seen_banner_sig_v1';
     const SEEN_ORDER_STATUS_KEY = 'sekiflex_seen_order_statuses_v1';
+    const DELETED_PRODUCT_IDS_KEY = 'sekiflex_deleted_product_ids_v1';
     const ROTATION_MINUTES = 2;
     const AKWA_IBOM_SHIPPING_FEE = 2000;
 
@@ -1530,7 +1535,18 @@
       'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'
     ];
 
-    let allProducts = JSON.parse(localStorage.getItem('sekiflex_products_cache') || '[]');
+    function filterDeletedProducts(list) {
+      if (!Array.isArray(list)) return [];
+      let deletedSet = new Set();
+      try {
+        const raw = JSON.parse(localStorage.getItem(DELETED_PRODUCT_IDS_KEY) || '[]');
+        if (Array.isArray(raw)) deletedSet = new Set(raw.map(x => String(x)));
+      } catch {}
+      if (!deletedSet.size) return list.filter(Boolean);
+      return list.filter(p => p && !deletedSet.has(String(p.id)));
+    }
+
+    let allProducts = filterDeletedProducts(JSON.parse(localStorage.getItem('sekiflex_products_cache') || '[]'));
     let allCategories = JSON.parse(localStorage.getItem('sekiflex_cats_cache') || '[]');
     let shippingZones = JSON.parse(localStorage.getItem('sekiflex_zones_cache') || '[]');
     let freeShippingMode = localStorage.getItem('sekiflex_free_shipping_v1') === '1';
@@ -1639,24 +1655,15 @@
       } catch {}
     }
 
-    
-
-function checkAndNotifyNewProducts(nextProducts, isInitialLoad = false) {
-  if (!Array.isArray(nextProducts) || !nextProducts.length) return;
-
-  const currentIds = nextProducts.map(p => String(p.id));
-
-  try {
-    localStorage.setItem(
-      SEEN_PRODUCT_IDS_KEY,
-      JSON.stringify(currentIds)
-    );
-  } catch (error) {
-    console.warn('Could not save seen product IDs:', error);
-  }
-}
-
-
+    function checkAndNotifyNewProducts(nextProducts, isInitialLoad = false) {
+      if (!Array.isArray(nextProducts) || !nextProducts.length) return;
+      const currentIds = nextProducts.map(p => String(p.id));
+      try {
+        localStorage.setItem(SEEN_PRODUCT_IDS_KEY, JSON.stringify(currentIds));
+      } catch (error) {
+        console.warn('Could not save seen product IDs:', error);
+      }
+    }
 
     function checkAndNotifyBannerUpdate(banner, banner2, heroUrl, heroActive, isInitialLoad = false) {
       const sig = JSON.stringify({
@@ -5173,9 +5180,10 @@ function checkAndNotifyNewProducts(nextProducts, isInitialLoad = false) {
         try {
           const products = await window.SekiflexStore.getProducts(false);
           if (Array.isArray(products)) {
-            checkAndNotifyNewProducts(products, false);
-            allProducts = products;
-            localStorage.setItem('sekiflex_products_cache', JSON.stringify(products));
+            const cleanProducts = filterDeletedProducts(products);
+            checkAndNotifyNewProducts(cleanProducts, false);
+            allProducts = cleanProducts;
+            localStorage.setItem('sekiflex_products_cache', JSON.stringify(cleanProducts));
             warmUpTopImages(allProducts);
             refreshStaticHeroSlideMedia();
             renderFeaturedStrip(allProducts);
@@ -5353,8 +5361,20 @@ function checkAndNotifyNewProducts(nextProducts, isInitialLoad = false) {
       if (!prod) return;
       const { effectivePrice } = getProductPricing(prod);
       const existing = cart.find(i => String(i.id) === String(productId));
-      if (existing) existing.qty += 1;
-      else cart.push({ id: prod.id, name: prod.name, price: effectivePrice, qty: 1 });
+      if (existing) {
+        existing.qty += 1;
+        if (!existing.vendor_store_name && prod.vendor_store_name) {
+          existing.vendor_store_name = prod.vendor_store_name;
+        }
+      } else {
+        cart.push({
+          id: prod.id,
+          name: prod.name,
+          price: effectivePrice,
+          qty: 1,
+          vendor_store_name: prod.vendor_store_name || ''
+        });
+      }
       saveCart();
 
       if (btnEl) {
@@ -5563,11 +5583,11 @@ function checkAndNotifyNewProducts(nextProducts, isInitialLoad = false) {
       city,
       state,
       country,
-     custNotes,
+      custNotes,
       summary,
-    orderItems,
-     destination,
-     productLinksEntries,
+      orderItems,
+      destination,
+      productLinksEntries,
       productLinksText,
       sub,
       promoCodeUsed,
@@ -5641,10 +5661,10 @@ function checkAndNotifyNewProducts(nextProducts, isInitialLoad = false) {
             customerPhone: custPhone,
             trackingNumber: tracking,
             items: summary,
-           orderItems: orderItems,
-vendorNames: [...new Set(
-  orderItems.map(i => i.vendor_store_name).filter(Boolean)
-)],
+            orderItems: orderItems,
+            vendorNames: [...new Set(
+              orderItems.map(i => i.vendor_store_name).filter(Boolean)
+            )],
             promoCode: promoCodeUsed || '',
             promoDiscount: promoDiscountAmount || 0,
             totalAmount: total,
@@ -5769,35 +5789,35 @@ vendorNames: [...new Set(
       const tracking = 'SC-2026-' + Math.random().toString(36).substring(2, 8).toUpperCase();
       const summary = cart.map(i => `${i.qty}x ${i.name}`).join('; ');
 
-let vendorProducts = [];
-try {
-  if (window.SekiflexStore && typeof window.SekiflexStore.getVendorProducts === 'function') {
-    vendorProducts = await window.SekiflexStore.getVendorProducts();
-  }
-} catch (err) {
-  console.warn('Could not load vendor product details:', err);
-}
+      let vendorProducts = [];
+      try {
+        if (window.SekiflexStore && typeof window.SekiflexStore.getVendorProducts === 'function') {
+          vendorProducts = await window.SekiflexStore.getVendorProducts();
+        }
+      } catch (err) {
+        console.warn('Could not load vendor product details:', err);
+      }
 
-const orderItems = cart.map(i => {
-  const vendorProduct = vendorProducts.find(
-    p => String(p.id) === String(i.id)
-  );
+      const orderItems = cart.map(i => {
+        const vendorProduct = vendorProducts.find(
+          p => String(p.id) === String(i.id)
+        );
 
-  return {
-    id: i.id,
-    name: i.name,
-    quantity: i.qty,
-    vendor_store_name: String(
-      i.vendor_store_name || vendorProduct?.vendor_store_name || ''
-    ).trim()
-  };
-});
+        return {
+          id: i.id,
+          name: i.name,
+          quantity: i.qty,
+          vendor_store_name: String(
+            i.vendor_store_name || vendorProduct?.vendor_store_name || ''
+          ).trim()
+        };
+      });
 
-const productLinksEntries = cart.map(i => ({
-  id: i.id,
-  name: i.name,
-  url: getProductShareUrl(i.id)
-}));
+      const productLinksEntries = cart.map(i => ({
+        id: i.id,
+        name: i.name,
+        url: getProductShareUrl(i.id)
+      }));
       const productLinksText = productLinksEntries.map(x => `${x.name}: ${x.url}`).join('\n');
       const custName = document.getElementById('custName').value.trim() || currentCustomer?.name || 'Customer';
       const custEmail = document.getElementById('custEmail').value.trim() || currentCustomer?.email || '';
@@ -5819,7 +5839,7 @@ const productLinksEntries = cart.map(i => ({
           state,
           country,
           custNotes,
-         summary,
+          summary,
           orderItems,
           destination,
           productLinksEntries,
@@ -5943,8 +5963,8 @@ const productLinksEntries = cart.map(i => ({
       alert('Tracking code copied: ' + code);
     }
 
-  init();
+    init();
   </script>
-<script src="skf-ui-guard.js"></script> 
+  <script src="skf-ui-guard.js"></script>
 </body>
 </html>
