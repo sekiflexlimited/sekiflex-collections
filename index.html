@@ -2927,6 +2927,7 @@ window.skfAiHistory = window.skfAiHistory || [];
 window.skfAiBusy = false;
 
 
+
 window.handleSkfAiPrompt = async function (e) {
   e.preventDefault();
 
@@ -2961,34 +2962,45 @@ window.handleSkfAiPrompt = async function (e) {
   input.value = '';
 
   try {
-    const products = (
+    const catalogue = (
       typeof allProducts !== 'undefined' && Array.isArray(allProducts)
         ? allProducts
         : []
-    )
-      .slice(0, 40)
+    );
+
+    const products = catalogue
+      .filter(p => p && p.id != null)
+      .slice(0, 100)
       .map(p => ({
+        id: String(p.id),
         name: String(p.name || ''),
         description: String(p.description || ''),
-        base_price: Number(p.base_price || 0),
+        base_price: Number(p.base_price || p.price || 0),
         category: String(p.category || p.category_name || ''),
-        stock_status: String(p.stock_status || p.availability || '')
+        stock_status: String(p.stock_status || p.availability || ''),
+        image: String(
+          (typeof getOwnProductImage === 'function'
+            ? getOwnProductImage(p)
+            : '') || ''
+        )
       }));
 
-    const response = await fetch('https://sekiflex-web.vercel.app/api/gemini', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        message: q,
-        history: window.skfAiHistory.slice(-10),
-        products
-      })
-    });
+    const response = await fetch(
+      'https://sekiflex-web.vercel.app/api/gemini',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          message: q,
+          history: window.skfAiHistory.slice(-12),
+          products
+        })
+      }
+    );
 
     const raw = await response.text();
-
     let data = {};
 
     try {
@@ -2998,21 +3010,133 @@ window.handleSkfAiPrompt = async function (e) {
     }
 
     if (!response.ok || !data.ok || !data.reply) {
-      const details = data.message || raw.slice(0, 300);
-
       throw new Error(
-        `HTTP ${response.status}: ${details || 'The AI server did not return a reply.'}`
+        `HTTP ${response.status}: ${
+          data.message || raw.slice(0, 300) ||
+          'The AI server did not return a reply.'
+        }`
       );
     }
 
     loadingBubble.textContent = data.reply;
+
+    // Find real catalogue products mentioned by the AI.
+    const replyLower = data.reply.toLowerCase();
+
+    const matchedProducts = catalogue
+      .filter(p => {
+        if (!p || p.id == null || !p.name) return false;
+
+        const name = String(p.name).trim().toLowerCase();
+
+        return name.length >= 3 && replyLower.includes(name);
+      })
+      .slice(0, 4);
+
+    if (matchedProducts.length) {
+      const heading = document.createElement('div');
+      heading.className =
+        'text-amber-300 font-bold text-sm mt-3 mb-2';
+      heading.textContent = 'Products from our store';
+      box.appendChild(heading);
+
+      const cards = document.createElement('div');
+      cards.className = 'grid grid-cols-1 gap-3 mb-3';
+
+      matchedProducts.forEach(prod => {
+        const card = document.createElement('div');
+        card.className =
+          'bg-slate-900 border border-amber-500/30 rounded-xl p-3 flex gap-3 items-center';
+
+        const imageUrl =
+          typeof getOwnProductImage === 'function'
+            ? getOwnProductImage(prod)
+            : '';
+
+        if (imageUrl) {
+          const image = document.createElement('img');
+          image.src = imageUrl;
+          image.alt = String(prod.name || 'Product');
+          image.loading = 'lazy';
+          image.className =
+            'w-20 h-20 object-cover rounded-lg flex-shrink-0';
+          image.onerror = () => image.remove();
+          card.appendChild(image);
+        }
+
+        const details = document.createElement('div');
+        details.className = 'min-w-0 flex-1';
+
+        const name = document.createElement('div');
+        name.className = 'font-bold text-white text-sm';
+        name.textContent = String(prod.name || 'Product');
+
+        const price = document.createElement('div');
+        price.className = 'text-amber-300 text-sm font-semibold mt-1';
+
+        let amount = Number(prod.base_price || prod.price || 0);
+
+        if (typeof getProductPricing === 'function') {
+          try {
+            const pricing = getProductPricing(prod);
+            if (Number.isFinite(Number(pricing?.effectivePrice))) {
+              amount = Number(pricing.effectivePrice);
+            }
+          } catch (error) {
+            console.warn('Product price display error:', error);
+          }
+        }
+
+        price.textContent = amount > 0
+          ? '₦' + amount.toLocaleString('en-NG')
+          : 'Price available on product page';
+
+        const actions = document.createElement('div');
+        actions.className = 'flex flex-wrap gap-2 mt-2';
+
+        const viewButton = document.createElement('button');
+        viewButton.type = 'button';
+        viewButton.textContent = 'View product';
+        viewButton.className =
+          'bg-amber-500 text-black rounded-lg px-3 py-2 text-xs font-bold';
+
+        viewButton.addEventListener('click', () => {
+          if (typeof openProductDetail === 'function') {
+            openProductDetail(prod.id);
+          }
+        });
+
+        const cartButton = document.createElement('button');
+        cartButton.type = 'button';
+        cartButton.textContent = 'Add to cart';
+        cartButton.className =
+          'bg-slate-700 text-white rounded-lg px-3 py-2 text-xs font-bold';
+
+        cartButton.addEventListener('click', () => {
+          if (typeof addToCart === 'function') {
+            addToCart(prod.id, cartButton);
+          }
+        });
+
+        actions.appendChild(viewButton);
+        actions.appendChild(cartButton);
+
+        details.appendChild(name);
+        details.appendChild(price);
+        details.appendChild(actions);
+        card.appendChild(details);
+        cards.appendChild(card);
+      });
+
+      box.appendChild(cards);
+    }
 
     window.skfAiHistory.push(
       { role: 'user', text: q },
       { role: 'model', text: data.reply }
     );
 
-    window.skfAiHistory = window.skfAiHistory.slice(-10);
+    window.skfAiHistory = window.skfAiHistory.slice(-12);
 
   } catch (error) {
     console.error('Sekiflex AI chat error:', error);
