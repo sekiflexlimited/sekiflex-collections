@@ -19,19 +19,150 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="./data/store-client.js"></script>
+  <style>
+    .skf-office-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .skf-nav-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .skf-toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .skf-session-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(22, 163, 74, 0.12);
+      border: 1px solid rgba(22, 163, 74, 0.35);
+      font-size: 12px;
+      font-weight: 700;
+      color: #16a34a;
+      white-space: nowrap;
+    }
+    .skf-alert-btn {
+      padding: 9px 14px;
+      background: #17191d;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .skf-cancel-box {
+      margin-top: 18px;
+      padding: 16px;
+      border: 1px solid #e5c07b;
+      border-radius: 12px;
+      background: #fffbf0;
+      color: #17191d;
+    }
+    .skf-cancel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .skf-cancel-item {
+      border: 1px solid #e6dcc8;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      background: #ffffff;
+    }
+    .skf-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .skf-filter-control {
+      width: 100%;
+      height: 44px;
+      padding: 0 13px;
+      border: 1px solid #dcd6ca;
+      border-radius: 8px;
+      margin-top: 6px;
+      font: inherit;
+      font-size: 13px;
+      background: #ffffff;
+      color: #17191d;
+      box-sizing: border-box;
+    }
+    .skf-order-card {
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .skf-order-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .skf-order-drawer {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .skf-order-meta {
+      font-size: 12.5px;
+      line-height: 1.7;
+      opacity: 0.94;
+      margin-bottom: 12px;
+    }
+    .skf-edit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .skf-edit-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid #555;
+      background: #17191d;
+      color: #fff;
+      font-size: 12.5px;
+      box-sizing: border-box;
+    }
+  </style>
 </head>
 <body class="admin-body">
 
-<header class="admin-top">
+<header class="admin-top skf-office-topbar">
   <a class="brand" href="admin-hub.html">
     <span class="brand-mark">S</span>
     <span><strong>SEKIFLEX</strong><small>COLLECTIONS</small></span>
   </a>
-  <div style="display:flex;align-items:center;gap:12px;">
+  <nav class="skf-nav-group" aria-label="Admin navigation">
     <a class="admin-home" href="admin-hub.html">← Hub</a>
     <a class="admin-home" href="store-admin.html">Dispatch</a>
     <a class="admin-home" href="index.html">Visit website ↗</a>
-  </div>
+  </nav>
 </header>
 
 <main class="admin-shell">
@@ -43,8 +174,8 @@
         <h1>Order <em>dashboard.</em></h1>
         <p>Register orders, manage payments and update deliveries.</p>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <span id="storeSessionClock" style="font-size:12px;font-weight:700;color:#16a34a;">Session Active</span>
+      <div class="skf-toolbar-actions">
+        <span id="storeSessionClock" class="skf-session-pill">Session Active</span>
         <a href="store-admin.html" class="btn btn-gold" style="text-decoration:none;">Dispatch View →</a>
         <button id="admin-logout" class="btn btn-outline" type="button">Lock</button>
       </div>
@@ -87,7 +218,7 @@
         <span id="registerOrderToggleChip" class="sc-chip">Open ↓</span>
       </div>
 
-      <form id="order-form" class="admin-form" style="display:none;margin-top:14px;">
+      <form id="order-form" class="admin-form" style="display:none;margin-top:16px;">
         <div class="form-grid">
 
           <label>Customer name
@@ -212,32 +343,33 @@
           <p class="eyebrow">ORDER MANAGEMENT</p>
           <h2>Customer orders</h2>
         </div>
-        <button id="refresh-orders" class="btn btn-outline" type="button">Refresh orders ↻</button>
+        <div class="skf-toolbar-actions">
+          <button type="button" onclick="enableSekiflexPush({ isAdmin: true })" class="skf-alert-btn">
+            🔔 Enable Order Alerts
+          </button>
+          <button id="refresh-orders" class="btn btn-outline" type="button">Refresh orders ↻</button>
+        </div>
       </div>
-
-      <button type="button" onclick="enableSekiflexPush({ isAdmin: true })" style="padding:10px 16px;background:#111;color:#fff;border:none;border-radius:8px;cursor:pointer;">
-        🔔 Enable Order Alerts
-      </button>
 
       <!-- CUSTOMER CANCELLATION APPROVAL QUEUE -->
-      <div id="cancellation-requests-box" style="margin-top:16px;padding:14px;border:1px solid #e5c07b;border-radius:10px;background:#fffbf0;color:#17191d;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+      <div id="cancellation-requests-box" class="skf-cancel-box">
+        <div class="skf-cancel-head">
           <strong style="font-size:13px;">Customer Cancellation Requests</strong>
-          <button type="button" id="refresh-cancel-requests" class="btn btn-outline" style="padding:6px 10px;font-size:12px;">Check Requests</button>
+          <button type="button" id="refresh-cancel-requests" class="btn btn-outline" style="padding:6px 12px;font-size:12px;">Check Requests</button>
         </div>
         <div id="cancellation-requests-list">
-          <p class="small-note">No pending cancellation requests right now.</p>
+          <p class="small-note" style="margin:0;">No pending cancellation requests right now.</p>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:16px;">
+      <div class="skf-filter-grid">
         <div>
           <label for="order-search" style="display:block;">Search by tracking number, customer or destination</label>
-          <input id="order-search" type="search" placeholder="Search orders..." style="width:100%;height:44px;padding:0 13px;border:1px solid #dcd6ca;margin-top:6px;font:inherit;font-size:12px;">
+          <input id="order-search" type="search" placeholder="Search orders..." class="skf-filter-control">
         </div>
         <div>
           <label for="order-status-filter" style="display:block;">Filter by order status</label>
-          <select id="order-status-filter" style="width:100%;height:44px;padding:0 12px;border:1px solid #dcd6ca;margin-top:6px;font:inherit;font-size:12px;background:#fff;color:#17191d;">
+          <select id="order-status-filter" class="skf-filter-control">
             <option value="all">All statuses</option>
             <option value="Order processing">Order processing</option>
             <option value="Payment confirmed">Payment confirmed</option>
@@ -252,7 +384,7 @@
         </div>
       </div>
 
-      <div id="orders-list" style="margin-top:18px;">
+      <div id="orders-list" style="margin-top:20px;">
         <p class="small-note">Loading registered orders...</p>
       </div>
     </section>
@@ -463,20 +595,20 @@
         const safeTrackJs = track.replace(/'/g, "\\'");
         const total = Number(ord.total_amount || 0) || (Number(ord.order_amount || 0) + Number(ord.delivery_amount || 0));
         return `
-          <div style="border:1px solid #e6dcc8;border-radius:8px;padding:10px;margin-top:8px;background:#ffffff;">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+          <div class="skf-cancel-item">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
               <div>
                 <strong style="font-size:13px;">${escapeHtml(track)}</strong> — <span>${escapeHtml(ord.customer_name || "Customer")}</span>
-                <div style="font-size:12px;color:#4b5563;margin-top:2px;">${escapeHtml(ord.package_description || "")} • Total: ${escapeHtml(ord.currency || "NGN")} ${total.toLocaleString()}</div>
-                <div style="font-size:11px;color:#6b7280;margin-top:2px;">Destination: ${escapeHtml(ord.destination || "")}</div>
+                <div style="font-size:12px;color:#4b5563;margin-top:3px;">${escapeHtml(ord.package_description || "")} • Total: ${escapeHtml(ord.currency || "NGN")} ${total.toLocaleString()}</div>
+                <div style="font-size:11.5px;color:#6b7280;margin-top:2px;">Destination: ${escapeHtml(ord.destination || "")}</div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button type="button" onclick="window.skfDecideCancellation('${safeTrackJs}', 'approve')"
-                  style="padding:6px 12px;border:none;border-radius:6px;background:#16a34a;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">
+                  style="padding:7px 12px;border:none;border-radius:6px;background:#16a34a;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">
                   Approve Cancellation
                 </button>
                 <button type="button" onclick="window.skfDecideCancellation('${safeTrackJs}', 'decline')"
-                  style="padding:6px 12px;border:1px solid #dc2626;border-radius:6px;background:#fff;color:#dc2626;font-weight:700;font-size:12px;cursor:pointer;">
+                  style="padding:7px 12px;border:1px solid #dc2626;border-radius:6px;background:#fff;color:#dc2626;font-weight:700;font-size:12px;cursor:pointer;">
                   Decline Cancellation
                 </button>
               </div>
@@ -521,14 +653,14 @@
         ).join("") + (!PAYMENT_CHOICES.includes(curPay) ? `<option value="${escapeHtml(curPay)}" selected>${escapeHtml(curPay)}</option>` : "");
 
         return `
-          <div style="border:1px solid rgba(212,175,55,0.35);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:rgba(255,255,255,0.03);">
-            <div onclick="window.toggleDashboardOrderCard('${safeCodeJs}')" style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;user-select:none;">
+          <div class="skf-order-card">
+            <div onclick="window.toggleDashboardOrderCard('${safeCodeJs}')" class="skf-order-summary">
               <div style="min-width:0;">
                 <div>
                   <strong style="font-family:monospace;font-size:13px;color:#eab308;">${escapeHtml(code)}</strong>
                   <span style="margin-left:6px;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid rgba(234,179,8,0.45);color:#fde68a;">${escapeHtml(curStatus)}</span>
                 </div>
-                <div style="font-size:12px;margin-top:4px;">
+                <div style="font-size:12.5px;margin-top:4px;">
                   <strong>${escapeHtml(ord.customer_name || "Customer")}</strong> • <strong style="color:#eab308;">${escapeHtml(ord.currency || "NGN")} ${total.toLocaleString()}</strong>
                 </div>
               </div>
@@ -537,8 +669,8 @@
               </span>
             </div>
 
-            <div style="display:${isOpen ? "block" : "none"};margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.1);">
-              <div style="font-size:12px;line-height:1.65;opacity:0.92;margin-bottom:10px;">
+            <div class="skf-order-drawer" style="display:${isOpen ? "block" : "none"};">
+              <div class="skf-order-meta">
                 <div><strong>Phone:</strong> ${escapeHtml(ord.customer_phone || "No phone")}</div>
                 ${ord.customer_email ? `<div><strong>Email:</strong> ${escapeHtml(ord.customer_email)}</div>` : ""}
                 <div><strong>Payment:</strong> ${escapeHtml(curPay)}</div>
@@ -546,17 +678,16 @@
                 <div><strong>Destination:</strong> ${escapeHtml(ord.destination || "—")}</div>
                 <div style="color:#fde68a;margin-top:4px;"><strong>Admin Seller:</strong> ${escapeHtml(vendorInfo.vendorName)}${vendorInfo.vendorPickup ? ` • Pickup: ${escapeHtml(vendorInfo.vendorPickup)}` : ""}</div>
               </div>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px;">
-                <select class="dash-st-select" style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
+              <div class="skf-edit-grid">
+                <select class="dash-st-select skf-edit-input">
                   ${stOptions}
                 </select>
-                <select class="dash-pay-select" style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
+                <select class="dash-pay-select skf-edit-input">
                   ${payOptions}
                 </select>
-                <input class="dash-note-input" type="text" value="${escapeHtml(ord.custom_note || "")}" placeholder="Dispatch note..."
-                  style="height:38px;padding:0 10px;border-radius:8px;border:1px solid #555;background:#17191d;color:#fff;font-size:12px;">
+                <input class="dash-note-input skf-edit-input" type="text" value="${escapeHtml(ord.custom_note || "")}" placeholder="Dispatch note...">
               </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
                 <a href="track.html?tracking=${encodeURIComponent(code)}" target="_blank" style="font-size:12px;color:#eab308;">Live Tracker →</a>
                 <button type="button" class="btn btn-gold" style="padding:8px 14px;font-size:12px;"
                   onclick="window.skfSaveDashboardOrder('${safeCodeJs}', this)">
@@ -594,7 +725,7 @@
 
     window.skfSaveDashboardOrder = async function (trackingCode, btnEl) {
       if (!enforceHubFifteenMinuteSession()) return;
-      const card = btnEl?.closest("div[style*='margin-top:12px']");
+      const card = btnEl?.closest(".skf-order-drawer");
       const nextStatus = card?.querySelector(".dash-st-select")?.value || "Order processing";
       const nextPay = card?.querySelector(".dash-pay-select")?.value || "Awaiting payment";
       const nextNote = (card?.querySelector(".dash-note-input")?.value || "").trim();
